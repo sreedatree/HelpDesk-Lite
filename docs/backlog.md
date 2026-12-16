@@ -17,6 +17,7 @@ Use fictional accounts only. Maya and Leo are requesters. Jo belongs to Hardware
 | 12 | Review operations as admin | Counts reconcile to active tickets. Archive removes T1 from normal results. Restore returns it. Both actions show actor and time in read-only history. |
 | 13 | Know when my issue is resolved | One in-app notification per closure with the public resolution, even if the job retries. Opening it rechecks access. |
 | 14 | Report a recurring issue | Before seven days, Maya reopens T1 with its history intact. From the deadline onward she creates T4 linked to T1, which stays closed. Leo cannot do either for T1. |
+| 15 | Route and assign tickets | Hardware tickets start in the Hardware queue. An agent can claim an unassigned ticket there or Ari can assign it. Concurrent claims produce one owner and one conflict. |
 
 ## Database test lab
 Run the visibility matrix in story 3 directly against PostgreSQL as the restricted runtime role and again through HTTP. Test missing identity, denied inserts with forged owner, unauthorized updates, archived rows, private comments and attachment metadata. Reuse one pooled connection for Maya, Leo and an anonymous request after both commit and rollback. Expected anonymous result is zero protected rows. A passing UI demo alone cannot establish isolation.

@@ -25,7 +25,9 @@ Maya opens New ticket and enters “Printer in Lab 204 is offline”, “The dis
 | Private notes | Never | In scope | All active tickets |
 | Set or change priority | No | In scope | All active tickets |
 | Reopen or create a linked follow-up | Own closed tickets only, subject to deadline | No | No |
-| Assign and close | No | Assign within own team, close assigned work | All active tickets |
+| Claim | No | Unassigned Open tickets on own team | No |
+| Assign or reassign | No | No | Open or In progress tickets |
+| Close | No | Assigned work | All active tickets |
 | Archive, restore, manage users, view audit history | No | No | Yes |
 
 ## Review targets
@@ -85,3 +87,14 @@ Reopening returns the ticket to Open with its ID, conversation and past resoluti
 - At exactly 168 hours and later, reopening fails and Maya can submit a linked follow-up. A stale page offers the follow-up action after the server rejects reopening.
 - Leo cannot reopen Maya’s ticket or link a follow-up to it, even with its exact ID.
 - If T1 is reopened and closed again, the next deadline uses the second closure. Both resolutions remain in history.
+
+## Decision 4 | Route by category, then claim or assign
+
+The server routes new tickets to the team responsible for the selected category. The ticket stays Open and unassigned until a team agent claims it or an admin selects an active agent. Claiming and starting work are separate steps.
+
+### Acceptance checks
+
+- Maya selects Hardware. T1 appears in the Hardware queue without an assignee. Maya cannot override the team or assignee.
+- Jo can claim T1 for herself. Kim from Network cannot claim it. Jo cannot assign T1 to a colleague.
+- If two Hardware agents claim T1 simultaneously, exactly one succeeds. The other sees a conflict and refreshes the current owner. History shows one successful claim.
+- Ari can assign or reassign a ticket to an active agent. A stale claim cannot overwrite Ari’s assignment.

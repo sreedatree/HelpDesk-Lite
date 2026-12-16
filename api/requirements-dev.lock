@@ -12,10 +12,13 @@ iniconfig==2.3.1
 opentelemetry-api==1.46.1
 packaging==26.4
 pluggy==1.7.0
+psycopg==3.3.10
+psycopg-binary==3.3.10
 pydantic==2.14.4
 pydantic_core==2.50.5
 Pygments==2.21.0
 pytest==9.2.0
+SQLAlchemy==2.1.10
 starlette==1.10.0
 typing-inspection==0.4.5
 typing_extensions==4.16.0

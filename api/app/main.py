@@ -1,16 +1,57 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from os import getenv
 from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response, status
 from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.database import build_engine, check_database
 
 
 class HealthResponse(BaseModel):
     status: Literal["ok"]
 
 
-app = FastAPI(title="HelpDesk Lite API")
+class ReadinessResponse(BaseModel):
+    status: Literal["ready", "unavailable"]
+
+
+@asynccontextmanager
+async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+    database_url = getenv("DATABASE_URL")
+    engine = build_engine(database_url) if database_url else None
+    application.state.database = engine
+    try:
+        yield
+    finally:
+        if engine is not None:
+            engine.dispose()
+
+
+app = FastAPI(title="HelpDesk Lite API", lifespan=lifespan)
 
 
 @app.get("/health", tags=["Service"], response_model=HealthResponse)
 def health() -> HealthResponse:
     return HealthResponse(status="ok")
+
+
+@app.get(
+    "/ready",
+    tags=["Service"],
+    response_model=ReadinessResponse,
+    responses={503: {"model": ReadinessResponse}},
+)
+def readiness(request: Request, response: Response) -> ReadinessResponse:
+    engine = request.app.state.database
+    if engine is not None:
+        try:
+            check_database(engine)
+            return ReadinessResponse(status="ready")
+        except SQLAlchemyError:
+            pass
+
+    response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    return ReadinessResponse(status="unavailable")

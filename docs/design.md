@@ -1,0 +1,52 @@
+# Web design for review
+Proposed defaults below are adjustable before implementation.
+
+## Five screen sketches
+1. **Sign in** · Campus IT heading, Microsoft button, access denied help, retry.
+2. **Tickets** · Global search and New ticket above a filter bar. Grid shows ID, title, priority, status, team and updated time. Footer shows count, pagination and Excel. On phones show stacked summaries.
+3. **New ticket** · Title, category, priority and description above Submit and Cancel. Show field errors next to controls. Open the saved ticket for evidence upload.
+4. **Ticket detail** · Status and owner above description, evidence and chronological conversation. Separate public reply from staff-only note. Show conflict recovery beside the draft.
+5. **Admin** · Counts by status link to filtered tickets. Tabs for users, teams, categories and audit history.
+
+For every screen cover loading, empty, error and keyboard states. Use visible focus, labels and text alongside status colors.
+
+## Stack and missing pieces
+Use the requested versions as targets pending registry and peer checks. Pin pnpm 11.5.2 and a compatible Node runtime, commit the lockfile and run license:activate before dev and build. Keep the Kendo license out of Git and client bundles.
+- Web uses Next.js 16.4.5 App Router, Turbopack dev, React and DOM 19.2.4, TypeScript 5.9.3, React types 19.3 and Node types 20. Wrap KendoReact 15.1.0 in components/ui with Meridian 14.5.0, data-query 1.7.4, SVG icons 5.5.0 and licensing 1.13.1. Use Tailwind 4.3.3 via PostCSS for layout and Lucide 1.48.0 for icons.
+- MSAL browser 5.23.0 and React 5.7.1, Azure Storage Blob 12.34.0, Application Insights web 3.4.4 and Node 3.16.0. Add Python tracing separately via OpenTelemetry.
+- API uses FastAPI, Pydantic, SQLAlchemy 2, psycopg, Alembic, JWT verification with cryptography, Azure Blob SDK and XlsxWriter. Use a Python lockfile, pytest, HTTPX, Ruff and a Python dependency audit.
+- CI runs ESLint 9.39.5 with Next config, tsc --noEmit, Vitest 4.1.12 with jsdom 30, Testing Library React 16.3, jest-dom 7 and V8 coverage, pnpm audit --audit-level high, Python checks, fresh PostgreSQL migrations and isolation tests, then Playwright 1.63.0 Chromium. Serve reports locally on loopback. Keep reports private.
+
+## Data model to draw
+Users have a unique Entra object ID within the school tenant, role and active flag. Users join teams through team_members. Each category routes new tickets to one team. Tickets reference requester, category, team and optional assignee. Store priority, status, timestamps, deletion time, version and indexed search vector. Comments and attachments belong to one ticket. Notifications belong to one recipient with a unique event key. Audit entries identify actor, record, action, time and changed fields.
+
+## API sketch under /api/v1
+| Method and path | Contract |
+|---|---|
+| GET /me | Return mapped user and effective role |
+| POST /tickets | Accept title 1–120, description 1–5000, category_id and priority low/normal/high. Return 201 and ticket |
+| GET /tickets | q, status, priority, team, from, to, sort, page, page_size. Return items and total. Default 25, max 100 |
+| GET /tickets/export.xlsx | Same authorized query and sort without paging. Reject over 50,000 rows and suggest filters |
+| GET or PATCH /tickets/{id} | Read or update allowed fields with version. Return 409 on stale version |
+| DELETE /tickets/{id}, POST /tickets/{id}/restore | Admin only, soft deletion |
+| POST /tickets/{id}/comments | Body and staff-only internal flag |
+| POST /tickets/{id}/uploads, POST /uploads/{id}/complete | Authorize upload then verify stored object |
+| GET /attachments/{id}/download | Check current ticket access before issuing temporary read access |
+| GET /notifications | Current recipient only |
+| GET /admin/summary, /admin/audit | Admin aggregates and paged history |
+| GET, POST, PATCH /admin/users, /admin/teams, /admin/categories | Admin lists, creates and updates by ID |
+
+Use a stable ID tie-breaker, allowlisted sort keys and UTC dates with exclusive upper bounds. Search ID, title and description only. Write Excel strings explicitly as text, disable formula and URL inference and use constant-memory output. Errors carry a code, safe message, field errors and request ID.
+
+## Trust boundaries and failure cases
+- Browser sends an API access token. FastAPI validates signature, issuer, audience, tenant, expiry and scope. Map identity to active database user. Ignore client role and owner fields. Local fake accounts must be unavailable in deployed environments.
+- Separate migration owner and runtime role. Runtime has no ownership, superuser or BYPASSRLS privileges. Set transaction-local app.user_id and app.role with bound parameters. Enable and force RLS on protected tables. Apply read and write policies, including parent checks for child records. Keep staff notes out of requester responses. Test policies independently of route checks.
+- Agent scope is direct assignment or team membership. Agents may assign within their team. Open → In progress → Resolved → Closed. Require resolution text. Requester can close or reopen their resolved ticket. Admin can archive or restore. Audit changes in the same transaction.
+- Private blob storage with a 10-minute single-object write grant. Start with PNG, JPEG and PDF up to 5 MiB. Verify actual bytes, size and object version before promotion from quarantine. Block unverified downloads. Add scanning before accepting real files.
+- Limit request rates, restrict CORS to known origins, keep secrets server-side and omit ticket text, tokens and personal data from logs. Monitor latency, failed requests and job retries by correlation ID.
+
+## Release rehearsal
+Use Docker Compose locally with PostgreSQL and Azurite. For Azure staging, provision web and API hosts, managed PostgreSQL, private Blob storage, identity and telemetry. Set a budget alert. Back up, apply compatible migrations, deploy, smoke-test all roles and roll back to the previous image on failure. Practice restoring to a separate database. Without Azure, document the same rehearsal locally and identify untested cloud integrations.
+
+## Decisions for the student
+Record three short notes in docs/adr covering identity and role ownership, database isolation, and direct blob upload versus API upload. Include options, choice, tradeoff and a test. For phase two, reuse the API for mobile sign-in, my tickets, comments and camera uploads. Defer offline sync until conflict handling works.

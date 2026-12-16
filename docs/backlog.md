@@ -19,3 +19,5 @@ Use fictional accounts only. Maya and Leo are requesters. Jo belongs to Hardware
 
 ## Database test lab
 Run the visibility matrix in story 3 directly against PostgreSQL as the restricted runtime role and again through HTTP. Test missing identity, denied inserts with forged owner, unauthorized updates, archived rows, private comments and attachment metadata. Reuse one pooled connection for Maya, Leo and an anonymous request after both commit and rollback. Expected anonymous result is zero protected rows. A passing UI demo alone cannot establish isolation.
+
+Review [Sprint 1 requirements and permissions](requirements.md) alongside stories 2 and 3.

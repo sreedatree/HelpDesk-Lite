@@ -119,3 +119,5 @@ Serialize admin changes affecting the last active admin, check the remaining cou
 See the [PostgreSQL schema and relationship diagrams](database.md) for tables, keys and lifecycle examples.
 
 See the [ticket API contract](ticket-api.md) for request examples, error handling and checks for the first implementation.
+
+See the [page wireframes](wireframes.md) for responsive layouts, actions and recovery states.

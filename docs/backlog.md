@@ -16,6 +16,7 @@ Use fictional accounts only. Maya and Leo are requesters. Jo belongs to Hardware
 | 11 | Manage access and routing as admin | Ari changes team membership and deactivates a category. Next request reflects the change. Historical labels remain readable. |
 | 12 | Review operations as admin | Counts reconcile to active tickets. Archive removes T1 from normal results. Restore returns it. Both actions show actor and time in read-only history. |
 | 13 | Know when my issue is resolved | One in-app notification per closure with the public resolution, even if the job retries. Opening it rechecks access. |
+| 14 | Report a recurring issue | Before seven days, Maya reopens T1 with its history intact. From the deadline onward she creates T4 linked to T1, which stays closed. Leo cannot do either for T1. |
 
 ## Database test lab
 Run the visibility matrix in story 3 directly against PostgreSQL as the restricted runtime role and again through HTTP. Test missing identity, denied inserts with forged owner, unauthorized updates, archived rows, private comments and attachment metadata. Reuse one pooled connection for Maya, Leo and an anonymous request after both commit and rollback. Expected anonymous result is zero protected rows. A passing UI demo alone cannot establish isolation.

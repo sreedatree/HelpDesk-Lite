@@ -24,6 +24,7 @@ Maya opens New ticket and enters “Printer in Lab 204 is offline”, “The dis
 | Public reply and evidence | Own | In scope | All active tickets |
 | Private notes | Never | In scope | All active tickets |
 | Set or change priority | No | In scope | All active tickets |
+| Reopen or create a linked follow-up | Own closed tickets only, subject to deadline | No | No |
 | Assign and close | No | Assign within own team, close assigned work | All active tickets |
 | Archive, restore, manage users, view audit history | No | No | Yes |
 
@@ -68,6 +69,19 @@ The assigned agent enters a public explanation and selects **Resolve and close**
 - A blank explanation returns 422. T1 stays In progress and no notification is sent.
 - A stale retry returns 409 and creates no duplicate closure event. Notification delivery retries do not change the ticket status.
 
-### Open question
+## Decision 3 | Seven days to reopen
 
-If the issue persists after closure, should the requester reopen the ticket or submit a linked follow-up?
+If the issue persists, the original requester can reopen the same ticket within seven days of its latest closure. After the deadline, the requester must create a new ticket linked to the closed one.
+
+### Proposed implementation details
+
+Use 168 elapsed hours from the latest closure. Before the deadline, show **Reopen ticket**. At or after the deadline, show **Create linked follow-up**. Display the deadline in local time and enforce it on the server in UTC.
+
+Reopening returns the ticket to Open with its ID, conversation and past resolutions intact. Each new closure starts a fresh window. A follow-up starts Open with its own ID and priority awaiting triage. Leave the original closed and keep private notes out of the new ticket.
+
+### Acceptance checks
+
+- At 167 hours and 59 minutes, Maya can reopen T1. A duplicate submission creates no second transition.
+- At exactly 168 hours and later, reopening fails and Maya can submit a linked follow-up. A stale page offers the follow-up action after the server rejects reopening.
+- Leo cannot reopen Maya’s ticket or link a follow-up to it, even with its exact ID.
+- If T1 is reopened and closed again, the next deadline uses the second closure. Both resolutions remain in history.

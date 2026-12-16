@@ -28,6 +28,8 @@ Users have a unique Entra object ID within the school tenant, role and active fl
 | GET /tickets | q, status, priority (untriaged matches null), team, from, to, sort, page, page_size. Return items and total. Default 25, max 100 |
 | GET /tickets/export.xlsx | Same authorized query and sort without paging. Reject over 50,000 rows and suggest filters |
 | GET or PATCH /tickets/{id} | Read or update allowed fields with version. Only in-scope agents and admins may set priority (low/normal/high). Preserve reported impact. Return 409 on stale version |
+| POST /tickets/{id}/reopen | Original requester only. Require current version. Return 200 with reopened ticket or 409 for stale version, wrong state or expired window |
+| POST /tickets/{id}/follow-ups | After expiry, validate normal creation fields and original ownership. Return 201 with linked ticket or 409 if premature |
 | DELETE /tickets/{id}, POST /tickets/{id}/restore | Admin only, soft deletion |
 | POST /tickets/{id}/comments | Body and staff-only internal flag |
 | POST /tickets/{id}/uploads, POST /uploads/{id}/complete | Authorize upload then verify stored object |
@@ -41,7 +43,7 @@ Use a stable ID tie-breaker, allowlisted sort keys and UTC dates with exclusive 
 ## Trust boundaries and failure cases
 - Browser sends an API access token. FastAPI validates signature, issuer, audience, tenant, expiry and scope. Map identity to active database user. Ignore client role and owner fields. Local fake accounts must be unavailable in deployed environments.
 - Separate migration owner and runtime role. Runtime has no ownership, superuser or BYPASSRLS privileges. Set transaction-local app.user_id and app.role with bound parameters. Enable and force RLS on protected tables. Apply read and write policies, including parent checks for child records. Keep staff notes out of requester responses. Test policies independently of route checks.
-- Agent scope is direct assignment or team membership. Agents may assign within their team. Open → In progress → Closed. PATCH /tickets/{id} requires a nonblank public resolution and current version to close. Save the resolution, closure time, actor, audit entry and notification event atomically. Reject requester status changes with 403. Admin can archive or restore. Audit changes in the same transaction.
+- Agent scope is direct assignment or team membership. Agents may assign within their team. Open → In progress → Closed. PATCH /tickets/{id} requires a nonblank public resolution and current version to close. Save the resolution, closure time, actor, audit entry and notification event atomically. Reject direct requester status changes through PATCH with 403. Use the dedicated reopen action below. Admin can archive or restore. Audit changes in the same transaction.
 - Private blob storage with a 10-minute single-object write grant. Start with PNG, JPEG and PDF up to 5 MiB. Verify actual bytes, size and object version before promotion from quarantine. Block unverified downloads. Add scanning before accepting real files.
 - Limit request rates, restrict CORS to known origins, keep secrets server-side and omit ticket text, tokens and personal data from logs. Monitor latency, failed requests and job retries by correlation ID.
 
@@ -50,3 +52,11 @@ Use Docker Compose locally with PostgreSQL and Azurite. For Azure staging, provi
 
 ## Decisions for the student
 Record three short notes in docs/adr covering identity and role ownership, database isolation, and direct blob upload versus API upload. Include options, choice, tradeoff and a test. For phase two, reuse the API for mobile sign-in, my tickets, comments and camera uploads. Defer offline sync until conflict handling works.
+
+## Recurring issues
+
+Store closed_at as timestamptz and follow_up_of_id as a nullable foreign key to tickets.id. Only the follow-up endpoint may set the link. Never grant access through a link. Check visibility independently before showing related ticket details.
+
+For either action, lock the original row and verify ownership under RLS. Return 404 for inaccessible or archived originals. Require Closed status and compare server time after locking against closed_at plus 168 hours. Before the deadline allow only reopening. At or after it allow only a linked follow-up for this recurrence. Return the deadline to the UI.
+
+On reopen, transition Closed → Open, clear closed_at, increment version and audit the transition atomically. Preserve prior resolutions in the ticket history. On follow-up, use normal creation and retry rules, link to the original and leave it unchanged.

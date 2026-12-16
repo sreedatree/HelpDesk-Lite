@@ -84,3 +84,9 @@ Retry failed channels independently with bounded retries. Use the delivery key f
 1. Add nullable UTC start and due timestamps and a resolution cycle number to tickets. Apply the proposed targets in [Decision 6](requirements.md). Return due time and SLA state on list and detail responses. Support an overdue filter and an admin dashboard count using the same visibility rules. Show text labels alongside color.
 2. Every minute, scan active, unarchived tickets with deadlines. Lock and recheck each eligible row. At or beyond the deadline, record an escalation instead of a reminder. Otherwise record a reminder once 75% of the target has elapsed. Use a unique key on ticket, cycle and event type. Route events through the existing notification worker and recheck eligibility before delivery.
 3. On closure, record the outcome against the deadline even if the scan has not run. Retain it in history. Increment the cycle on reopening. Test boundaries, retries, reassignment and reopening with a controllable clock.
+
+## Admin analytics rollout
+
+1. Extend GET /admin/summary with from, to, team and category filters. Use the metric definitions in Decision 7. Record cycle start, closure time, deadline, team, category and assignee at closure in the same transaction as resolution. Group by UTC day and use exclusive end boundaries. Keep the live overdue queue separate from historical metrics.
+2. Add interactive charts with table equivalents and keyboard controls. GET and PUT /me/dashboard-layout load and replace an ordered list of visible widget IDs. Require admin access and owner-only RLS. Validate against known widgets and reject duplicates.
+3. GET /admin/report.xlsx reuses the summary query, filters and selected widgets. Generate aggregate sheets with XlsxWriter and write labels as literal text. Recheck admin access on every request and test both denied access and workbook totals.

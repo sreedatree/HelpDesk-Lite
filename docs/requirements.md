@@ -20,6 +20,7 @@ Maya opens New ticket and enters “Printer in Lab 204 is offline”, “The dis
 | Action | Requester | Agent | Admin |
 |---|---|---|---|
 | Create | For self | No | No |
+| Customize admin dashboard and download analytics | No | No | Own layout and authorized aggregates |
 | Read, search, export | Own tickets | Assigned directly or to a member team | All active tickets |
 | Public reply and evidence | Own | In scope | All active tickets |
 | Private notes | Never | In scope | All active tickets |
@@ -145,3 +146,25 @@ Closing stops alerts. Reopening starts a fresh resolution cycle with the existin
 - Closing at or before 13:00 meets the target. If still open at 13:00, it appears as Overdue and enters the admin escalation queue. Repeated scans create no duplicate events.
 - If a priority change makes the ticket overdue, skip the reminder and escalate. Never send a pending reminder for a closed ticket.
 - A reopened ticket can trigger a new reminder and escalation without erasing earlier results.
+
+## Decision 7 | Customizable dashboards and downloadable reports
+
+Admins can explore ticket trends, status counts, category breakdowns, agent performance, SLA compliance and average resolution time. Keep the existing ticket export separate from analytical reports.
+
+### Proposed first version
+
+- Filter by date range, team and category. Select a chart segment to narrow results. Show active filters, a clear action and accessible data tables.
+- Let each admin show, hide, reorder and reset predefined widgets. Save the layout across sessions without changing another admin’s view.
+- Download the visible metrics and chart data as an Excel workbook with filters and generation time. Exclude ticket text, internal notes and requester details.
+
+### Metric definitions
+
+Count non-archived tickets created in the selected period once for intake trends, current status and category totals. For resolution metrics, count each cycle closed in the period, including repeat closures after reopening. Label these different date bases on screen and in the report.
+
+Measure elapsed time from creation or reopening to closure, including time awaiting triage. Average across closed cycles. SLA compliance is the percentage of closed cycles with a deadline that closed on or before it. Show the denominator and report cycles without deadlines separately. Attribute closure count, mean duration and compliance to the assigned agent at closure, with a separate unassigned group.
+
+### Acceptance checks
+
+- Two cycles closed in 2 and 6 hours against 4-hour deadlines yield a 4-hour average and 50% compliance (1 of 2). With no eligible cycles, show N/A.
+- Filtering to Hardware updates every widget and the workbook. Resetting a layout restores defaults only for the signed-in admin.
+- A requester or agent calling the analytics, layout or report endpoints directly receives 403.

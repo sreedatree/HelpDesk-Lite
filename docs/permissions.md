@@ -63,3 +63,5 @@ A dash means denied. Asterisks mark proposals below. Apply ticket visibility fir
 4. With a fresh fixture, archive T1. Maya and Jo lose access. Ari can restore it. Confirm restoration preserves history.
 5. Verify that Ari cannot read Maya’s personal notifications or edit her preferences. Deactivate Maya and retry her existing session.
 6. At 167 hours and 59 minutes allow Maya to reopen her Closed T1. In a separate test at exactly 168 hours reject reopening and allow a linked follow-up.
+
+Next, trace the ticket and comment policies in the [RLS design lab](rls.md).

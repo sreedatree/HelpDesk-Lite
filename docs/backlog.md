@@ -20,6 +20,7 @@ Use fictional accounts only. Maya and Leo are requesters. Jo belongs to Hardware
 | 15 | Route and assign tickets | Hardware tickets start in the Hardware queue. An agent can claim an unassigned ticket there or Ari can assign it. Concurrent claims produce one owner and one conflict. |
 | 16 | Prevent missed resolution deadlines | Staff see due times and receive a reminder at 75% of the target. Overdue tickets appear in the admin queue and trigger one escalation per cycle. Personal delivery settings apply. |
 | 17 | Analyze support performance | Ari filters trends and agent metrics, saves a personal widget layout and downloads matching Excel summaries. Non-admins cannot access the report. |
+| 18 | Personalize my workspace | Maya saves theme, table spacing and sidebar preferences. Leo keeps his own settings. Mobile navigation and ticket actions work with a keyboard. |
 
 ## Database test lab
 Run the visibility matrix in story 3 directly against PostgreSQL as the restricted runtime role and again through HTTP. Test missing identity, denied inserts with forged owner, unauthorized updates, archived rows, private comments and attachment metadata. Reuse one pooled connection for Maya, Leo and an anonymous request after both commit and rollback. Expected anonymous result is zero protected rows. A passing UI demo alone cannot establish isolation.

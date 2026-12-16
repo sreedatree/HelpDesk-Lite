@@ -1,6 +1,12 @@
 # Web design for review
 Proposed defaults below are adjustable before implementation.
 
+## Shared layout
+
+Use a collapsible sidebar and a header with search, notifications and account settings. Above the ticket grid, show Open, In progress and Closed counts scoped to the signed-in user. Each card applies the corresponding status filter. On phones, use a navigation drawer, stacked ticket summaries and full-width forms. Keep filters and actions available.
+
+Apply shared color, spacing and focus styles through Meridian and the local UI wrappers. Use Tailwind for responsive layouts. Respect system color and reduced-motion preferences. Keep charts, dialogs and dropdowns legible in both themes.
+
 ## Five screen sketches
 1. **Sign in** · Campus IT heading, Microsoft button, access denied help, retry. Show a labeled test account picker only in local simulation.
 2. **Tickets** · Global search and New ticket above a filter bar. Grid shows ID, title, impact, priority, status, team and updated time. Footer shows count, pagination and Excel. On phones show stacked summaries.
@@ -24,6 +30,7 @@ Users have a unique Entra object ID within the school tenant, role and active fl
 | Method and path | Contract |
 |---|---|
 | GET /me | Return mapped user and effective role |
+| GET or PATCH /me/appearance | Current user only. Validate theme (system/light/dark), density (comfortable/compact) and sidebar_collapsed (boolean). Store one row per user under owner-only RLS. Reset by saving defaults. |
 | POST /tickets | Accept title 1–120, description 1–5000, category_id and required impact (minor/workaround/blocked). Reject priority with 422. Return 201 with null priority |
 | GET /tickets | q, status, priority (untriaged matches null), team, from, to, sort, page, page_size. Return items and total. Default 25, max 100 |
 | GET /tickets/export.xlsx | Same authorized query and sort without paging. Reject over 50,000 rows and suggest filters |

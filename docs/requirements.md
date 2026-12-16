@@ -195,3 +195,18 @@ Start with one configured school tenant. Confirm whether guest accounts qualify 
 - Ari promotes Maya to Agent. Her next API request reflects the change, including after she signs in again. Leo cannot change his own role.
 - After deactivation, Maya’s next request returns 403 even with a valid token. Signing in again neither creates a duplicate nor restores access. An admin can reactivate the original account.
 - Record the actor, time and changed fields for every role or active-status change. Prevent removal of the last active admin.
+
+## Decision 10 | Responsive interface and personal display settings
+
+Give every role collapsible navigation, summary cards, interactive ticket lists and light and dark themes. Selecting a card filters the list to the same authorized tickets. Keep organization-wide analytics and widget customization exclusive to admins.
+
+### Proposed defaults
+
+Under Settings → Appearance, offer System (default), Light and Dark themes, comfortable (default) or compact table spacing, and a remembered desktop sidebar state. Start expanded on desktop. Use a closed navigation drawer on phones regardless of the desktop preference. Keep transitions subtle and respect reduced motion.
+
+### Acceptance checks
+
+- Maya chooses Dark and compact spacing. Signing in again restores both. Leo sees his own settings on the same device. Reset restores only Maya’s display defaults without changing notification settings.
+- In System mode, changing the device theme updates the app. An explicit theme remains unchanged. Both themes keep keyboard focus and status labels visible.
+- At 375 and 1280 pixels wide, users can search, filter, open and submit tickets without page-level horizontal scrolling. Resizing preserves the current filter and unsaved draft.
+- Keyboard users can open the drawer, navigate it and press Escape to return focus to its trigger. Reduced motion disables nonessential transitions.

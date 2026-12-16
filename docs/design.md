@@ -35,6 +35,7 @@ Users have a unique Entra object ID within the school tenant, role and active fl
 | POST /tickets/{id}/uploads, POST /uploads/{id}/complete | Authorize upload then verify stored object |
 | GET /attachments/{id}/download | Check current ticket access before issuing temporary read access |
 | GET /notifications | Current recipient only |
+| GET or PATCH /me/notification-preferences | Read or update only the signed-in user’s event and channel settings. Accept known event names and boolean channel flags only |
 | GET /admin/summary, /admin/audit | Admin aggregates and paged history |
 | GET, POST, PATCH /admin/users, /admin/teams, /admin/categories | Admin lists, creates and updates by ID |
 
@@ -69,3 +70,11 @@ Derive the team from the active category on creation. Reject client-supplied tea
 - POST /tickets/{id}/assign takes the version and an active agent ID. Require an admin and Open or In progress status. Direct assignments across teams preserve the original queue and follow the existing T3 visibility rule.
 
 Use a single conditional update under RLS with the expected version and eligibility checks. Increment the version and audit the owner change in the same transaction. Leave status unchanged. Return 404 for hidden tickets, 403 for forbidden actions on visible tickets and 409 for conflicting updates. Refresh ownership on conflict without retrying automatically.
+
+## Notification delivery
+
+Add a bell to the shared header and a Settings panel with one row per event and separate In-app and Email checkboxes. Use the event list and defaults in [Decision 5](requirements.md).
+
+Store one preference row per user and event type. Enforce owner-only access with RLS. Record events alongside ticket changes in the same transaction. A background worker checks current preferences and ticket access before delivery. Use a unique delivery key per event occurrence, recipient and channel so a second closure after reopening is a distinct event.
+
+Retry failed channels independently with bounded retries. Use the delivery key for provider deduplication where supported. Test with a local inbox. Send only a generic event description and a sign-in-protected ticket link to the account’s verified address. Exclude ticket content, private notes and attachments. Recheck authorization when the link opens.

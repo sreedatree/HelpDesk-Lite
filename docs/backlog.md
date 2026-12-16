@@ -15,7 +15,7 @@ Use fictional accounts only. Maya and Leo are requesters. Jo belongs to Hardware
 | 10 | Avoid overwriting another edit | A stale update gets 409. Preserve the draft and offer reload before retry. |
 | 11 | Manage access and routing as admin | Ari changes team membership and deactivates a category. Next request reflects the change. Historical labels remain readable. |
 | 12 | Review operations as admin | Counts reconcile to active tickets. Archive removes T1 from normal results. Restore returns it. Both actions show actor and time in read-only history. |
-| 13 | Know when my issue is resolved | One in-app notification per closure with the public resolution, even if the job retries. Opening it rechecks access. |
+| 13 | Choose how I receive ticket updates | Save in-app and email choices per event. Each enabled channel delivers independently. Disabled channels stay silent. Opening a ticket rechecks access. |
 | 14 | Report a recurring issue | Before seven days, Maya reopens T1 with its history intact. From the deadline onward she creates T4 linked to T1, which stays closed. Leo cannot do either for T1. |
 | 15 | Route and assign tickets | Hardware tickets start in the Hardware queue. An agent can claim an unassigned ticket there or Ari can assign it. Concurrent claims produce one owner and one conflict. |
 

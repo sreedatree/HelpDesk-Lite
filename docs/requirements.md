@@ -63,7 +63,7 @@ Show impact in the queue. All three answers start with priority unset, displayed
 
 Open → In progress → Closed
 
-The assigned agent enters a public explanation and selects **Resolve and close**. The ticket closes immediately without requester confirmation or a waiting period. The requester can read the resolution and receives an in-app notification. There is no separate Resolved status.
+The assigned agent enters a public explanation and selects **Resolve and close**. The ticket closes immediately without requester confirmation or a waiting period. The requester can read the resolution and receives alerts through their enabled channels. There is no separate Resolved status.
 
 ### Acceptance checks
 
@@ -98,3 +98,25 @@ The server routes new tickets to the team responsible for the selected category.
 - Jo can claim T1 for herself. Kim from Network cannot claim it. Jo cannot assign T1 to a colleague.
 - If two Hardware agents claim T1 simultaneously, exactly one succeeds. The other sees a conflict and refreshes the current owner. History shows one successful claim.
 - Ari can assign or reassign a ticket to an active agent. A stale claim cannot overwrite Ari’s assignment.
+
+## Decision 5 | Personal notification preferences
+
+Each user controls in-app and email alerts independently for each event. Offer both, either or neither. Disabling alerts leaves ticket history and access unchanged.
+
+### Proposed defaults and rollout
+
+Start with in-app alerts enabled and email off. Add email through a local test inbox before connecting a delivery provider. Put preferences under Settings → Notifications and save changes across sessions.
+
+| Event | Proposed recipient |
+|---|---|
+| Ticket closed | Requester |
+| Ticket reopened | Assigned agent, if any |
+| Assignment changed | Newly assigned agent |
+| Public reply | Requester and assigned agent, excluding the author |
+
+### Acceptance checks
+
+- Maya enables both channels for closures and only in-app for replies. A public reply produces one in-app alert. Closing the ticket produces one in-app alert and one email.
+- Maya switches both closure channels off. After signing in again, her choices persist. The next closure remains visible on the ticket without sending alerts.
+- Leo cannot read or change Maya’s preferences or notifications. Internal notes trigger no alerts.
+- A failed email leaves the ticket closed and the in-app alert intact. Retrying email does not duplicate the in-app alert.

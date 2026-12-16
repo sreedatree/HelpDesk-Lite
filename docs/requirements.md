@@ -24,8 +24,7 @@ Maya opens New ticket and enters “Printer in Lab 204 is offline”, “The dis
 | Public reply and evidence | Own | In scope | All active tickets |
 | Private notes | Never | In scope | All active tickets |
 | Set or change priority | No | In scope | All active tickets |
-| Assign and resolve | No | Assign within own team, resolve assigned work | All active tickets |
-| Close or reopen resolved work | Own | No | All |
+| Assign and close | No | Assign within own team, close assigned work | All active tickets |
 | Archive, restore, manage users, view audit history | No | No | Yes |
 
 ## Review targets
@@ -56,3 +55,19 @@ Show impact in the queue. All three answers start with priority unset, displayed
 - Missing or unknown impact and any priority field on creation return 422 without saving a ticket.
 - A requester trying to change priority on their own ticket receives 403. An out-of-scope agent receives 404. Neither attempt changes the record.
 - Jo sets Maya’s ticket to Normal. The original impact stays visible, the ticket leaves the Awaiting triage filter, and history records the actor, time and old and new priority.
+
+## Decision 2 | Close immediately on resolution
+
+Open → In progress → Closed
+
+The assigned agent enters a public explanation and selects **Resolve and close**. The ticket closes immediately without requester confirmation or a waiting period. The requester can read the resolution and receives an in-app notification. There is no separate Resolved status.
+
+### Acceptance checks
+
+- Jo closes T1. Maya sees Closed and the public explanation, while the private diagnosis stays hidden.
+- A blank explanation returns 422. T1 stays In progress and no notification is sent.
+- A stale retry returns 409 and creates no duplicate closure event. Notification delivery retries do not change the ticket status.
+
+### Open question
+
+If the issue persists after closure, should the requester reopen the ticket or submit a linked follow-up?

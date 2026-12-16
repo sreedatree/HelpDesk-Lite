@@ -6,7 +6,7 @@ Use fictional accounts only. Maya and Leo are requesters. Jo belongs to Hardware
 | 1 | Sign in with my school account | Valid mapped user sees their role. Expired or wrong-audience token gives 401. Inactive user gets 403. |
 | 2 | Report an issue | Valid title, description, impact and active category create one Open ticket awaiting triage. Blank title gives inline feedback. Server derives requester and team. |
 | 3 | See my queue | Maya sees T1, Leo T2 and T3, Jo T1 and T3, Kim T2 and T3, Ari all three. Maya opening T2 gets 404. |
-| 4 | Claim and resolve work as an agent | Jo reviews impact, sets priority, claims T1, starts it and resolves with a public explanation. Kim cannot claim T1. |
+| 4 | Claim and resolve work as an agent | Jo reviews impact, sets priority, claims T1, starts it and selects Resolve and close with a public explanation. T1 immediately shows Closed for both Jo and Maya. Kim cannot claim T1. |
 | 5 | Narrow a long list | Combine status, priority (including Awaiting triage), team and date range. Sort, page and refresh without losing filters. Clear resets page one. |
 | 6 | Search from every screen | “printer” finds T1 for Maya and T2 for Leo. Exact ticket ID works. A term unique to a private note yields no hits. |
 | 7 | Export my results | Download includes every filtered page in order. Hidden records and internal notes are absent. Formula-like titles open as text. |
@@ -15,7 +15,7 @@ Use fictional accounts only. Maya and Leo are requesters. Jo belongs to Hardware
 | 10 | Avoid overwriting another edit | A stale update gets 409. Preserve the draft and offer reload before retry. |
 | 11 | Manage access and routing as admin | Ari changes team membership and deactivates a category. Next request reflects the change. Historical labels remain readable. |
 | 12 | Review operations as admin | Counts reconcile to active tickets. Archive removes T1 from normal results. Restore returns it. Both actions show actor and time in read-only history. |
-| 13 | Know when my issue is resolved | One in-app notification per resolution, even if the job retries. Opening it rechecks access. |
+| 13 | Know when my issue is resolved | One in-app notification per closure with the public resolution, even if the job retries. Opening it rechecks access. |
 
 ## Database test lab
 Run the visibility matrix in story 3 directly against PostgreSQL as the restricted runtime role and again through HTTP. Test missing identity, denied inserts with forged owner, unauthorized updates, archived rows, private comments and attachment metadata. Reuse one pooled connection for Maya, Leo and an anonymous request after both commit and rollback. Expected anonymous result is zero protected rows. A passing UI demo alone cannot establish isolation.

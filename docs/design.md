@@ -3,9 +3,9 @@ Proposed defaults below are adjustable before implementation.
 
 ## Five screen sketches
 1. **Sign in** · Campus IT heading, Microsoft button, access denied help, retry.
-2. **Tickets** · Global search and New ticket above a filter bar. Grid shows ID, title, priority, status, team and updated time. Footer shows count, pagination and Excel. On phones show stacked summaries.
-3. **New ticket** · Title, category, priority and description above Submit and Cancel. Show field errors next to controls. Open the saved ticket for evidence upload.
-4. **Ticket detail** · Status and owner above description, evidence and chronological conversation. Separate public reply from staff-only note. Show conflict recovery beside the draft.
+2. **Tickets** · Global search and New ticket above a filter bar. Grid shows ID, title, impact, priority, status, team and updated time. Footer shows count, pagination and Excel. On phones show stacked summaries.
+3. **New ticket** · Title, category, required impact and description above Submit and Cancel. Show field errors next to controls. Open the saved ticket for evidence upload.
+4. **Ticket detail** · Status, owner, reported impact and staff priority selector above description, evidence and chronological conversation. Separate public reply from staff-only note. Show conflict recovery beside the draft.
 5. **Admin** · Counts by status link to filtered tickets. Tabs for users, teams, categories and audit history.
 
 For every screen cover loading, empty, error and keyboard states. Use visible focus, labels and text alongside status colors.
@@ -18,16 +18,16 @@ Use the requested versions as targets pending registry and peer checks. Pin pnpm
 - CI runs ESLint 9.39.5 with Next config, tsc --noEmit, Vitest 4.1.12 with jsdom 30, Testing Library React 16.3, jest-dom 7 and V8 coverage, pnpm audit --audit-level high, Python checks, fresh PostgreSQL migrations and isolation tests, then Playwright 1.63.0 Chromium. Serve reports locally on loopback. Keep reports private.
 
 ## Data model to draw
-Users have a unique Entra object ID within the school tenant, role and active flag. Users join teams through team_members. Each category routes new tickets to one team. Tickets reference requester, category, team and optional assignee. Store priority, status, timestamps, deletion time, version and indexed search vector. Comments and attachments belong to one ticket. Notifications belong to one recipient with a unique event key. Audit entries identify actor, record, action, time and changed fields.
+Users have a unique Entra object ID within the school tenant, role and active flag. Users join teams through team_members. Each category routes new tickets to one team. Tickets reference requester, category, team and optional assignee. Store required impact (minor, workaround, blocked), nullable priority (low, normal, high), status, timestamps, deletion time, version and indexed search vector. Comments and attachments belong to one ticket. Notifications belong to one recipient with a unique event key. Audit entries identify actor, record, action, time and changed fields.
 
 ## API sketch under /api/v1
 | Method and path | Contract |
 |---|---|
 | GET /me | Return mapped user and effective role |
-| POST /tickets | Accept title 1–120, description 1–5000, category_id and priority low/normal/high. Return 201 and ticket |
-| GET /tickets | q, status, priority, team, from, to, sort, page, page_size. Return items and total. Default 25, max 100 |
+| POST /tickets | Accept title 1–120, description 1–5000, category_id and required impact (minor/workaround/blocked). Reject priority with 422. Return 201 with null priority |
+| GET /tickets | q, status, priority (untriaged matches null), team, from, to, sort, page, page_size. Return items and total. Default 25, max 100 |
 | GET /tickets/export.xlsx | Same authorized query and sort without paging. Reject over 50,000 rows and suggest filters |
-| GET or PATCH /tickets/{id} | Read or update allowed fields with version. Return 409 on stale version |
+| GET or PATCH /tickets/{id} | Read or update allowed fields with version. Only in-scope agents and admins may set priority (low/normal/high). Preserve reported impact. Return 409 on stale version |
 | DELETE /tickets/{id}, POST /tickets/{id}/restore | Admin only, soft deletion |
 | POST /tickets/{id}/comments | Body and staff-only internal flag |
 | POST /tickets/{id}/uploads, POST /uploads/{id}/complete | Authorize upload then verify stored object |

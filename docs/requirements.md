@@ -4,7 +4,7 @@ Draft for review. Start with [story 2](backlog.md), then test visibility with st
 
 ## Report a broken printer
 
-Maya opens New ticket and enters “Printer in Lab 204 is offline”, “The display says offline even after a restart”, Hardware and Normal. She submits once. The confirmation shows the ticket ID, Open status and Hardware queue. The ticket appears in My tickets after refresh.
+Maya opens New ticket and enters “Printer in Lab 204 is offline”, “The display says offline even after a restart”, Hardware and “I can work around it”. She submits once. The confirmation shows the ticket ID, Open status, Hardware queue and priority “Awaiting triage”. The ticket appears in My tickets after refresh.
 
 | When | Expected result |
 |---|---|
@@ -23,6 +23,7 @@ Maya opens New ticket and enters “Printer in Lab 204 is offline”, “The dis
 | Read, search, export | Own tickets | Assigned directly or to a member team | All active tickets |
 | Public reply and evidence | Own | In scope | All active tickets |
 | Private notes | Never | In scope | All active tickets |
+| Set or change priority | No | In scope | All active tickets |
 | Assign and resolve | No | Assign within own team, resolve assigned work | All active tickets |
 | Close or reopen resolved work | Own | No | All |
 | Archive, restore, manage users, view audit history | No | No | Yes |
@@ -34,6 +35,24 @@ Maya opens New ticket and enters “Printer in Lab 204 is offline”, “The dis
 - **Isolation** Repeat the backlog visibility checks for list, details, search, counts, export and files. Zero unauthorized records may appear.
 - **Recovery** Simulate losing the response after a successful save. A retry must show the same ID and leave exactly one ticket.
 
-## First design decision
+## Decision 1 | Students report impact and agents set priority
 
-Should students choose priority, or should agents set it during triage? The draft lets students choose Low, Normal or High with Normal preselected. If agents own priority, collect impact from students instead and update story 2, the form and the API together.
+Impact describes how the issue affects the student. Priority tells staff which tickets to handle first. A student may be blocked at one printer while a campus outage needs attention first.
+
+### Proposed triage rules
+
+Ask “How does this affect your work?” Require one answer with no preselection.
+
+| Student answer | API impact |
+|---|---|
+| I can keep working normally | minor |
+| I can work around it | workaround |
+| I cannot continue my work | blocked |
+
+Show impact in the queue. All three answers start with priority unset, displayed as “Awaiting triage”. This is a priority label, not a ticket status. An authorized agent or admin chooses Low, Normal or High after review.
+
+### Acceptance checks
+
+- Missing or unknown impact and any priority field on creation return 422 without saving a ticket.
+- A requester trying to change priority on their own ticket receives 403. An out-of-scope agent receives 404. Neither attempt changes the record.
+- Jo sets Maya’s ticket to Normal. The original impact stays visible, the ticket leaves the Awaiting triage filter, and history records the actor, time and old and new priority.

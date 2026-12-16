@@ -4,10 +4,10 @@ Use fictional accounts only. Maya and Leo are requesters. Jo belongs to Hardware
 | # | As a user I want to… | Observable acceptance check |
 |---|---|---|
 | 1 | Sign in with my school account | Valid mapped user sees their role. Expired or wrong-audience token gives 401. Inactive user gets 403. |
-| 2 | Report an issue | Valid title, description, priority and active category create one Open ticket. Blank title gives inline feedback. Server derives requester and team. |
+| 2 | Report an issue | Valid title, description, impact and active category create one Open ticket awaiting triage. Blank title gives inline feedback. Server derives requester and team. |
 | 3 | See my queue | Maya sees T1, Leo T2 and T3, Jo T1 and T3, Kim T2 and T3, Ari all three. Maya opening T2 gets 404. |
-| 4 | Claim and resolve work as an agent | Jo claims T1, starts it and resolves with a public explanation. Kim cannot claim T1. |
-| 5 | Narrow a long list | Combine status, priority, team and date range. Sort, page and refresh without losing filters. Clear resets page one. |
+| 4 | Claim and resolve work as an agent | Jo reviews impact, sets priority, claims T1, starts it and resolves with a public explanation. Kim cannot claim T1. |
+| 5 | Narrow a long list | Combine status, priority (including Awaiting triage), team and date range. Sort, page and refresh without losing filters. Clear resets page one. |
 | 6 | Search from every screen | “printer” finds T1 for Maya and T2 for Leo. Exact ticket ID works. A term unique to a private note yields no hits. |
 | 7 | Export my results | Download includes every filtered page in order. Hidden records and internal notes are absent. Formula-like titles open as text. |
 | 8 | Discuss a ticket | Maya reads Jo’s public reply. Jo’s internal note is absent from Maya’s API response and notifications. Maya cannot submit internal notes. |

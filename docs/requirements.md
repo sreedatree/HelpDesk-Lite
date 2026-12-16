@@ -1,0 +1,212 @@
+# Sprint 1 | Campus IT ticket requirements
+
+Draft for review. Start with [story 2](backlog.md), then test visibility with story 3.
+
+## Report a broken printer
+
+Maya opens New ticket and enters “Printer in Lab 204 is offline”, “The display says offline even after a restart”, Hardware and “I can work around it”. She submits once. The confirmation shows the ticket ID, Open status, Hardware queue and priority “Awaiting triage”. The ticket appears in My tickets after refresh.
+
+| When | Expected result |
+|---|---|
+| Maya submits valid fields | Create one ticket with Maya as requester. Route to the active category’s team. Leave the agent unassigned. |
+| Title or description contains only spaces | Show an error beside the field. Keep the other values. Save nothing. |
+| Trimmed title exceeds 120 characters or description exceeds 5,000 | Reject the input in both the form and API. Accept values exactly at the limit. |
+| The category becomes inactive while the form is open | Keep the draft and ask Maya to select an active category. Save nothing. |
+| Maya double-clicks Submit | Disable repeat submission while saving. Reuse the same request ID for retries and return the original ticket for an identical retry by Maya. |
+| Leo searches for the ticket or opens its URL | Return no matching rows or counts, omit it from Excel and return 404 on direct access. |
+
+## Proposed permissions
+
+| Action | Requester | Agent | Admin |
+|---|---|---|---|
+| Create | For self | No | No |
+| Customize admin dashboard and download analytics | No | No | Own layout and authorized aggregates |
+| Read, search, export | Own tickets | Assigned directly or to a member team | All active tickets |
+| Public reply and evidence | Own | In scope | All active tickets |
+| Private notes | Never | In scope | All active tickets |
+| Set or change priority | No | In scope | All active tickets |
+| Reopen or create a linked follow-up | Own closed tickets only, subject to deadline | No | No |
+| Claim | No | Unassigned Open tickets on own team | No |
+| Assign or reassign | No | No | Open or In progress tickets |
+| Close | No | Assigned work | All active tickets |
+| Archive, restore, manage users, view audit history | No | No | Yes |
+
+## Review targets
+
+- **Accessibility** Complete submission and correction using only a keyboard. Move focus to the first invalid field and announce success.
+- **Performance** With 1,000 fictional tickets, measure 20 warm list requests for 25 rows locally. Aim for at least 19 under one second. Record machine and timings.
+- **Isolation** Repeat the backlog visibility checks for list, details, search, counts, export and files. Zero unauthorized records may appear.
+- **Recovery** Simulate losing the response after a successful save. A retry must show the same ID and leave exactly one ticket.
+
+## Decision 1 | Students report impact and agents set priority
+
+Impact describes how the issue affects the student. Priority tells staff which tickets to handle first. A student may be blocked at one printer while a campus outage needs attention first.
+
+### Proposed triage rules
+
+Ask “How does this affect your work?” Require one answer with no preselection.
+
+| Student answer | API impact |
+|---|---|
+| I can keep working normally | minor |
+| I can work around it | workaround |
+| I cannot continue my work | blocked |
+
+Show impact in the queue. All three answers start with priority unset, displayed as “Awaiting triage”. This is a priority label, not a ticket status. An authorized agent or admin chooses Low, Normal or High after review.
+
+### Acceptance checks
+
+- Missing or unknown impact and any priority field on creation return 422 without saving a ticket.
+- A requester trying to change priority on their own ticket receives 403. An out-of-scope agent receives 404. Neither attempt changes the record.
+- Jo sets Maya’s ticket to Normal. The original impact stays visible, the ticket leaves the Awaiting triage filter, and history records the actor, time and old and new priority.
+
+## Decision 2 | Close immediately on resolution
+
+Open → In progress → Closed
+
+The assigned agent enters a public explanation and selects **Resolve and close**. The ticket closes immediately without requester confirmation or a waiting period. The requester can read the resolution and receives alerts through their enabled channels. There is no separate Resolved status.
+
+### Acceptance checks
+
+- Jo closes T1. Maya sees Closed and the public explanation, while the private diagnosis stays hidden.
+- A blank explanation returns 422. T1 stays In progress and no notification is sent.
+- A stale retry returns 409 and creates no duplicate closure event. Notification delivery retries do not change the ticket status.
+
+## Decision 3 | Seven days to reopen
+
+If the issue persists, the original requester can reopen the same ticket within seven days of its latest closure. After the deadline, the requester must create a new ticket linked to the closed one.
+
+### Proposed implementation details
+
+Use 168 elapsed hours from the latest closure. Before the deadline, show **Reopen ticket**. At or after the deadline, show **Create linked follow-up**. Display the deadline in local time and enforce it on the server in UTC.
+
+Reopening returns the ticket to Open with its ID, conversation and past resolutions intact. Each new closure starts a fresh window. A follow-up starts Open with its own ID and priority awaiting triage. Leave the original closed and keep private notes out of the new ticket.
+
+### Acceptance checks
+
+- At 167 hours and 59 minutes, Maya can reopen T1. A duplicate submission creates no second transition.
+- At exactly 168 hours and later, reopening fails and Maya can submit a linked follow-up. A stale page offers the follow-up action after the server rejects reopening.
+- Leo cannot reopen Maya’s ticket or link a follow-up to it, even with its exact ID.
+- If T1 is reopened and closed again, the next deadline uses the second closure. Both resolutions remain in history.
+
+## Decision 4 | Route by category, then claim or assign
+
+The server routes new tickets to the team responsible for the selected category. The ticket stays Open and unassigned until a team agent claims it or an admin selects an active agent. Claiming and starting work are separate steps.
+
+### Acceptance checks
+
+- Maya selects Hardware. T1 appears in the Hardware queue without an assignee. Maya cannot override the team or assignee.
+- Jo can claim T1 for herself. Kim from Network cannot claim it. Jo cannot assign T1 to a colleague.
+- If two Hardware agents claim T1 simultaneously, exactly one succeeds. The other sees a conflict and refreshes the current owner. History shows one successful claim.
+- Ari can assign or reassign a ticket to an active agent. A stale claim cannot overwrite Ari’s assignment.
+
+## Decision 5 | Personal notification preferences
+
+Each user controls in-app and email alerts independently for each event. Offer both, either or neither. Disabling alerts leaves ticket history and access unchanged.
+
+### Proposed defaults and rollout
+
+Start with in-app alerts enabled and email off. Add email through a local test inbox before connecting a delivery provider. Put preferences under Settings → Notifications and save changes across sessions.
+
+| Event | Proposed recipient |
+|---|---|
+| Ticket closed | Requester |
+| Ticket reopened | Assigned agent, if any |
+| Assignment changed | Newly assigned agent |
+| Public reply | Requester and assigned agent, excluding the author |
+| Resolution reminder | Assigned agent, or active routing team agents if unassigned |
+| Overdue escalation | Active admins |
+
+### Acceptance checks
+
+- Maya enables both channels for closures and only in-app for replies. A public reply produces one in-app alert. Closing the ticket produces one in-app alert and one email.
+- Maya switches both closure channels off. After signing in again, her choices persist. The next closure remains visible on the ticket without sending alerts.
+- Leo cannot read or change Maya’s preferences or notifications. Internal notes trigger no alerts.
+- A failed email leaves the ticket closed and the in-app alert intact. Retrying email does not duplicate the in-app alert.
+
+## Decision 6 | Resolution deadlines and escalation
+
+Priority determines the resolution deadline. Remind support staff before the deadline and escalate overdue tickets to admins automatically. Show overdue tickets in the admin dashboard even when personal alerts are off.
+
+### Proposed timing for the student project
+
+| Priority | Resolve within | Remind after |
+|---|---|---|
+| High | 4 hours | 3 hours |
+| Normal | 24 hours | 18 hours |
+| Low | 72 hours | 54 hours |
+
+Count elapsed time, including nights and weekends. Start when staff first set priority. Until then show Awaiting triage with no deadline. Reassignment does not restart the clock. Changing priority recalculates from the original start. Preserve past escalations in history.
+
+Closing stops alerts. Reopening starts a fresh resolution cycle with the existing priority. The seven-day window for requesting a reopening is independent of this clock.
+
+### Acceptance checks
+
+- A High ticket triaged at 09:00 shows a reminder at 12:00 and is due at 13:00. Reassignment at 11:00 leaves both times unchanged.
+- Closing at or before 13:00 meets the target. If still open at 13:00, it appears as Overdue and enters the admin escalation queue. Repeated scans create no duplicate events.
+- If a priority change makes the ticket overdue, skip the reminder and escalate. Never send a pending reminder for a closed ticket.
+- A reopened ticket can trigger a new reminder and escalation without erasing earlier results.
+
+## Decision 7 | Customizable dashboards and downloadable reports
+
+Admins can explore ticket trends, status counts, category breakdowns, agent performance, SLA compliance and average resolution time. Keep the existing ticket export separate from analytical reports.
+
+### Proposed first version
+
+- Filter by date range, team and category. Select a chart segment to narrow results. Show active filters, a clear action and accessible data tables.
+- Let each admin show, hide, reorder and reset predefined widgets. Save the layout across sessions without changing another admin’s view.
+- Download the visible metrics and chart data as an Excel workbook with filters and generation time. Exclude ticket text, internal notes and requester details.
+
+### Metric definitions
+
+Count non-archived tickets created in the selected period once for intake trends, current status and category totals. For resolution metrics, count each cycle closed in the period, including repeat closures after reopening. Label these different date bases on screen and in the report.
+
+Measure elapsed time from creation or reopening to closure, including time awaiting triage. Average across closed cycles. SLA compliance is the percentage of closed cycles with a deadline that closed on or before it. Show the denominator and report cycles without deadlines separately. Attribute closure count, mean duration and compliance to the assigned agent at closure, with a separate unassigned group.
+
+### Acceptance checks
+
+- Two cycles closed in 2 and 6 hours against 4-hour deadlines yield a 4-hour average and 50% compliance (1 of 2). With no eligible cycles, show N/A.
+- Filtering to Hardware updates every widget and the workbook. Resetting a layout restores defaults only for the signed-in admin.
+- A requester or agent calling the analytics, layout or report endpoints directly receives 403.
+
+## Decision 8 | Microsoft sign-in and local test accounts
+
+Use Microsoft Entra ID for school sign-in. Only local development may offer a clearly labeled picker for fictional accounts. Both paths load the active user, role and team memberships from the database and enforce the same API permissions and PostgreSQL row-level security.
+
+### Acceptance checks
+
+- With local simulation off, the picker and its API route are absent. Staging and production refuse to start if simulation is enabled.
+- In local simulation, switch from admin Ari to requester Maya. Clear cached results and selections. Maya sees only T1 and cannot open admin analytics. Switch to Leo and confirm T1 disappears from search and export.
+- Switching to Jo shows the agent queue. A disabled test account gets 403. Supplying a role in the request cannot change permissions.
+- Verify Microsoft token validation separately. Local account tests do not prove real sign-in works.
+
+## Decision 9 | Automatic registration for an approved organization
+
+On first Microsoft sign-in, eligible users from the approved school organization get one active Requester account. Returning users retain their assigned role. Only admins may promote, demote, deactivate or reactivate accounts. Deactivation preserves tickets and audit history.
+
+### Proposed setup
+
+Start with one configured school tenant. Confirm whether guest accounts qualify before deployment. For the initial admin, a deployment operator explicitly promotes one verified, already registered account through a one-time setup command. Signing in first grants no special privileges.
+
+### Acceptance checks
+
+- Two simultaneous first sign-ins for the same eligible identity create one Requester account. A supplied role cannot elevate it.
+- An identity outside the approved organization receives no account or ticket access.
+- Ari promotes Maya to Agent. Her next API request reflects the change, including after she signs in again. Leo cannot change his own role.
+- After deactivation, Maya’s next request returns 403 even with a valid token. Signing in again neither creates a duplicate nor restores access. An admin can reactivate the original account.
+- Record the actor, time and changed fields for every role or active-status change. Prevent removal of the last active admin.
+
+## Decision 10 | Responsive interface and personal display settings
+
+Give every role collapsible navigation, summary cards, interactive ticket lists and light and dark themes. Selecting a card filters the list to the same authorized tickets. Keep organization-wide analytics and widget customization exclusive to admins.
+
+### Proposed defaults
+
+Under Settings → Appearance, offer System (default), Light and Dark themes, comfortable (default) or compact table spacing, and a remembered desktop sidebar state. Start expanded on desktop. Use a closed navigation drawer on phones regardless of the desktop preference. Keep transitions subtle and respect reduced motion.
+
+### Acceptance checks
+
+- Maya chooses Dark and compact spacing. Signing in again restores both. Leo sees his own settings on the same device. Reset restores only Maya’s display defaults without changing notification settings.
+- In System mode, changing the device theme updates the app. An explicit theme remains unchanged. Both themes keep keyboard focus and status labels visible.
+- At 375 and 1280 pixels wide, users can search, filter, open and submit tickets without page-level horizontal scrolling. Resizing preserves the current filter and unsaved draft.
+- Keyboard users can open the drawer, navigate it and press Escape to return focus to its trigger. Reduced motion disables nonessential transitions.

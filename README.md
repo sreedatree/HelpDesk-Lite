@@ -2,7 +2,7 @@
 A 12-week solo project for a campus IT desk. **Current stage: requirements and design draft.** Start with [the backlog](docs/backlog.md), then review [the design](docs/design.md). No services are running yet.
 
 ## The demo
-Maya reports a broken lab printer. A Hardware agent claims the ticket, adds a private diagnosis and posts a public resolution. Maya sees the resolution. A second student searching for the exact printer name gets zero results, including in Excel. An administrator verifies the history.
+Maya reports a broken lab printer. A Hardware agent claims the ticket, adds a private diagnosis and closes the ticket with a public resolution. Maya sees the resolution. A second student searching for the exact printer name gets zero results, including in Excel. An administrator verifies the history.
 
 ## Scope
 Build one responsive web app for one school. Use three roles, one ticket workflow and synthetic data. Success means completing the demo, passing isolation tests on a real PostgreSQL instance, and reproducing the build from a clean checkout. Defer multiple organizations, live chat, AI routing, custom workflows and mobile. Keep the API independent of the web UI for a future mobile client.

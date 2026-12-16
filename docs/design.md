@@ -2,7 +2,7 @@
 Proposed defaults below are adjustable before implementation.
 
 ## Five screen sketches
-1. **Sign in** · Campus IT heading, Microsoft button, access denied help, retry.
+1. **Sign in** · Campus IT heading, Microsoft button, access denied help, retry. Show a labeled test account picker only in local simulation.
 2. **Tickets** · Global search and New ticket above a filter bar. Grid shows ID, title, impact, priority, status, team and updated time. Footer shows count, pagination and Excel. On phones show stacked summaries.
 3. **New ticket** · Title, category, required impact and description above Submit and Cancel. Show field errors next to controls. Open the saved ticket for evidence upload.
 4. **Ticket detail** · Status, owner, reported impact and staff priority selector above description, evidence and chronological conversation. Separate public reply from staff-only note. Show conflict recovery beside the draft.
@@ -90,3 +90,11 @@ Retry failed channels independently with bounded retries. Use the delivery key f
 1. Extend GET /admin/summary with from, to, team and category filters. Use the metric definitions in Decision 7. Record cycle start, closure time, deadline, team, category and assignee at closure in the same transaction as resolution. Group by UTC day and use exclusive end boundaries. Keep the live overdue queue separate from historical metrics.
 2. Add interactive charts with table equivalents and keyboard controls. GET and PUT /me/dashboard-layout load and replace an ordered list of visible widget IDs. Require admin access and owner-only RLS. Validate against known widgets and reject duplicates.
 3. GET /admin/report.xlsx reuses the summary query, filters and selected widgets. Generate aggregate sheets with XlsxWriter and write labels as literal text. Recheck admin access on every request and test both denied access and workbook totals.
+
+## Local identity simulation
+
+Keep Microsoft authentication as the default. Use a separate local entry point with explicit DEV_AUTH opt-in, loopback-only access and a dedicated seeded development database. Exclude the local identity provider from deployed builds. Reject incompatible configuration at startup.
+
+The local picker selects a predefined fictional identity, never a role or arbitrary user ID. Replace the previous development session on switch, cancel outstanding requests, clear cached data and reload GET /me. Both identity providers feed the same user mapping and transaction-scoped RLS dependency. Keep local email in the test inbox.
+
+Test the visibility matrix with each seeded account. Separately test invalid Microsoft tokens and verify that deployed builds expose no simulation endpoint.

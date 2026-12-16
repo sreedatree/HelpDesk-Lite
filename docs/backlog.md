@@ -3,7 +3,7 @@ Use fictional accounts only. Maya and Leo are requesters. Jo belongs to Hardware
 
 | # | As a user I want to… | Observable acceptance check |
 |---|---|---|
-| 1 | Sign in with my school account | Valid mapped user sees their role. Expired or wrong-audience token gives 401. Inactive user gets 403. |
+| 1 | Sign in with my school account | Valid mapped user sees their role. Expired or wrong-audience token gives 401. Inactive user gets 403. Local-only test accounts exercise the same permissions and RLS. Deployed builds reject simulation. |
 | 2 | Report an issue | Valid title, description, impact and active category create one Open ticket awaiting triage. Blank title gives inline feedback. Server derives requester and team. |
 | 3 | See my queue | Maya sees T1, Leo T2 and T3, Jo T1 and T3, Kim T2 and T3, Ari all three. Maya opening T2 gets 404. |
 | 4 | Claim and resolve work as an agent | Jo reviews impact, sets priority, claims T1, starts it and selects Resolve and close with a public explanation. T1 immediately shows Closed for both Jo and Maya. Kim cannot claim T1. |

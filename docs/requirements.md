@@ -168,3 +168,14 @@ Measure elapsed time from creation or reopening to closure, including time await
 - Two cycles closed in 2 and 6 hours against 4-hour deadlines yield a 4-hour average and 50% compliance (1 of 2). With no eligible cycles, show N/A.
 - Filtering to Hardware updates every widget and the workbook. Resetting a layout restores defaults only for the signed-in admin.
 - A requester or agent calling the analytics, layout or report endpoints directly receives 403.
+
+## Decision 8 | Microsoft sign-in and local test accounts
+
+Use Microsoft Entra ID for school sign-in. Only local development may offer a clearly labeled picker for fictional accounts. Both paths load the active user, role and team memberships from the database and enforce the same API permissions and PostgreSQL row-level security.
+
+### Acceptance checks
+
+- With local simulation off, the picker and its API route are absent. Staging and production refuse to start if simulation is enabled.
+- In local simulation, switch from admin Ari to requester Maya. Clear cached results and selections. Maya sees only T1 and cannot open admin analytics. Switch to Leo and confirm T1 disappears from search and export.
+- Switching to Jo shows the agent queue. A disabled test account gets 403. Supplying a role in the request cannot change permissions.
+- Verify Microsoft token validation separately. Local account tests do not prove real sign-in works.

@@ -37,7 +37,9 @@ Users have a unique Entra object ID within the school tenant, role and active fl
 | GET /notifications | Current recipient only |
 | GET or PATCH /me/notification-preferences | Read or update only the signed-in user’s event and channel settings. Accept known event names and boolean channel flags only |
 | GET /admin/summary, /admin/audit | Admin aggregates and paged history |
-| GET, POST, PATCH /admin/users, /admin/teams, /admin/categories | Admin lists, creates and updates by ID |
+| POST /me/provision | Validate Microsoft identity and eligibility. Return the new or existing active account |
+| GET /admin/users, PATCH /admin/users/{id} | Admin lists users and changes roles or active status |
+| GET, POST, PATCH /admin/teams, /admin/categories | Admin lists, creates and updates by ID |
 
 Use a stable ID tie-breaker, allowlisted sort keys and UTC dates with exclusive upper bounds. Search ID, title and description only. Write Excel strings explicitly as text, disable formula and URL inference and use constant-memory output. Errors carry a code, safe message, field errors and request ID.
 
@@ -98,3 +100,11 @@ Keep Microsoft authentication as the default. Use a separate local entry point w
 The local picker selects a predefined fictional identity, never a role or arbitrary user ID. Replace the previous development session on switch, cancel outstanding requests, clear cached data and reload GET /me. Both identity providers feed the same user mapping and transaction-scoped RLS dependency. Keep local email in the test inbox.
 
 Test the visibility matrix with each seeded account. Separately test invalid Microsoft tokens and verify that deployed builds expose no simulation endpoint.
+
+## Account provisioning
+
+Call POST /me/provision after Microsoft sign-in, before GET /me. Validate the API token and approved tenant on the server. Use the verified tenant and object IDs as a unique pair. Never infer eligibility from an email suffix. Local simulation uses only existing fixtures.
+
+Insert a Requester if absent, then read the stored account in the same transaction. On a uniqueness conflict leave the existing role and active flag untouched. Return 403 for inactive accounts. Restrict provisioning to the authenticated identity. Reload active status, role and memberships before setting each request’s RLS context.
+
+Serialize admin changes affecting the last active admin, check the remaining count and audit successful changes atomically. The initial setup command must fail if an active admin already exists and must audit the promotion.

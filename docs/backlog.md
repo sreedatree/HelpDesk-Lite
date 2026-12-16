@@ -3,7 +3,7 @@ Use fictional accounts only. Maya and Leo are requesters. Jo belongs to Hardware
 
 | # | As a user I want to… | Observable acceptance check |
 |---|---|---|
-| 1 | Sign in with my school account | Valid mapped user sees their role. Expired or wrong-audience token gives 401. Inactive user gets 403. Local-only test accounts exercise the same permissions and RLS. Deployed builds reject simulation. |
+| 1 | Sign in with my school account | Eligible first sign-in creates one Requester. Returning users retain their role. Unapproved identities get no account. Expired or wrong-audience token gives 401. Inactive user gets 403. Local-only test accounts exercise the same permissions and RLS. Deployed builds reject simulation. |
 | 2 | Report an issue | Valid title, description, impact and active category create one Open ticket awaiting triage. Blank title gives inline feedback. Server derives requester and team. |
 | 3 | See my queue | Maya sees T1, Leo T2 and T3, Jo T1 and T3, Kim T2 and T3, Ari all three. Maya opening T2 gets 404. |
 | 4 | Claim and resolve work as an agent | Jo reviews impact, sets priority, claims T1, starts it and selects Resolve and close with a public explanation. T1 immediately shows Closed for both Jo and Maya. Kim cannot claim T1. |
@@ -13,7 +13,7 @@ Use fictional accounts only. Maya and Leo are requesters. Jo belongs to Hardware
 | 8 | Discuss a ticket | Maya reads Jo’s public reply. Jo’s internal note is absent from Maya’s API response and notifications. Maya cannot submit internal notes. |
 | 9 | Attach evidence | A small valid PNG succeeds. Oversized or disguised files fail. Leo cannot download Maya’s file. |
 | 10 | Avoid overwriting another edit | A stale update gets 409. Preserve the draft and offer reload before retry. |
-| 11 | Manage access and routing as admin | Ari changes team membership and deactivates a category. Next request reflects the change. Historical labels remain readable. |
+| 11 | Manage access and routing as admin | Ari promotes a Requester, deactivates the account and verifies that signing in again cannot reactivate it. Ari changes team membership and deactivates a category. Next request reflects the change. Historical labels remain readable. |
 | 12 | Review operations as admin | Counts reconcile to active tickets. Archive removes T1 from normal results. Restore returns it. Both actions show actor and time in read-only history. |
 | 13 | Choose how I receive ticket updates | Save in-app and email choices per event. Each enabled channel delivers independently. Disabled channels stay silent. Opening a ticket rechecks access. |
 | 14 | Report a recurring issue | Before seven days, Maya reopens T1 with its history intact. From the deadline onward she creates T4 linked to T1, which stays closed. Leo cannot do either for T1. |

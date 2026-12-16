@@ -179,3 +179,19 @@ Use Microsoft Entra ID for school sign-in. Only local development may offer a cl
 - In local simulation, switch from admin Ari to requester Maya. Clear cached results and selections. Maya sees only T1 and cannot open admin analytics. Switch to Leo and confirm T1 disappears from search and export.
 - Switching to Jo shows the agent queue. A disabled test account gets 403. Supplying a role in the request cannot change permissions.
 - Verify Microsoft token validation separately. Local account tests do not prove real sign-in works.
+
+## Decision 9 | Automatic registration for an approved organization
+
+On first Microsoft sign-in, eligible users from the approved school organization get one active Requester account. Returning users retain their assigned role. Only admins may promote, demote, deactivate or reactivate accounts. Deactivation preserves tickets and audit history.
+
+### Proposed setup
+
+Start with one configured school tenant. Confirm whether guest accounts qualify before deployment. For the initial admin, a deployment operator explicitly promotes one verified, already registered account through a one-time setup command. Signing in first grants no special privileges.
+
+### Acceptance checks
+
+- Two simultaneous first sign-ins for the same eligible identity create one Requester account. A supplied role cannot elevate it.
+- An identity outside the approved organization receives no account or ticket access.
+- Ari promotes Maya to Agent. Her next API request reflects the change, including after she signs in again. Leo cannot change his own role.
+- After deactivation, Maya’s next request returns 403 even with a valid token. Signing in again neither creates a duplicate nor restores access. An admin can reactivate the original account.
+- Record the actor, time and changed fields for every role or active-status change. Prevent removal of the last active admin.

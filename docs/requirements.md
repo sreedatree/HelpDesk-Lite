@@ -17,19 +17,7 @@ Maya opens New ticket and enters “Printer in Lab 204 is offline”, “The dis
 
 ## Proposed permissions
 
-| Action | Requester | Agent | Admin |
-|---|---|---|---|
-| Create | For self | No | No |
-| Customize admin dashboard and download analytics | No | No | Own layout and authorized aggregates |
-| Read, search, export | Own tickets | Assigned directly or to a member team | All active tickets |
-| Public reply and evidence | Own | In scope | All active tickets |
-| Private notes | Never | In scope | All active tickets |
-| Set or change priority | No | In scope | All active tickets |
-| Reopen or create a linked follow-up | Own closed tickets only, subject to deadline | No | No |
-| Claim | No | Unassigned Open tickets on own team | No |
-| Assign or reassign | No | No | Open or In progress tickets |
-| Close | No | Assigned work | All active tickets |
-| Archive, restore, manage users, view audit history | No | No | Yes |
+See the [permission matrix](permissions.md) for role, ownership and ticket state checks. Proposed rules are marked for review.
 
 ## Review targets
 

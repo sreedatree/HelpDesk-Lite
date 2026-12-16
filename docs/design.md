@@ -115,3 +115,5 @@ Call POST /me/provision after Microsoft sign-in, before GET /me. Validate the AP
 Insert a Requester if absent, then read the stored account in the same transaction. On a uniqueness conflict leave the existing role and active flag untouched. Return 403 for inactive accounts. Restrict provisioning to the authenticated identity. Reload active status, role and memberships before setting each request’s RLS context.
 
 Serialize admin changes affecting the last active admin, check the remaining count and audit successful changes atomically. The initial setup command must fail if an active admin already exists and must audit the promotion.
+
+See the [PostgreSQL schema and relationship diagrams](database.md) for tables, keys and lifecycle examples.

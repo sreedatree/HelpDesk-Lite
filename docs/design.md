@@ -78,3 +78,9 @@ Add a bell to the shared header and a Settings panel with one row per event and 
 Store one preference row per user and event type. Enforce owner-only access with RLS. Record events alongside ticket changes in the same transaction. A background worker checks current preferences and ticket access before delivery. Use a unique delivery key per event occurrence, recipient and channel so a second closure after reopening is a distinct event.
 
 Retry failed channels independently with bounded retries. Use the delivery key for provider deduplication where supported. Test with a local inbox. Send only a generic event description and a sign-in-protected ticket link to the account’s verified address. Exclude ticket content, private notes and attachments. Recheck authorization when the link opens.
+
+## Resolution tracking
+
+1. Add nullable UTC start and due timestamps and a resolution cycle number to tickets. Apply the proposed targets in [Decision 6](requirements.md). Return due time and SLA state on list and detail responses. Support an overdue filter and an admin dashboard count using the same visibility rules. Show text labels alongside color.
+2. Every minute, scan active, unarchived tickets with deadlines. Lock and recheck each eligible row. At or beyond the deadline, record an escalation instead of a reminder. Otherwise record a reminder once 75% of the target has elapsed. Use a unique key on ticket, cycle and event type. Route events through the existing notification worker and recheck eligibility before delivery.
+3. On closure, record the outcome against the deadline even if the scan has not run. Retain it in history. Increment the cycle on reopening. Test boundaries, retries, reassignment and reopening with a controllable clock.

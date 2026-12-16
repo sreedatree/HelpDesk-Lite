@@ -113,6 +113,8 @@ Start with in-app alerts enabled and email off. Add email through a local test i
 | Ticket reopened | Assigned agent, if any |
 | Assignment changed | Newly assigned agent |
 | Public reply | Requester and assigned agent, excluding the author |
+| Resolution reminder | Assigned agent, or active routing team agents if unassigned |
+| Overdue escalation | Active admins |
 
 ### Acceptance checks
 
@@ -120,3 +122,26 @@ Start with in-app alerts enabled and email off. Add email through a local test i
 - Maya switches both closure channels off. After signing in again, her choices persist. The next closure remains visible on the ticket without sending alerts.
 - Leo cannot read or change Maya’s preferences or notifications. Internal notes trigger no alerts.
 - A failed email leaves the ticket closed and the in-app alert intact. Retrying email does not duplicate the in-app alert.
+
+## Decision 6 | Resolution deadlines and escalation
+
+Priority determines the resolution deadline. Remind support staff before the deadline and escalate overdue tickets to admins automatically. Show overdue tickets in the admin dashboard even when personal alerts are off.
+
+### Proposed timing for the student project
+
+| Priority | Resolve within | Remind after |
+|---|---|---|
+| High | 4 hours | 3 hours |
+| Normal | 24 hours | 18 hours |
+| Low | 72 hours | 54 hours |
+
+Count elapsed time, including nights and weekends. Start when staff first set priority. Until then show Awaiting triage with no deadline. Reassignment does not restart the clock. Changing priority recalculates from the original start. Preserve past escalations in history.
+
+Closing stops alerts. Reopening starts a fresh resolution cycle with the existing priority. The seven-day window for requesting a reopening is independent of this clock.
+
+### Acceptance checks
+
+- A High ticket triaged at 09:00 shows a reminder at 12:00 and is due at 13:00. Reassignment at 11:00 leaves both times unchanged.
+- Closing at or before 13:00 meets the target. If still open at 13:00, it appears as Overdue and enters the admin escalation queue. Repeated scans create no duplicate events.
+- If a priority change makes the ticket overdue, skip the reminder and escalate. Never send a pending reminder for a closed ticket.
+- A reopened ticket can trigger a new reminder and escalation without erasing earlier results.

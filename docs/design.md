@@ -117,3 +117,5 @@ Insert a Requester if absent, then read the stored account in the same transacti
 Serialize admin changes affecting the last active admin, check the remaining count and audit successful changes atomically. The initial setup command must fail if an active admin already exists and must audit the promotion.
 
 See the [PostgreSQL schema and relationship diagrams](database.md) for tables, keys and lifecycle examples.
+
+See the [ticket API contract](ticket-api.md) for request examples, error handling and checks for the first implementation.

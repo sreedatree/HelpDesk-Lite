@@ -61,3 +61,17 @@ SELECT count(*) FROM public.tickets;
 ```
 
 Expect true and zero without a request identity. To check role-specific visibility with populated fixtures, run the [disposable RLS lab](../docs/rls.md). The migration assumes the roles and public schema in the setup above. It adds no write permissions. Only a trusted backend should hold the application database credentials, since the policies rely on transaction settings assigned by that backend.
+
+## Try Maya and Leo in Swagger
+
+Apply all migrations and run seeds/local.sql as the local database owner first.
+Stop any previous process using port 8001 before starting the local launcher.
+
+```sh
+DEV_AUTH=1 DATABASE_URL=postgresql+psycopg://helpdesk_app@127.0.0.1:5432/helpdesk_lite \
+  .venv/bin/python -m app.dev
+```
+
+Open http://127.0.0.1:8001/docs. Click **Authorize** and paste Maya's generated token from the launcher terminal. Execute GET /api/v1/tickets and expect **Wi-Fi offline**. Sign out of Swagger authorization and repeat with Leo's token. Expect **Slow network** and no Maya ticket.
+
+These tokens are regenerated each time the launcher starts. The launcher binds only to loopback, accepts only the two seeded requester identities, and loads account status from PostgreSQL on each request. The regular app.main:app entry point does not use this sign-in mechanism.

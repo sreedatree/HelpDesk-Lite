@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from os import getenv
 from typing import Literal
 
-from fastapi import FastAPI, Request, Response, status
+from fastapi import APIRouter, FastAPI, Request, Response, status
 from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -31,18 +31,16 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
             engine.dispose()
 
 
-app = FastAPI(title="HelpDesk Lite API", lifespan=lifespan)
-app.include_router(tickets_router)
+service_router = APIRouter(tags=["Service"])
 
 
-@app.get("/health", tags=["Service"], response_model=HealthResponse)
+@service_router.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
     return HealthResponse(status="ok")
 
 
-@app.get(
+@service_router.get(
     "/ready",
-    tags=["Service"],
     response_model=ReadinessResponse,
     responses={503: {"model": ReadinessResponse}},
 )
@@ -57,3 +55,13 @@ def readiness(request: Request, response: Response) -> ReadinessResponse:
 
     response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return ReadinessResponse(status="unavailable")
+
+
+def create_app() -> FastAPI:
+    application = FastAPI(title="HelpDesk Lite API", lifespan=lifespan)
+    application.include_router(service_router)
+    application.include_router(tickets_router)
+    return application
+
+
+app = create_app()

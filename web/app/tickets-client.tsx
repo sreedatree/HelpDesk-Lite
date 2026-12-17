@@ -1,7 +1,9 @@
 "use client";
 
 import { Grid, GridColumn, type GridCustomCellProps } from "@progress/kendo-react-grid";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+
+import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
 
 type Status = "open" | "in_progress" | "closed";
 type Ticket = {
@@ -30,6 +32,9 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   const [refresh, setRefresh] = useState(0);
   const [result, setResult] = useState<TicketPage | null>(null);
   const [error, setError] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [saved, setSaved] = useState<SavedTicket | null>(null);
+  const newTicketButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -77,6 +82,20 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     setRefresh(refresh + 1);
   }
 
+  function closeForm() {
+    setShowForm(false);
+    newTicketButton.current?.focus();
+  }
+
+  function showSavedTicket(ticket: SavedTicket) {
+    closeForm();
+    setSaved(ticket);
+    clearResults();
+    setPage(1);
+    setStatus("");
+    setRefresh(value => value + 1);
+  }
+
   function changePage(next: number) {
     clearResults();
     setPage(next);
@@ -88,8 +107,21 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
       <main>
         <div className="heading">
           <div><h1>My Tickets</h1><p>Track your campus IT requests and their status.</p></div>
-          {token && <button type="button" onClick={() => { setToken(""); clearResults(); }}>Switch account</button>}
+          {token && <div className="form-row">
+            <button ref={newTicketButton} className="primary" type="button" aria-expanded={showForm}
+              onClick={() => { setSaved(null); setShowForm(true); }}>New Ticket</button>
+            <button type="button" onClick={() => {
+              setToken("");
+              setShowForm(false);
+              setSaved(null);
+              clearResults();
+            }}>Switch account</button>
+          </div>}
         </div>
+        {saved && <p className="ticket-success" role="status">
+          Ticket submitted. <strong>{saved.title}</strong> · Open · {saved.id}
+        </p>}
+        {token && showForm && <NewTicketForm token={token} onCancel={closeForm} onSaved={showSavedTicket} />}
         {!token ? (
           <form className="panel sign-in" onSubmit={connect}>
             <h2>Connect a local account</h2>

@@ -76,7 +76,7 @@ def create_local_app(tokens: dict[str, str]) -> FastAPI:
             "description": "Use a token printed in the local launcher terminal.",
         }
         for path, methods in schema["paths"].items():
-            if path == "/api/v1/tickets" or path.startswith("/api/v1/tickets/"):
+            if path in {"/api/v1/tickets", "/api/v1/categories"} or path.startswith("/api/v1/tickets/"):
                 for operation in methods.values():
                     operation["security"] = [{"LocalBearer": []}]
         return schema

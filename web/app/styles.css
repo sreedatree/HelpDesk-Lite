@@ -58,3 +58,18 @@ button.primary { background: #136557; border-color: #136557; color: white; }
 .ticket-table th, .ticket-table td { border-block-start: 1px solid #e2e8ec; padding: 13px 20px; }
 .ticket-table thead { background: #f3f6f8; }
 .ticket-table tbody th { font-weight: 600; }
+.ticket-form { margin-bottom: 24px; padding: 24px; }
+.ticket-form fieldset { border: 0; padding: 0; margin: 16px 0; min-width: 0; display: grid; gap: 14px; }
+.ticket-form label { display: grid; gap: 5px; font-weight: 600; min-width: 0; }
+.ticket-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.ticket-form select { min-width: 0; }
+.ticket-form textarea {
+  font: inherit;
+  color: inherit;
+  padding: 8px 12px;
+  border: 1px solid #aabac3;
+  border-radius: 7px;
+  resize: vertical;
+}
+.ticket-success { padding: 14px 18px; border: 1px solid #a6e0d3; border-radius: 10px; background: #e1f5ee; color: #125e50; overflow-wrap: anywhere; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

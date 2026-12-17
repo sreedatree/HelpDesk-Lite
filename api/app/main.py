@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import build_engine, check_database
+from app.tickets import router as tickets_router
 
 
 class HealthResponse(BaseModel):
@@ -31,6 +32,7 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="HelpDesk Lite API", lifespan=lifespan)
+app.include_router(tickets_router)
 
 
 @app.get("/health", tags=["Service"], response_model=HealthResponse)

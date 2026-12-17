@@ -2,10 +2,10 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import text
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.exc import OperationalError, TimeoutError
 
 from app.identity import Account, require_account
@@ -36,6 +36,36 @@ class TicketPage(BaseModel):
     page_size: int
 
 
+class TicketCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    request_id: UUID
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
+    category_id: UUID
+    impact: Literal["minor", "workaround", "blocked"]
+
+
+class TicketDetail(TicketSummary):
+    description: str
+
+
+TICKET_COLUMNS = """
+    id, title, impact, status, priority, category_id, team_id,
+    requester_id, assignee_id, created_at, updated_at, version, description
+"""
+
+
+def set_ticket_identity(connection: Connection, account: Account) -> None:
+    connection.execute(
+        text("""
+            SELECT set_config('app.user_id', :user_id, true),
+                   set_config('app.role', :role, true)
+        """),
+        {"user_id": str(account.id), "role": account.role},
+    )
+
+
 def read_ticket_page(
     engine: Engine,
     account: Account,
@@ -46,13 +76,7 @@ def read_ticket_page(
     with engine.connect().execution_options(isolation_level="REPEATABLE READ") as connection:
         with connection.begin():
             connection.execute(text("SET TRANSACTION READ ONLY"))
-            connection.execute(
-                text("""
-                    SELECT set_config('app.user_id', :user_id, true),
-                           set_config('app.role', :role, true)
-                """),
-                {"user_id": str(account.id), "role": account.role},
-            )
+            set_ticket_identity(connection, account)
             # Both queries run as the application role under the same RLS
             # policies and transaction snapshot.
             predicate = "WHERE status = :status" if status is not None else ""
@@ -92,3 +116,106 @@ def list_tickets(
         return read_ticket_page(engine, account, status, page, page_size)
     except (OperationalError, TimeoutError) as error:
         raise HTTPException(503, "Ticket storage is unavailable.") from error
+
+def find_submission(connection: Connection, account: Account, submission: TicketCreate):
+    return connection.execute(
+        text(f"""
+            SELECT {TICKET_COLUMNS}, original_submission
+            FROM public.tickets
+            WHERE requester_id = :requester_id AND request_id = :request_id
+        """),
+        {"requester_id": account.id, "request_id": submission.request_id},
+    ).mappings().one_or_none()
+
+
+def create_ticket(engine: Engine, account: Account, submission: TicketCreate) -> tuple[TicketDetail, bool]:
+    with engine.connect().execution_options(isolation_level="READ COMMITTED") as connection:
+        with connection.begin():
+            set_ticket_identity(connection, account)
+            existing = find_submission(connection, account, submission)
+            if existing is None:
+                result = connection.execute(
+                    text(f"""
+                        WITH routing AS (
+                            SELECT category.team_id FROM public.categories AS category
+                            JOIN public.teams AS team ON team.id = category.team_id
+                            WHERE category.id = :category_id AND category.is_active AND team.is_active
+                        ), inserted AS (
+                            INSERT INTO public.tickets
+                                (requester_id, category_id, team_id, request_id, title, description, impact)
+                            SELECT :requester_id, :category_id, team_id, :request_id, :title, :description, :impact
+                            FROM routing
+                            ON CONFLICT (requester_id, request_id) DO NOTHING
+                            RETURNING {TICKET_COLUMNS}
+                        )
+                        SELECT inserted.*, EXISTS (SELECT 1 FROM routing) AS has_route
+                        FROM (SELECT 1) AS probe LEFT JOIN inserted ON true
+                    """),
+                    {**submission.model_dump(), "requester_id": account.id},
+                ).mappings().one()
+                if result["id"] is not None:
+                    return TicketDetail.model_validate(result), True
+                existing = find_submission(connection, account, submission)
+                if existing is None:
+                    if not result["has_route"]:
+                        raise HTTPException(422, "Select an active category with an active routing team.")
+                    raise HTTPException(404, "Ticket unavailable.")
+
+            original = submission.model_dump(mode="json", exclude={"request_id"})
+            if existing["original_submission"] != original:
+                raise HTTPException(409, "This request ID was already used for a different submission.")
+            return TicketDetail.model_validate(existing), False
+
+
+@router.post(
+    "",
+    status_code=201,
+    response_model=TicketDetail,
+    responses={200: {"model": TicketDetail, "description": "Existing ticket from a retried submission"}},
+)
+def submit_ticket(
+    submission: TicketCreate,
+    request: Request,
+    response: Response,
+    account: Annotated[Account, Depends(require_account)],
+) -> TicketDetail:
+    if account.role != "requester":
+        raise HTTPException(403, "Only requesters can submit tickets.")
+    engine = request.app.state.database
+    if engine is None:
+        raise HTTPException(503, "Ticket storage is unavailable.")
+
+    try:
+        ticket, created = create_ticket(engine, account, submission)
+    except (OperationalError, TimeoutError) as error:
+        raise HTTPException(503, "Ticket storage is unavailable.") from error
+
+    response.status_code = 201 if created else 200
+    response.headers["Location"] = f"/api/v1/tickets/{ticket.id}"
+    return ticket
+
+
+@router.get("/{ticket_id}", response_model=TicketDetail)
+def get_ticket(
+    ticket_id: UUID,
+    request: Request,
+    account: Annotated[Account, Depends(require_account)],
+) -> TicketDetail:
+    engine = request.app.state.database
+    if engine is None:
+        raise HTTPException(503, "Ticket storage is unavailable.")
+
+    try:
+        with engine.begin() as connection:
+            connection.execute(text("SET TRANSACTION READ ONLY"))
+            set_ticket_identity(connection, account)
+            row = connection.execute(
+                text(f"SELECT {TICKET_COLUMNS} FROM public.tickets WHERE id = :ticket_id"),
+                {"ticket_id": ticket_id},
+            ).mappings().one_or_none()
+    except (OperationalError, TimeoutError) as error:
+        raise HTTPException(503, "Ticket storage is unavailable.") from error
+
+    if row is None:
+        raise HTTPException(404, "Ticket unavailable.")
+    return TicketDetail.model_validate(row)

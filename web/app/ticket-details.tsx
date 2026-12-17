@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { impactLabels, priorityLabels, statusLabels } from "./ticket-labels";
 
 type Details = {
@@ -14,7 +14,10 @@ type Details = {
   updated_at: string;
   assignee_id: string | null;
   version: number;
+  resolution: string | null;
 };
+
+type TicketAction = "claim" | "start" | "resolve";
 
 export default function TicketDetails({
   id, token, viewer, onClose, onChanged,
@@ -30,8 +33,9 @@ export default function TicketDetails({
   const [attempt, setAttempt] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const pendingAction = useRef<AbortController | null>(null);
-  const [action, setAction] = useState<"claim" | "start" | null>(null);
+  const [action, setAction] = useState<TicketAction | null>(null);
   const [actionMessage, setActionMessage] = useState("");
+  const [resolution, setResolution] = useState("");
 
   useEffect(() => {
     heading.current?.focus();
@@ -64,7 +68,7 @@ export default function TicketDetails({
     return () => abort.abort();
   }, [id, token, attempt]);
 
-  async function updateTicket(nextAction: "claim" | "start") {
+  async function updateTicket(nextAction: TicketAction) {
     if (!ticket || pendingAction.current) return;
     const abort = new AbortController();
     pendingAction.current = abort;
@@ -74,7 +78,9 @@ export default function TicketDetails({
       const response = await fetch(`/api/local/tickets/${encodeURIComponent(id)}/${nextAction}`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ version: ticket.version }),
+        body: JSON.stringify(nextAction === "resolve"
+          ? { version: ticket.version, resolution: resolution.trim() }
+          : { version: ticket.version }),
         signal: abort.signal,
       });
       if (abort.signal.aborted) return;
@@ -82,7 +88,9 @@ export default function TicketDetails({
         const updated: Details = await response.json();
         if (abort.signal.aborted) return;
         setTicket(updated);
-        setActionMessage(nextAction === "claim" ? "Ticket assigned to you." : "Ticket moved to In progress.");
+        if (nextAction === "resolve") setResolution("");
+        setActionMessage(nextAction === "claim" ? "Ticket assigned to you." :
+          nextAction === "start" ? "Ticket moved to In progress." : "Ticket resolved and closed.");
         onChanged();
       } else if (response.status === 409 || response.status === 404) {
         setTicket(null);
@@ -108,6 +116,15 @@ export default function TicketDetails({
       pendingAction.current = null;
       if (!abort.signal.aborted) setAction(null);
     }
+  }
+
+  function submitResolution(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!resolution.trim()) {
+      setActionMessage("Enter a public resolution before closing the ticket.");
+      return;
+    }
+    void updateTicket("resolve");
   }
 
   return (
@@ -141,6 +158,21 @@ export default function TicketDetails({
           </button>}
         <h3>Description</h3>
         <p className="ticket-description">{ticket.description}</p>
+        {ticket.resolution && <section aria-label="Public resolution">
+          <h3>Public resolution</h3>
+          <p className="ticket-description">{ticket.resolution}</p>
+        </section>}
+        {viewer?.role === "agent" && ticket.status === "in_progress" && ticket.assignee_id === viewer.id &&
+          <form className="resolve-form" onSubmit={submitResolution}>
+            <label htmlFor="public-resolution">Public resolution</label>
+            <p id="resolution-help">The requester will be able to read this.</p>
+            <textarea id="public-resolution" aria-describedby="resolution-help" required
+              rows={4} maxLength={5000} value={resolution} disabled={action !== null}
+              onChange={event => setResolution(event.target.value)} />
+            <button type="submit" className="primary" disabled={action !== null}>
+              {action === "resolve" ? "Closing…" : "Resolve and close"}
+            </button>
+          </form>}
       </> : <p role="status">Loading ticket…</p>}
     </section>
   );

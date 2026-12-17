@@ -105,3 +105,13 @@ For the conflict check, open the same unclaimed ticket in two tabs before claimi
 ## Start work as the assigned agent
 
 Apply the latest migration as helpdesk_owner and restart the local API. Sign in as Jo and open **Lab network adapter**, which is seeded as assigned to Jo and Open. Choose **Start work**. The ticket should remain assigned to Jo and change to **In progress** in both the details and the queue. The API records the old and new status in the audit log in the same transaction. A stale version returns 409.
+
+## Resolve a ticket and verify the public note
+
+Apply the latest migration as helpdesk_owner and restart FastAPI. In the web app,
+sign in as Jo and open **Lab network adapter**. If it is Open, select **Start work**
+first. Enter a public resolution and select **Resolve and close**. Expect **Closed**
+and your note on the detail screen. Switch to Leo, who requested this sample ticket,
+and verify that he can open it and read the same resolution. The API stores the
+resolution and audit entry in the same transaction as the status change. Alert
+delivery is a separate feature.

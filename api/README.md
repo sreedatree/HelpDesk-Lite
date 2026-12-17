@@ -69,9 +69,9 @@ Stop any previous process using port 8001 before starting the local launcher.
 
 ```sh
 DEV_AUTH=1 DATABASE_URL=postgresql+psycopg://helpdesk_app@127.0.0.1:5432/helpdesk_lite \
-  .venv/bin/python -m app.dev
+  .venv/bin/python -m app.dev --prompt-password
 ```
 
-Open http://127.0.0.1:8001/docs. Click **Authorize** and paste Maya's generated token from the launcher terminal. Execute GET /api/v1/tickets and expect **Wi-Fi offline**. Sign out of Swagger authorization and repeat with Leo's token. Expect **Slow network** and no Maya ticket.
+Enter the helpdesk_app password when prompted. The launcher verifies the database connection before printing tokens. Open http://127.0.0.1:8001/docs. Click **Authorize** and paste Maya's generated token from the launcher terminal. Execute GET /api/v1/tickets and expect **Wi-Fi offline**. Sign out of Swagger authorization and repeat with Leo's token. Expect **Slow network** and no Maya ticket.
 
 These tokens are regenerated each time the launcher starts. The launcher binds only to loopback, accepts only the two seeded requester identities, and loads account status from PostgreSQL on each request. The regular app.main:app entry point does not use this sign-in mechanism.

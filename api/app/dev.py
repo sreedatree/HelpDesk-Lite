@@ -1,6 +1,9 @@
 """Loopback-only API launcher for fictional accounts."""
 
-from os import getenv
+from argparse import ArgumentParser
+from getpass import getpass
+from os import environ, getenv
+from sys import stdin
 from secrets import compare_digest, token_urlsafe
 from typing import Annotated
 from uuid import UUID
@@ -12,6 +15,7 @@ from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.exc import OperationalError, TimeoutError
 import uvicorn
 
+from app.database import build_engine, check_database
 from app.identity import Account, require_account
 from app.main import create_app
 
@@ -79,6 +83,9 @@ def create_local_app(tokens: dict[str, str]) -> FastAPI:
 
 
 def main() -> None:
+    parser = ArgumentParser(description="Start the local Swagger rehearsal server.")
+    parser.add_argument("--prompt-password", action="store_true", help="Read the database password from the terminal.")
+    args = parser.parse_args()
     if getenv("DEV_AUTH") != "1":
         raise SystemExit("Set DEV_AUTH=1 to enable the local requester simulation.")
     database_url = make_url(getenv("DATABASE_URL", "") or "postgresql+psycopg://")
@@ -88,8 +95,25 @@ def main() -> None:
         or database_url.database != "helpdesk_lite"
         or database_url.username != "helpdesk_app"
         or database_url.query
+        or (args.prompt_password and database_url.password is not None)
     ):
         raise SystemExit("Use the dedicated local helpdesk_lite database and helpdesk_app login.")
+    if args.prompt_password:
+        if not stdin.isatty():
+            raise SystemExit("Run --prompt-password in an interactive terminal.")
+        password = getpass("Password for helpdesk_app: ")
+        if not password:
+            raise SystemExit("Enter the helpdesk_app database password.")
+        environ["PGPASSWORD"] = password
+        engine = build_engine(database_url.render_as_string(hide_password=False))
+        try:
+            check_database(engine)
+        except (OperationalError, TimeoutError):
+            raise SystemExit("Could not connect to helpdesk_lite as helpdesk_app. Check the password and database.") from None
+        finally:
+            engine.dispose()
+        print("PostgreSQL connection verified.", flush=True)
+
     tokens = {name: token_urlsafe(32) for name in FIXTURES}
     for name, token in tokens.items():
         print(f"{name} Swagger token: {token}", flush=True)

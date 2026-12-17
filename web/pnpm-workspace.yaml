@@ -1,0 +1,2 @@
+allowBuilds:
+  '@progress/kendo-licensing': false

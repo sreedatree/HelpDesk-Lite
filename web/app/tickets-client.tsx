@@ -1,0 +1,153 @@
+"use client";
+
+import { Grid, GridColumn, type GridCustomCellProps } from "@progress/kendo-react-grid";
+import { useEffect, useState, type FormEvent } from "react";
+
+type Status = "open" | "in_progress" | "closed";
+type Ticket = {
+  id: string;
+  title: string;
+  status: Status;
+  priority: "low" | "normal" | "high" | null;
+  updated_at: string;
+};
+type TicketPage = { items: Ticket[]; total: number };
+
+const labels = { open: "Open", in_progress: "In progress", closed: "Closed" };
+const priorities = { low: "Low", normal: "Normal", high: "High" };
+const pageSize = 25;
+
+function StatusCell({ dataItem, tdProps }: GridCustomCellProps) {
+  const status = (dataItem as Ticket).status;
+  return <td {...tdProps}><span className="status" data-status={status}>{labels[status]}</span></td>;
+}
+
+export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
+  const [draft, setDraft] = useState("");
+  const [token, setToken] = useState("");
+  const [status, setStatus] = useState<Status | "">("");
+  const [page, setPage] = useState(1);
+  const [refresh, setRefresh] = useState(0);
+  const [result, setResult] = useState<TicketPage | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!token) return;
+    const abort = new AbortController();
+    const query = new URLSearchParams({ page: String(page), page_size: String(pageSize) });
+    if (status) query.set("status", status);
+
+    async function load() {
+      try {
+        const response = await fetch(`/api/local/tickets?${query}`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: abort.signal,
+        });
+        if (abort.signal.aborted) return;
+        if (!response.ok) {
+          setError(response.status === 401 ? "This token is invalid or expired. Try a fresh token from the API terminal." :
+            response.status === 403 ? "This local account is unavailable." :
+              "Couldn’t load tickets. Check that the local API and PostgreSQL are running.");
+          return;
+        }
+        const data: TicketPage = await response.json();
+        if (!abort.signal.aborted) setResult(data);
+      } catch {
+        if (!abort.signal.aborted) setError("Couldn’t load tickets. Try again.");
+      }
+    }
+
+    void load();
+    return () => abort.abort();
+  }, [token, status, page, refresh]);
+
+  function clearResults() {
+    setResult(null);
+    setError("");
+  }
+
+  function connect(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!draft.trim()) return;
+    clearResults();
+    setPage(1);
+    setStatus("");
+    setToken(draft.trim());
+    setDraft("");
+    setRefresh(refresh + 1);
+  }
+
+  function changePage(next: number) {
+    clearResults();
+    setPage(next);
+  }
+
+  return (
+    <>
+      <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite</header>
+      <main>
+        <div className="heading">
+          <div><h1>My Tickets</h1><p>Track your campus IT requests and their status.</p></div>
+          {token && <button type="button" onClick={() => { setToken(""); clearResults(); }}>Switch account</button>}
+        </div>
+        {!token ? (
+          <form className="panel sign-in" onSubmit={connect}>
+            <h2>Connect a local account</h2>
+            <p>Use the Maya or Leo token printed in the FastAPI terminal.</p>
+            <label htmlFor="local-token">Local Swagger token</label>
+            <div className="form-row">
+              <input id="local-token" type="password" autoComplete="off" value={draft} onChange={event => setDraft(event.target.value)} required />
+              <button className="primary" type="submit">View tickets</button>
+            </div>
+          </form>
+        ) : (
+          <section className="panel" aria-label="Ticket list">
+            <div className="toolbar">
+              <label>Status <select value={status} onChange={event => { clearResults(); setPage(1); setStatus(event.target.value as Status | ""); }}>
+                <option value="">All statuses</option>
+                {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+              </select></label>
+              <button type="button" onClick={() => { clearResults(); setRefresh(refresh + 1); }}>Refresh</button>
+            </div>
+            {error ? <p className="notice" role="alert">{error}</p> : !result ?
+              <p className="notice" role="status">Loading tickets…</p> : result.items.length === 0 ?
+                <p className="notice" role="status">No tickets match this filter.</p> : (
+                  <div className="table-scroll">
+                    {useKendo ? <Grid data={result.items.map(ticket => ({
+                      ...ticket,
+                      priorityLabel: ticket.priority ? priorities[ticket.priority] : "Awaiting triage",
+                      updatedLabel: new Date(ticket.updated_at).toLocaleString(),
+                    }))} dataItemKey="id">
+                      <GridColumn field="title" title="Ticket" />
+                      <GridColumn field="status" title="Status" cells={{ data: StatusCell }} />
+                      <GridColumn field="priorityLabel" title="Priority" />
+                      <GridColumn field="updatedLabel" title="Updated" />
+                    </Grid> : (
+                      <table className="ticket-table">
+                        <thead><tr>
+                          <th scope="col">Ticket</th><th scope="col">Status</th>
+                          <th scope="col">Priority</th><th scope="col">Updated</th>
+                        </tr></thead>
+                        <tbody>{result.items.map(ticket => <tr key={ticket.id}>
+                          <th scope="row">{ticket.title}</th>
+                          <td><span className="status" data-status={ticket.status}>{labels[ticket.status]}</span></td>
+                          <td>{ticket.priority ? priorities[ticket.priority] : "Awaiting triage"}</td>
+                          <td>{new Date(ticket.updated_at).toLocaleString()}</td>
+                        </tr>)}</tbody>
+                      </table>
+                    )}
+                  </div>
+                )}
+            {result && <div className="paging">
+              <span role="status">{result.total} {result.total === 1 ? "ticket" : "tickets"}</span>
+              <div>
+                <button type="button" disabled={page === 1} onClick={() => changePage(page - 1)}>Previous</button>
+                <button type="button" disabled={page * pageSize >= result.total} onClick={() => changePage(page + 1)}>Next</button>
+              </div>
+            </div>}
+          </section>
+        )}
+      </main>
+    </>
+  );
+}

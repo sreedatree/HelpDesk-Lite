@@ -5,7 +5,11 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
 
-type Status = "open" | "in_progress" | "closed";
+import TicketDetails from "./ticket-details";
+import { priorityLabels as priorities, statusLabels as labels } from "./ticket-labels";
+
+type Role = "requester" | "agent" | "admin";
+type Status = keyof typeof labels;
 type Ticket = {
   id: string;
   title: string;
@@ -15,8 +19,6 @@ type Ticket = {
 };
 type TicketPage = { items: Ticket[]; total: number };
 
-const labels = { open: "Open", in_progress: "In progress", closed: "Closed" };
-const priorities = { low: "Low", normal: "Normal", high: "High" };
 const pageSize = 25;
 
 function StatusCell({ dataItem, tdProps }: GridCustomCellProps) {
@@ -27,6 +29,8 @@ function StatusCell({ dataItem, tdProps }: GridCustomCellProps) {
 export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   const [draft, setDraft] = useState("");
   const [token, setToken] = useState("");
+  const [viewer, setViewer] = useState<{ id: string; role: Role } | null>(null);
+  const role = viewer?.role;
   const [status, setStatus] = useState<Status | "">("");
   const [page, setPage] = useState(1);
   const [refresh, setRefresh] = useState(0);
@@ -35,6 +39,27 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   const [showForm, setShowForm] = useState(false);
   const [saved, setSaved] = useState<SavedTicket | null>(null);
   const newTicketButton = useRef<HTMLButtonElement>(null);
+  const detailTrigger = useRef<HTMLButtonElement>(null);
+  const [selectedTicket, setSelectedTicket] = useState<string | null>(null);
+
+  function openDetails(id: string, trigger: HTMLButtonElement) {
+    detailTrigger.current = trigger;
+    setSelectedTicket(id);
+  }
+
+  function closeDetails() {
+    setSelectedTicket(null);
+    const trigger = detailTrigger.current;
+    if (trigger?.isConnected) trigger.focus();
+    else newTicketButton.current?.focus();
+    detailTrigger.current = null;
+  }
+
+  function titleButton(ticket: Pick<Ticket, "id" | "title">) {
+    return <button className="ticket-link" type="button"
+      aria-expanded={selectedTicket === ticket.id}
+      onClick={event => openDetails(ticket.id, event.currentTarget)}>{ticket.title}</button>;
+  }
 
   useEffect(() => {
     if (!token) return;
@@ -44,10 +69,11 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
 
     async function load() {
       try {
-        const response = await fetch(`/api/local/tickets?${query}`, {
-          headers: { Authorization: `Bearer ${token}` },
-          signal: abort.signal,
-        });
+        const options = { headers: { Authorization: `Bearer ${token}` }, signal: abort.signal };
+        const [response, profileResponse] = await Promise.all([
+          fetch(`/api/local/tickets?${query}`, options),
+          fetch("/api/local/me", options),
+        ]);
         if (abort.signal.aborted) return;
         if (!response.ok) {
           setError(response.status === 401 ? "This token is invalid or expired. Try a fresh token from the API terminal." :
@@ -55,8 +81,16 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
               "Couldn’t load tickets. Check that the local API and PostgreSQL are running.");
           return;
         }
+        if (!profileResponse.ok) {
+          setError("Couldn’t load your account. Make sure the local API has been restarted.");
+          return;
+        }
         const data: TicketPage = await response.json();
-        if (!abort.signal.aborted) setResult(data);
+        const profile: { id: string; role: Role } = await profileResponse.json();
+        if (!abort.signal.aborted) {
+          setViewer(profile);
+          setResult(data);
+        }
       } catch {
         if (!abort.signal.aborted) setError("Couldn’t load tickets. Try again.");
       }
@@ -106,26 +140,35 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
       <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite</header>
       <main>
         <div className="heading">
-          <div><h1>My Tickets</h1><p>Track your campus IT requests and their status.</p></div>
+          <div>
+            <h1>{role === "agent" ? "Ticket Queue" : "My Tickets"}</h1>
+            <p>{role === "agent" ? "View tickets routed to your team or assigned to you." :
+              "Track your campus IT requests and their status."}</p>
+          </div>
           {token && <div className="form-row">
-            <button ref={newTicketButton} className="primary" type="button" aria-expanded={showForm}
-              onClick={() => { setSaved(null); setShowForm(true); }}>New Ticket</button>
+            {role === "requester" && <button ref={newTicketButton} className="primary" type="button" aria-expanded={showForm}
+              onClick={() => { setSaved(null); setShowForm(true); }}>New Ticket</button>}
             <button type="button" onClick={() => {
               setToken("");
+              setViewer(null);
               setShowForm(false);
               setSaved(null);
+              setSelectedTicket(null);
+              detailTrigger.current = null;
               clearResults();
             }}>Switch account</button>
           </div>}
         </div>
         {saved && <p className="ticket-success" role="status">
-          Ticket submitted. <strong>{saved.title}</strong> · Open · {saved.id}
+          Ticket submitted. {titleButton(saved)} · Open · {saved.id}
         </p>}
         {token && showForm && <NewTicketForm token={token} onCancel={closeForm} onSaved={showSavedTicket} />}
+        {token && selectedTicket && <TicketDetails key={selectedTicket} id={selectedTicket}
+          token={token} viewer={viewer} onClose={closeDetails} onChanged={() => setRefresh(value => value + 1)} />}
         {!token ? (
           <form className="panel sign-in" onSubmit={connect}>
             <h2>Connect a local account</h2>
-            <p>Use the Maya or Leo token printed in the FastAPI terminal.</p>
+            <p>Use a Maya, Leo, or Jo token printed in the FastAPI terminal.</p>
             <label htmlFor="local-token">Local Swagger token</label>
             <div className="form-row">
               <input id="local-token" type="password" autoComplete="off" value={draft} onChange={event => setDraft(event.target.value)} required />
@@ -150,7 +193,8 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
                       priorityLabel: ticket.priority ? priorities[ticket.priority] : "Awaiting triage",
                       updatedLabel: new Date(ticket.updated_at).toLocaleString(),
                     }))} dataItemKey="id">
-                      <GridColumn field="title" title="Ticket" />
+                      <GridColumn field="title" title="Ticket" cells={{ data: ({ dataItem, tdProps }: GridCustomCellProps) =>
+                        <td {...tdProps}>{titleButton(dataItem as Ticket)}</td> }} />
                       <GridColumn field="status" title="Status" cells={{ data: StatusCell }} />
                       <GridColumn field="priorityLabel" title="Priority" />
                       <GridColumn field="updatedLabel" title="Updated" />
@@ -161,7 +205,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
                           <th scope="col">Priority</th><th scope="col">Updated</th>
                         </tr></thead>
                         <tbody>{result.items.map(ticket => <tr key={ticket.id}>
-                          <th scope="row">{ticket.title}</th>
+                          <th scope="row">{titleButton(ticket)}</th>
                           <td><span className="status" data-status={ticket.status}>{labels[ticket.status]}</span></td>
                           <td>{ticket.priority ? priorities[ticket.priority] : "Awaiting triage"}</td>
                           <td>{new Date(ticket.updated_at).toLocaleString()}</td>

@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.exc import OperationalError, TimeoutError
@@ -48,6 +48,7 @@ class TicketCreate(BaseModel):
 
 class TicketDetail(TicketSummary):
     description: str
+    resolution: str | None = None
 
 
 TICKET_COLUMNS = """
@@ -210,7 +211,13 @@ def get_ticket(
             connection.execute(text("SET TRANSACTION READ ONLY"))
             set_ticket_identity(connection, account)
             row = connection.execute(
-                text(f"SELECT {TICKET_COLUMNS} FROM public.tickets WHERE id = :ticket_id"),
+                text(f"""
+                    SELECT {TICKET_COLUMNS}, (
+                        SELECT public_summary FROM public.resolutions
+                        WHERE ticket_id = tickets.id AND cycle_no = tickets.cycle_no
+                    ) AS resolution
+                    FROM public.tickets WHERE id = :ticket_id
+                """),
                 {"ticket_id": ticket_id},
             ).mappings().one_or_none()
     except (OperationalError, TimeoutError) as error:
@@ -219,3 +226,192 @@ def get_ticket(
     if row is None:
         raise HTTPException(404, "Ticket unavailable.")
     return TicketDetail.model_validate(row)
+
+
+class TicketVersion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    version: Annotated[int, Field(strict=True, ge=1, le=2_147_483_647)]
+
+
+def claim_open_ticket(engine: Engine, account: Account, ticket_id: UUID, version: int) -> TicketDetail:
+    with engine.begin() as connection:
+        set_ticket_identity(connection, account)
+        row = connection.execute(
+            text(f"""
+                UPDATE public.tickets
+                SET assignee_id = :agent, version = version + 1, updated_at = now()
+                WHERE id = :ticket_id AND version = :version
+                  AND status = 'open' AND assignee_id IS NULL AND deleted_at IS NULL
+                RETURNING {TICKET_COLUMNS}
+            """),
+            {"agent": account.id, "ticket_id": ticket_id, "version": version},
+        ).mappings().one_or_none()
+        if row is None:
+            visible = connection.execute(
+                text("SELECT 1 FROM public.tickets WHERE id = :ticket_id"),
+                {"ticket_id": ticket_id},
+            ).scalar_one_or_none()
+            if visible is None:
+                raise HTTPException(404, "Ticket unavailable.")
+            raise HTTPException(409, "This ticket can no longer be claimed as shown. Refresh its details.")
+
+        connection.execute(
+            text("""
+                INSERT INTO public.audit_log (actor_id, ticket_id, action, changed_fields)
+                VALUES (
+                    :agent, :ticket_id, 'ticket_claimed',
+                    jsonb_build_object('assignee_id', jsonb_build_object('from', NULL, 'to', CAST(:agent AS uuid)))
+                )
+            """),
+            {"agent": account.id, "ticket_id": ticket_id},
+        )
+        return TicketDetail.model_validate(row)
+
+
+@router.post("/{ticket_id}/claim", response_model=TicketDetail)
+def claim_ticket(
+    ticket_id: UUID,
+    claim: TicketVersion,
+    request: Request,
+    account: Annotated[Account, Depends(require_account)],
+) -> TicketDetail:
+    if account.role != "agent":
+        raise HTTPException(403, "Only support agents can claim tickets.")
+    engine = request.app.state.database
+    if engine is None:
+        raise HTTPException(503, "Ticket storage is unavailable.")
+
+    try:
+        return claim_open_ticket(engine, account, ticket_id, claim.version)
+    except (OperationalError, TimeoutError) as error:
+        raise HTTPException(503, "Ticket storage is unavailable.") from error
+
+
+def start_assigned_ticket(engine: Engine, account: Account, ticket_id: UUID, version: int) -> TicketDetail:
+    with engine.begin() as connection:
+        set_ticket_identity(connection, account)
+        row = connection.execute(
+            text(f"""
+                UPDATE public.tickets
+                SET status = 'in_progress', version = version + 1, updated_at = now()
+                WHERE id = :ticket_id AND version = :version
+                  AND status = 'open' AND assignee_id = :agent AND deleted_at IS NULL
+                RETURNING {TICKET_COLUMNS}
+            """),
+            {"agent": account.id, "ticket_id": ticket_id, "version": version},
+        ).mappings().one_or_none()
+        if row is None:
+            visible = connection.execute(
+                text("SELECT assignee_id FROM public.tickets WHERE id = :ticket_id"),
+                {"ticket_id": ticket_id},
+            ).mappings().one_or_none()
+            if visible is None:
+                raise HTTPException(404, "Ticket unavailable.")
+            if visible["assignee_id"] != account.id:
+                raise HTTPException(403, "Only the assigned agent can start work.")
+            raise HTTPException(409, "This ticket changed. Refresh its details before proceeding.")
+
+        connection.execute(
+            text("""
+                INSERT INTO public.audit_log (actor_id, ticket_id, action, changed_fields)
+                VALUES (
+                    :agent, :ticket_id, 'ticket_started',
+                    '{"status":{"from":"open","to":"in_progress"}}'::jsonb
+                )
+            """),
+            {"agent": account.id, "ticket_id": ticket_id},
+        )
+        return TicketDetail.model_validate(row)
+
+
+@router.post("/{ticket_id}/start", response_model=TicketDetail)
+def start_ticket(
+    ticket_id: UUID,
+    change: TicketVersion,
+    request: Request,
+    account: Annotated[Account, Depends(require_account)],
+) -> TicketDetail:
+    if account.role != "agent":
+        raise HTTPException(403, "Only support agents can start work.")
+    engine = request.app.state.database
+    if engine is None:
+        raise HTTPException(503, "Ticket storage is unavailable.")
+
+    try:
+        return start_assigned_ticket(engine, account, ticket_id, change.version)
+    except (OperationalError, TimeoutError) as error:
+        raise HTTPException(503, "Ticket storage is unavailable.") from error
+
+
+class ResolveRequest(TicketVersion):
+    resolution: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
+
+
+def close_assigned_ticket(
+    engine: Engine, account: Account, ticket_id: UUID, change: ResolveRequest,
+) -> TicketDetail:
+    with engine.begin() as connection:
+        set_ticket_identity(connection, account)
+        row = connection.execute(
+            text(f"""
+                UPDATE public.tickets
+                SET status = 'closed', closed_at = now(), updated_at = now(), version = version + 1
+                WHERE id = :ticket_id AND version = :version
+                  AND status = 'in_progress' AND assignee_id = :agent AND deleted_at IS NULL
+                RETURNING {TICKET_COLUMNS}
+            """),
+            {"agent": account.id, "ticket_id": ticket_id, "version": change.version},
+        ).mappings().one_or_none()
+        if row is None:
+            visible = connection.execute(
+                text("SELECT assignee_id FROM public.tickets WHERE id = :ticket_id"),
+                {"ticket_id": ticket_id},
+            ).mappings().one_or_none()
+            if visible is None:
+                raise HTTPException(404, "Ticket unavailable.")
+            if visible["assignee_id"] != account.id:
+                raise HTTPException(403, "Only the assigned agent can resolve this ticket.")
+            raise HTTPException(409, "This ticket changed. Refresh its details before resolving it.")
+
+        connection.execute(
+            text("""
+                INSERT INTO public.resolutions
+                    (ticket_id, cycle_no, closed_by, assignee_id, team_id, category_id,
+                     cycle_started_at, due_at, closed_at, public_summary)
+                SELECT id, cycle_no, :agent, assignee_id, team_id, category_id,
+                       cycle_started_at, due_at, closed_at, :summary
+                FROM public.tickets WHERE id = :ticket_id
+            """),
+            {"agent": account.id, "ticket_id": ticket_id, "summary": change.resolution},
+        )
+        connection.execute(
+            text("""
+                INSERT INTO public.audit_log (actor_id, ticket_id, action, changed_fields)
+                VALUES (
+                    :agent, :ticket_id, 'ticket_closed',
+                    '{"status":{"from":"in_progress","to":"closed"}}'::jsonb
+                )
+            """),
+            {"agent": account.id, "ticket_id": ticket_id},
+        )
+        return TicketDetail.model_validate({**row, "resolution": change.resolution})
+
+
+@router.post("/{ticket_id}/resolve", response_model=TicketDetail)
+def resolve_ticket(
+    ticket_id: UUID,
+    change: ResolveRequest,
+    request: Request,
+    account: Annotated[Account, Depends(require_account)],
+) -> TicketDetail:
+    if account.role != "agent":
+        raise HTTPException(403, "Only support agents can resolve tickets.")
+    engine = request.app.state.database
+    if engine is None:
+        raise HTTPException(503, "Ticket storage is unavailable.")
+
+    try:
+        return close_assigned_ticket(engine, account, ticket_id, change)
+    except (OperationalError, TimeoutError) as error:
+        raise HTTPException(503, "Ticket storage is unavailable.") from error

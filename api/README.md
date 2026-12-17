@@ -47,6 +47,17 @@ DATABASE_URL=postgresql+psycopg://helpdesk_app@127.0.0.1:5432/helpdesk_lite \
   .venv/bin/python -m uvicorn app.main:app --port 8001
 ```
 
-Open http://127.0.0.1:8001/docs and execute GET /ready. Port 8001 lets you use the new configuration if an earlier API is still running on 8000. The application role needs connectivity for this check. Table access comes with the later RLS migration. Full-text search also comes in a later migration.
+Open http://127.0.0.1:8001/docs and execute GET /ready. Port 8001 lets you use the new configuration if an earlier API is still running on 8000. The application role needs connectivity for this check. The ticket read migration grants the application role SELECT on tickets and team memberships, subject to row-level security. The API still needs to supply authenticated identity in each transaction before it can read tickets. Full-text search also comes in a later migration.
 
 To review the migration without connecting to a database, run .venv/bin/python -m alembic upgrade head --sql.
+
+## Verify ticket read protection
+
+After applying the migrations, connect as helpdesk_app and run the following SQL in the dedicated local database.
+
+```sql
+SELECT row_security_active('public.tickets');
+SELECT count(*) FROM public.tickets;
+```
+
+Expect true and zero without a request identity. To check role-specific visibility with populated fixtures, run the [disposable RLS lab](../docs/rls.md). The migration assumes the roles and public schema in the setup above. It adds no write permissions. Only a trusted backend should hold the application database credentials, since the policies rely on transaction settings assigned by that backend.

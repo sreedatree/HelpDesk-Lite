@@ -74,7 +74,7 @@ DEV_AUTH=1 DATABASE_URL=postgresql+psycopg://helpdesk_app@127.0.0.1:5432/helpdes
 
 Enter the helpdesk_app password when prompted. The launcher verifies the database connection before printing tokens. Open http://127.0.0.1:8001/docs. Click **Authorize** and paste Maya's generated token from the launcher terminal. Execute GET /api/v1/tickets and expect **Wi-Fi offline**. Sign out of Swagger authorization and repeat with Leo's token. Expect **Slow network** and no Maya ticket.
 
-These tokens are regenerated each time the launcher starts. The launcher binds only to loopback, accepts only the two seeded requester identities, and loads account status from PostgreSQL on each request. The regular app.main:app entry point does not use this sign-in mechanism.
+These tokens are regenerated each time the launcher starts. The launcher binds only to loopback, accepts only the seeded Maya, Leo, and Jo identities, and loads account status from PostgreSQL on each request. The regular app.main:app entry point does not use this sign-in mechanism.
 
 ## Create a ticket in Swagger
 
@@ -91,3 +91,7 @@ Apply the latest migration with the owner login, then restart the local launcher
 ```
 
 The first request should return 201. Execute the same request again and expect 200 with the same ticket ID. Change the title without changing request_id and expect 409. Add requester_id to the request and expect 422. Open the returned path with GET /api/v1/tickets/{ticket_id} as Maya, then try the same ID as Leo and expect 404.
+
+## Rehearse the agent queue as Jo
+
+Re-run seeds/local.sql as helpdesk_owner on the local database and restart the local launcher. The seed adds Jo to Hardware. In Swagger authorize with the Jo token. GET /api/v1/me should return role agent. GET /api/v1/tickets should include Printer paper jam (Jo’s team) and Lab network adapter (assigned to Jo across teams). Wi-Fi offline and Slow network should stay out of Jo’s results. Use Maya or Leo to keep testing requester behavior. This change requires no new migration.

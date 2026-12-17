@@ -8,6 +8,7 @@ import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
 import TicketDetails from "./ticket-details";
 import { priorityLabels as priorities, statusLabels as labels } from "./ticket-labels";
 
+type Role = "requester" | "agent" | "admin";
 type Status = keyof typeof labels;
 type Ticket = {
   id: string;
@@ -28,6 +29,7 @@ function StatusCell({ dataItem, tdProps }: GridCustomCellProps) {
 export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   const [draft, setDraft] = useState("");
   const [token, setToken] = useState("");
+  const [role, setRole] = useState<Role | null>(null);
   const [status, setStatus] = useState<Status | "">("");
   const [page, setPage] = useState(1);
   const [refresh, setRefresh] = useState(0);
@@ -66,10 +68,11 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
 
     async function load() {
       try {
-        const response = await fetch(`/api/local/tickets?${query}`, {
-          headers: { Authorization: `Bearer ${token}` },
-          signal: abort.signal,
-        });
+        const options = { headers: { Authorization: `Bearer ${token}` }, signal: abort.signal };
+        const [response, profileResponse] = await Promise.all([
+          fetch(`/api/local/tickets?${query}`, options),
+          fetch("/api/local/me", options),
+        ]);
         if (abort.signal.aborted) return;
         if (!response.ok) {
           setError(response.status === 401 ? "This token is invalid or expired. Try a fresh token from the API terminal." :
@@ -77,8 +80,16 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
               "Couldn’t load tickets. Check that the local API and PostgreSQL are running.");
           return;
         }
+        if (!profileResponse.ok) {
+          setError("Couldn’t load your account. Make sure the local API has been restarted.");
+          return;
+        }
         const data: TicketPage = await response.json();
-        if (!abort.signal.aborted) setResult(data);
+        const profile: { role: Role } = await profileResponse.json();
+        if (!abort.signal.aborted) {
+          setRole(profile.role);
+          setResult(data);
+        }
       } catch {
         if (!abort.signal.aborted) setError("Couldn’t load tickets. Try again.");
       }
@@ -128,12 +139,17 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
       <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite</header>
       <main>
         <div className="heading">
-          <div><h1>My Tickets</h1><p>Track your campus IT requests and their status.</p></div>
+          <div>
+            <h1>{role === "agent" ? "Ticket Queue" : "My Tickets"}</h1>
+            <p>{role === "agent" ? "View tickets routed to your team or assigned to you." :
+              "Track your campus IT requests and their status."}</p>
+          </div>
           {token && <div className="form-row">
-            <button ref={newTicketButton} className="primary" type="button" aria-expanded={showForm}
-              onClick={() => { setSaved(null); setShowForm(true); }}>New Ticket</button>
+            {role === "requester" && <button ref={newTicketButton} className="primary" type="button" aria-expanded={showForm}
+              onClick={() => { setSaved(null); setShowForm(true); }}>New Ticket</button>}
             <button type="button" onClick={() => {
               setToken("");
+              setRole(null);
               setShowForm(false);
               setSaved(null);
               setSelectedTicket(null);
@@ -151,7 +167,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
         {!token ? (
           <form className="panel sign-in" onSubmit={connect}>
             <h2>Connect a local account</h2>
-            <p>Use the Maya or Leo token printed in the FastAPI terminal.</p>
+            <p>Use a Maya, Leo, or Jo token printed in the FastAPI terminal.</p>
             <label htmlFor="local-token">Local Swagger token</label>
             <div className="form-row">
               <input id="local-token" type="password" autoComplete="off" value={draft} onChange={event => setDraft(event.target.value)} required />

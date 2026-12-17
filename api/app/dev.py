@@ -22,10 +22,11 @@ from app.main import create_app
 FIXTURES = {
     "Maya": UUID("10000000-0000-4000-8000-000000000001"),
     "Leo": UUID("10000000-0000-4000-8000-000000000002"),
+    "Jo": UUID("10000000-0000-4000-8000-000000000003"),
 }
 
 
-def load_requester(engine: Engine, account_id: UUID) -> Account:
+def load_local_account(engine: Engine, account_id: UUID) -> Account:
     with engine.begin() as connection:
         connection.execute(
             text("SELECT set_config('app.user_id', :account_id, true)"),
@@ -35,14 +36,14 @@ def load_requester(engine: Engine, account_id: UUID) -> Account:
             text("SELECT role, is_active FROM public.users WHERE id = :account_id"),
             {"account_id": account_id},
         ).one_or_none()
-    if row is None or not row.is_active or row.role != "requester":
-        raise HTTPException(403, "Local requester account is unavailable.")
-    return Account(account_id, "requester")
+    if row is None or not row.is_active or row.role not in ("requester", "agent"):
+        raise HTTPException(403, "Local account is unavailable.")
+    return Account(account_id, row.role)
 
 
 def create_local_app(tokens: dict[str, str]) -> FastAPI:
     application = create_app()
-    bearer = HTTPBearer(auto_error=False, description="Paste the generated local token for Maya or Leo.")
+    bearer = HTTPBearer(auto_error=False, description="Paste the generated local token for Maya, Leo, or Jo.")
 
     def local_account(
         request: Request,
@@ -58,7 +59,7 @@ def create_local_app(tokens: dict[str, str]) -> FastAPI:
                     if engine is None:
                         raise HTTPException(503, "Ticket storage is unavailable.")
                     try:
-                        return load_requester(engine, FIXTURES[name])
+                        return load_local_account(engine, FIXTURES[name])
                     except (OperationalError, TimeoutError) as error:
                         raise HTTPException(503, "Ticket storage is unavailable.") from error
         raise HTTPException(401, "Local sign-in required.", headers={"WWW-Authenticate": "Bearer"})
@@ -76,7 +77,7 @@ def create_local_app(tokens: dict[str, str]) -> FastAPI:
             "description": "Use a token printed in the local launcher terminal.",
         }
         for path, methods in schema["paths"].items():
-            if path in {"/api/v1/tickets", "/api/v1/categories"} or path.startswith("/api/v1/tickets/"):
+            if path in {"/api/v1/tickets", "/api/v1/categories", "/api/v1/me"} or path.startswith("/api/v1/tickets/"):
                 for operation in methods.values():
                     operation["security"] = [{"LocalBearer": []}]
         return schema
@@ -90,7 +91,7 @@ def main() -> None:
     parser.add_argument("--prompt-password", action="store_true", help="Read the database password from the terminal.")
     args = parser.parse_args()
     if getenv("DEV_AUTH") != "1":
-        raise SystemExit("Set DEV_AUTH=1 to enable the local requester simulation.")
+        raise SystemExit("Set DEV_AUTH=1 to enable the local account simulation.")
     database_url = make_url(getenv("DATABASE_URL", "") or "postgresql+psycopg://")
     if (
         database_url.drivername != "postgresql+psycopg"

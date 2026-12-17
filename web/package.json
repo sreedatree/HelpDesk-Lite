@@ -1,0 +1,31 @@
+{
+  "name": "helpdesk-lite-web",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.5.2",
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "typecheck": "tsc --noEmit",
+    "license:activate": "kendo-ui-license activate",
+    "dev:kendo": "pnpm run license:activate && HELPDESK_KENDO=1 next dev --hostname 127.0.0.1",
+    "build:kendo": "pnpm run license:activate && HELPDESK_KENDO=1 next build"
+  },
+  "dependencies": {
+    "@progress/kendo-data-query": "1.7.4",
+    "@progress/kendo-licensing": "1.13.1",
+    "@progress/kendo-react-grid": "15.1.0",
+    "@progress/kendo-svg-icons": "5.5.0",
+    "@progress/kendo-theme-meridian": "14.5.0",
+    "next": "16.4.5",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19.3",
+    "@types/react-dom": "^19",
+    "typescript": "5.9.3"
+  }
+}

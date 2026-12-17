@@ -2,7 +2,7 @@ import "server-only";
 
 import { NextRequest, NextResponse } from "next/server";
 
-export async function forwardLocalRequest(request: NextRequest, resource: "tickets" | "categories") {
+export async function forwardLocalRequest(request: NextRequest, resource: "tickets" | "categories" | `tickets/${string}`) {
   if (process.env.NODE_ENV !== "development") {
     return NextResponse.json({ detail: "Not found." }, { status: 404 });
   }

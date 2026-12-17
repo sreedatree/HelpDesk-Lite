@@ -73,3 +73,10 @@ button.primary { background: #136557; border-color: #136557; color: white; }
 }
 .ticket-success { padding: 14px 18px; border: 1px solid #a6e0d3; border-radius: 10px; background: #e1f5ee; color: #125e50; overflow-wrap: anywhere; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ticket-link { padding: 0; border: 0; background: transparent; color: #136557; text-decoration: underline; text-underline-offset: .18em; text-align: left; }
+.ticket-details { padding: 24px; margin-bottom: 24px; }
+.ticket-details .heading { margin-bottom: 12px; }
+.ticket-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 14px; }
+.ticket-facts dt { color: #475b65; font-size: .9rem; }
+.ticket-facts dd { margin: 6px 0 0; overflow-wrap: anywhere; }
+.ticket-description { white-space: pre-wrap; overflow-wrap: anywhere; }

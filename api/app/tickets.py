@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.exc import OperationalError, TimeoutError
@@ -219,3 +219,63 @@ def get_ticket(
     if row is None:
         raise HTTPException(404, "Ticket unavailable.")
     return TicketDetail.model_validate(row)
+
+
+class ClaimRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    version: Annotated[int, Field(strict=True, ge=1, le=2_147_483_647)]
+
+
+def claim_open_ticket(engine: Engine, account: Account, ticket_id: UUID, version: int) -> TicketDetail:
+    with engine.begin() as connection:
+        set_ticket_identity(connection, account)
+        row = connection.execute(
+            text(f"""
+                UPDATE public.tickets
+                SET assignee_id = :agent, version = version + 1, updated_at = now()
+                WHERE id = :ticket_id AND version = :version
+                  AND status = 'open' AND assignee_id IS NULL AND deleted_at IS NULL
+                RETURNING {TICKET_COLUMNS}
+            """),
+            {"agent": account.id, "ticket_id": ticket_id, "version": version},
+        ).mappings().one_or_none()
+        if row is None:
+            visible = connection.execute(
+                text("SELECT 1 FROM public.tickets WHERE id = :ticket_id"),
+                {"ticket_id": ticket_id},
+            ).scalar_one_or_none()
+            if visible is None:
+                raise HTTPException(404, "Ticket unavailable.")
+            raise HTTPException(409, "This ticket can no longer be claimed as shown. Refresh its details.")
+
+        connection.execute(
+            text("""
+                INSERT INTO public.audit_log (actor_id, ticket_id, action, changed_fields)
+                VALUES (
+                    :agent, :ticket_id, 'ticket_claimed',
+                    jsonb_build_object('assignee_id', jsonb_build_object('from', NULL, 'to', CAST(:agent AS uuid)))
+                )
+            """),
+            {"agent": account.id, "ticket_id": ticket_id},
+        )
+        return TicketDetail.model_validate(row)
+
+
+@router.post("/{ticket_id}/claim", response_model=TicketDetail)
+def claim_ticket(
+    ticket_id: UUID,
+    claim: ClaimRequest,
+    request: Request,
+    account: Annotated[Account, Depends(require_account)],
+) -> TicketDetail:
+    if account.role != "agent":
+        raise HTTPException(403, "Only support agents can claim tickets.")
+    engine = request.app.state.database
+    if engine is None:
+        raise HTTPException(503, "Ticket storage is unavailable.")
+
+    try:
+        return claim_open_ticket(engine, account, ticket_id, claim.version)
+    except (OperationalError, TimeoutError) as error:
+        raise HTTPException(503, "Ticket storage is unavailable.") from error

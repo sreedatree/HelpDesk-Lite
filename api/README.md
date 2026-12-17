@@ -95,3 +95,9 @@ The first request should return 201. Execute the same request again and expect 2
 ## Rehearse the agent queue as Jo
 
 Re-run seeds/local.sql as helpdesk_owner on the local database and restart the local launcher. The seed adds Jo to Hardware. In Swagger authorize with the Jo token. GET /api/v1/me should return role agent. GET /api/v1/tickets should include Printer paper jam (Jo’s team) and Lab network adapter (assigned to Jo across teams). Wi-Fi offline and Slow network should stay out of Jo’s results. Use Maya or Leo to keep testing requester behavior. This change requires no new migration.
+
+## Rehearse claiming a ticket
+
+Apply the latest migration as helpdesk_owner and restart the local API. In the web app, sign in as Jo, open **Printer paper jam**, and select **Claim ticket**. Expect **Assigned to you** and status **Open**. The detail response now has Jo's assignee ID and an incremented version.
+
+For the conflict check, open the same unclaimed ticket in two tabs before claiming it. Claim in the first tab, then use the stale claim button in the second tab. The second request should return 409 and refresh the details. A requester calling the claim endpoint receives 403. The migration adds an audit record on successful claims; an audit failure rolls the assignment back.

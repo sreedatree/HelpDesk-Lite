@@ -29,7 +29,8 @@ function StatusCell({ dataItem, tdProps }: GridCustomCellProps) {
 export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   const [draft, setDraft] = useState("");
   const [token, setToken] = useState("");
-  const [role, setRole] = useState<Role | null>(null);
+  const [viewer, setViewer] = useState<{ id: string; role: Role } | null>(null);
+  const role = viewer?.role;
   const [status, setStatus] = useState<Status | "">("");
   const [page, setPage] = useState(1);
   const [refresh, setRefresh] = useState(0);
@@ -85,9 +86,9 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
           return;
         }
         const data: TicketPage = await response.json();
-        const profile: { role: Role } = await profileResponse.json();
+        const profile: { id: string; role: Role } = await profileResponse.json();
         if (!abort.signal.aborted) {
-          setRole(profile.role);
+          setViewer(profile);
           setResult(data);
         }
       } catch {
@@ -149,7 +150,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
               onClick={() => { setSaved(null); setShowForm(true); }}>New Ticket</button>}
             <button type="button" onClick={() => {
               setToken("");
-              setRole(null);
+              setViewer(null);
               setShowForm(false);
               setSaved(null);
               setSelectedTicket(null);
@@ -163,7 +164,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
         </p>}
         {token && showForm && <NewTicketForm token={token} onCancel={closeForm} onSaved={showSavedTicket} />}
         {token && selectedTicket && <TicketDetails key={selectedTicket} id={selectedTicket}
-          token={token} onClose={closeDetails} />}
+          token={token} viewer={viewer} onClose={closeDetails} onChanged={() => setRefresh(value => value + 1)} />}
         {!token ? (
           <form className="panel sign-in" onSubmit={connect}>
             <h2>Connect a local account</h2>

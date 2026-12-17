@@ -101,3 +101,7 @@ Re-run seeds/local.sql as helpdesk_owner on the local database and restart the l
 Apply the latest migration as helpdesk_owner and restart the local API. In the web app, sign in as Jo, open **Printer paper jam**, and select **Claim ticket**. Expect **Assigned to you** and status **Open**. The detail response now has Jo's assignee ID and an incremented version.
 
 For the conflict check, open the same unclaimed ticket in two tabs before claiming it. Claim in the first tab, then use the stale claim button in the second tab. The second request should return 409 and refresh the details. A requester calling the claim endpoint receives 403. The migration adds an audit record on successful claims; an audit failure rolls the assignment back.
+
+## Start work as the assigned agent
+
+Apply the latest migration as helpdesk_owner and restart the local API. Sign in as Jo and open **Lab network adapter**, which is seeded as assigned to Jo and Open. Choose **Start work**. The ticket should remain assigned to Jo and change to **In progress** in both the details and the queue. The API records the old and new status in the audit log in the same transaction. A stale version returns 409.

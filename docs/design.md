@@ -76,6 +76,7 @@ On reopen, transition Closed → Open, clear closed_at, increment version and au
 Derive the team from the active category on creation. Reject client-supplied team or assignee fields on creation and generic updates. Show **Claim** on eligible queue rows and **Assign** or **Reassign** for admins.
 
 - POST /tickets/{id}/claim takes the version only. Derive the agent from the authenticated user. Require team membership, Open status and a null assignee.
+- POST /tickets/{id}/start takes the version only. The assigned agent can move an Open ticket to In progress without changing its assignment.
 - POST /tickets/{id}/assign takes the version and an active agent ID. Require an admin and Open or In progress status. Direct assignments across teams preserve the original queue and follow the existing T3 visibility rule.
 
 Use a single conditional update under RLS with the expected version and eligibility checks. Increment the version and audit the owner change in the same transaction. Leave status unchanged. Return 404 for hidden tickets, 403 for forbidden actions on visible tickets and 409 for conflicting updates. Refresh ownership on conflict without retrying automatically.

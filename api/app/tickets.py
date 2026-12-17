@@ -221,7 +221,7 @@ def get_ticket(
     return TicketDetail.model_validate(row)
 
 
-class ClaimRequest(BaseModel):
+class TicketVersion(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     version: Annotated[int, Field(strict=True, ge=1, le=2_147_483_647)]
@@ -265,7 +265,7 @@ def claim_open_ticket(engine: Engine, account: Account, ticket_id: UUID, version
 @router.post("/{ticket_id}/claim", response_model=TicketDetail)
 def claim_ticket(
     ticket_id: UUID,
-    claim: ClaimRequest,
+    claim: TicketVersion,
     request: Request,
     account: Annotated[Account, Depends(require_account)],
 ) -> TicketDetail:
@@ -277,5 +277,61 @@ def claim_ticket(
 
     try:
         return claim_open_ticket(engine, account, ticket_id, claim.version)
+    except (OperationalError, TimeoutError) as error:
+        raise HTTPException(503, "Ticket storage is unavailable.") from error
+
+
+def start_assigned_ticket(engine: Engine, account: Account, ticket_id: UUID, version: int) -> TicketDetail:
+    with engine.begin() as connection:
+        set_ticket_identity(connection, account)
+        row = connection.execute(
+            text(f"""
+                UPDATE public.tickets
+                SET status = 'in_progress', version = version + 1, updated_at = now()
+                WHERE id = :ticket_id AND version = :version
+                  AND status = 'open' AND assignee_id = :agent AND deleted_at IS NULL
+                RETURNING {TICKET_COLUMNS}
+            """),
+            {"agent": account.id, "ticket_id": ticket_id, "version": version},
+        ).mappings().one_or_none()
+        if row is None:
+            visible = connection.execute(
+                text("SELECT assignee_id FROM public.tickets WHERE id = :ticket_id"),
+                {"ticket_id": ticket_id},
+            ).mappings().one_or_none()
+            if visible is None:
+                raise HTTPException(404, "Ticket unavailable.")
+            if visible["assignee_id"] != account.id:
+                raise HTTPException(403, "Only the assigned agent can start work.")
+            raise HTTPException(409, "This ticket changed. Refresh its details before proceeding.")
+
+        connection.execute(
+            text("""
+                INSERT INTO public.audit_log (actor_id, ticket_id, action, changed_fields)
+                VALUES (
+                    :agent, :ticket_id, 'ticket_started',
+                    '{"status":{"from":"open","to":"in_progress"}}'::jsonb
+                )
+            """),
+            {"agent": account.id, "ticket_id": ticket_id},
+        )
+        return TicketDetail.model_validate(row)
+
+
+@router.post("/{ticket_id}/start", response_model=TicketDetail)
+def start_ticket(
+    ticket_id: UUID,
+    change: TicketVersion,
+    request: Request,
+    account: Annotated[Account, Depends(require_account)],
+) -> TicketDetail:
+    if account.role != "agent":
+        raise HTTPException(403, "Only support agents can start work.")
+    engine = request.app.state.database
+    if engine is None:
+        raise HTTPException(503, "Ticket storage is unavailable.")
+
+    try:
+        return start_assigned_ticket(engine, account, ticket_id, change.version)
     except (OperationalError, TimeoutError) as error:
         raise HTTPException(503, "Ticket storage is unavailable.") from error

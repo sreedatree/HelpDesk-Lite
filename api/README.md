@@ -115,3 +115,18 @@ and your note on the detail screen. Switch to Leo, who requested this sample tic
 and verify that he can open it and read the same resolution. The API stores the
 resolution and audit entry in the same transaction as the status change. Alert
 delivery is a separate feature.
+
+## Reopen a ticket in Swagger
+
+Apply migration 0009 as helpdesk_owner and restart FastAPI. In Swagger, authorize
+with Leo's new token and call GET /api/v1/tickets/{ticket_id} for **Lab network
+adapter**. Confirm the status is Closed and copy its current version. Then call
+POST /api/v1/tickets/{ticket_id}/reopen with {"version": n}, using that version
+number in place of n. The response should show Open, an incremented version and
+Jo's previous note in resolution_history. Use a newly closed ticket if the
+sample is past its displayed reopen_deadline.
+
+Try the same ID as Maya and expect 404. A second attempt as Leo returns 409
+because the first request already reopened it. Reopening is allowed strictly
+before the displayed deadline. The UI action and linked follow-up are separate
+steps.

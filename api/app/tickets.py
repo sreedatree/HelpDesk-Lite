@@ -46,15 +46,49 @@ class TicketCreate(BaseModel):
     impact: Literal["minor", "workaround", "blocked"]
 
 
+class ResolutionHistoryEntry(BaseModel):
+    cycle_no: int
+    closed_at: datetime
+    public_summary: str
+
+
 class TicketDetail(TicketSummary):
     description: str
     resolution: str | None = None
+    resolution_history: list[ResolutionHistoryEntry] = Field(default_factory=list)
+    reopen_deadline: datetime | None = None
 
 
 TICKET_COLUMNS = """
     id, title, impact, status, priority, category_id, team_id,
     requester_id, assignee_id, created_at, updated_at, version, description
 """
+
+
+def read_ticket_detail(connection: Connection, ticket_id: UUID) -> TicketDetail:
+    row = connection.execute(
+        text(f"""
+            SELECT {TICKET_COLUMNS},
+                closed_at + interval '168 hours' AS reopen_deadline,
+                (
+                    SELECT public_summary FROM public.resolutions
+                    WHERE ticket_id = tickets.id AND cycle_no = tickets.cycle_no
+                ) AS resolution,
+                COALESCE((
+                    SELECT jsonb_agg(
+                        jsonb_build_object('cycle_no', cycle_no, 'closed_at', closed_at,
+                                           'public_summary', public_summary)
+                        ORDER BY cycle_no DESC
+                    )
+                    FROM public.resolutions WHERE ticket_id = tickets.id
+                ), '[]'::jsonb) AS resolution_history
+            FROM public.tickets WHERE id = :ticket_id
+        """),
+        {"ticket_id": ticket_id},
+    ).mappings().one_or_none()
+    if row is None:
+        raise HTTPException(404, "Ticket unavailable.")
+    return TicketDetail.model_validate(row)
 
 
 def set_ticket_identity(connection: Connection, account: Account) -> None:
@@ -210,22 +244,9 @@ def get_ticket(
         with engine.begin() as connection:
             connection.execute(text("SET TRANSACTION READ ONLY"))
             set_ticket_identity(connection, account)
-            row = connection.execute(
-                text(f"""
-                    SELECT {TICKET_COLUMNS}, (
-                        SELECT public_summary FROM public.resolutions
-                        WHERE ticket_id = tickets.id AND cycle_no = tickets.cycle_no
-                    ) AS resolution
-                    FROM public.tickets WHERE id = :ticket_id
-                """),
-                {"ticket_id": ticket_id},
-            ).mappings().one_or_none()
+            return read_ticket_detail(connection, ticket_id)
     except (OperationalError, TimeoutError) as error:
         raise HTTPException(503, "Ticket storage is unavailable.") from error
-
-    if row is None:
-        raise HTTPException(404, "Ticket unavailable.")
-    return TicketDetail.model_validate(row)
 
 
 class TicketVersion(BaseModel):
@@ -395,7 +416,7 @@ def close_assigned_ticket(
             """),
             {"agent": account.id, "ticket_id": ticket_id},
         )
-        return TicketDetail.model_validate({**row, "resolution": change.resolution})
+        return read_ticket_detail(connection, ticket_id)
 
 
 @router.post("/{ticket_id}/resolve", response_model=TicketDetail)
@@ -413,5 +434,83 @@ def resolve_ticket(
 
     try:
         return close_assigned_ticket(engine, account, ticket_id, change)
+    except (OperationalError, TimeoutError) as error:
+        raise HTTPException(503, "Ticket storage is unavailable.") from error
+
+
+def reopen_closed_ticket(engine: Engine, account: Account, ticket_id: UUID, version: int) -> TicketDetail:
+    with engine.begin() as connection:
+        set_ticket_identity(connection, account)
+        params = {"ticket_id": ticket_id, "requester": account.id, "version": version}
+        locked = connection.execute(
+            text("""
+                SELECT version FROM public.tickets
+                WHERE id = :ticket_id AND requester_id = :requester AND status = 'closed'
+                FOR UPDATE
+            """),
+            {key: params[key] for key in ("ticket_id", "requester")},
+        ).scalar_one_or_none()
+        if locked is None:
+            visible = connection.execute(
+                text("SELECT 1 FROM public.tickets WHERE id = :ticket_id"),
+                {"ticket_id": ticket_id},
+            ).scalar_one_or_none()
+            if visible is None:
+                raise HTTPException(404, "Ticket unavailable.")
+            raise HTTPException(409, "Only closed tickets can be reopened.")
+        if locked != version:
+            raise HTTPException(409, "This ticket changed. Refresh its details first.")
+
+        # This statement starts after the row lock has been acquired, so waiting
+        # for another transaction cannot extend the time allowed to reopen.
+        reopened = connection.execute(
+            text("""
+                UPDATE public.tickets
+                SET status = 'open', closed_at = NULL, version = version + 1,
+                    cycle_no = cycle_no + 1, cycle_started_at = statement_timestamp(),
+                    updated_at = statement_timestamp(),
+                    sla_started_at = CASE WHEN priority IS NOT NULL THEN statement_timestamp() END,
+                    due_at = statement_timestamp() + CASE priority
+                        WHEN 'high' THEN interval '4 hours'
+                        WHEN 'normal' THEN interval '24 hours'
+                        WHEN 'low' THEN interval '72 hours'
+                    END
+                WHERE id = :ticket_id AND requester_id = :requester AND version = :version
+                  AND status = 'closed' AND closed_at + interval '168 hours' > statement_timestamp()
+                RETURNING id
+            """),
+            params,
+        ).scalar_one_or_none()
+        if reopened is None:
+            raise HTTPException(409, "The seven-day reopening window has ended.")
+
+        connection.execute(
+            text("""
+                INSERT INTO public.audit_log (actor_id, ticket_id, action, changed_fields)
+                VALUES (
+                    :requester, :ticket_id, 'ticket_reopened',
+                    '{"status":{"from":"closed","to":"open"}}'::jsonb
+                )
+            """),
+            {"requester": account.id, "ticket_id": ticket_id},
+        )
+        return read_ticket_detail(connection, ticket_id)
+
+
+@router.post("/{ticket_id}/reopen", response_model=TicketDetail)
+def reopen_ticket(
+    ticket_id: UUID,
+    change: TicketVersion,
+    request: Request,
+    account: Annotated[Account, Depends(require_account)],
+) -> TicketDetail:
+    if account.role != "requester":
+        raise HTTPException(403, "Only the original requester can reopen a ticket.")
+    engine = request.app.state.database
+    if engine is None:
+        raise HTTPException(503, "Ticket storage is unavailable.")
+
+    try:
+        return reopen_closed_ticket(engine, account, ticket_id, change.version)
     except (OperationalError, TimeoutError) as error:
         raise HTTPException(503, "Ticket storage is unavailable.") from error

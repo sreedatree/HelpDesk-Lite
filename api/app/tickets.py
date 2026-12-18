@@ -63,8 +63,8 @@ class TicketDetail(TicketSummary):
 
 
 OVERDUE_CONDITION = """
-    (status IN ('open', 'in_progress') AND deleted_at IS NULL
-     AND due_at IS NOT NULL AND due_at <= transaction_timestamp())
+    (tickets.status IN ('open', 'in_progress') AND tickets.deleted_at IS NULL
+     AND tickets.due_at IS NOT NULL AND tickets.due_at <= transaction_timestamp())
 """
 TICKET_SUMMARY_COLUMNS = f"""
     id, title, impact, status, priority, category_id, team_id,

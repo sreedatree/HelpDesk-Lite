@@ -229,3 +229,19 @@ worker command. It should report one new reminder if the sample is the only
 eligible ticket. Run the same command again and expect zero. Jo’s queue
 refreshes the reminder panel every 30 seconds. Use Control+C to stop a running
 worker. The worker has no browser endpoint and does not send email.
+
+## Test the admin escalation queue
+
+Apply migration 0014 as helpdesk_owner. Run seeds/local.sql again to create
+Ari's admin account, then restart FastAPI for her new token. Use
+seeds/overdue_ticket.sql if you still need the unassigned overdue sample
+**Projector won’t turn on**. Restart the worker with the instructions above.
+For a single run, add --once.
+
+Sign in as Ari and check **Overdue escalations**. The worker records one
+escalation per ticket cycle, including unassigned tickets. The panel shows
+the first 25 still-overdue escalations, ordered by their current deadline.
+The second worker run should report zero new escalations if no other ticket
+became overdue. When the ticket closes, it drops out of the queue while the
+database keeps its escalation record. Jo and requesters cannot read this
+admin queue.

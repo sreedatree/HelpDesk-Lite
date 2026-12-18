@@ -1,4 +1,4 @@
-"""Run scheduled in-app deadline reminders as a separate process."""
+"""Run scheduled deadline reminders and admin escalations as a separate process."""
 
 from argparse import ArgumentParser
 from getpass import getpass
@@ -17,9 +17,13 @@ from app.database import build_engine
 logger = logging.getLogger(__name__)
 
 
-def run_scheduled_check(engine: Engine) -> int:
+def run_scheduled_check(engine: Engine) -> tuple[int, int]:
     with engine.begin() as connection:
-        return connection.execute(text("SELECT public.run_scheduled_deadline_reminders()")).scalar_one()
+        counts = connection.execute(text("""
+            SELECT public.run_scheduled_deadline_reminders(),
+                   public.run_scheduled_deadline_escalations()
+        """)).one()
+        return counts[0], counts[1]
 
 
 def main() -> None:
@@ -49,11 +53,11 @@ def main() -> None:
     try:
         while True:
             try:
-                count = run_scheduled_check(engine)
-                logger.info("Deadline check created %d reminder(s).", count)
+                reminders, escalations = run_scheduled_check(engine)
+                logger.info("Deadline check created %d reminder(s) and %d escalation(s).", reminders, escalations)
             except ProgrammingError as error:
                 if getattr(error.orig, "sqlstate", None) == "42883":
-                    raise SystemExit("The scheduled reminder function is missing. Apply migration 0013.") from None
+                    raise SystemExit("A scheduled deadline function is missing. Apply migration 0014.") from None
                 raise
             except (OperationalError, TimeoutError) as error:
                 if args.once:

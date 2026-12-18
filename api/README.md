@@ -209,3 +209,23 @@ tickets assigned to the signed-in agent, from 75% of the SLA window up to
 its deadline. A unique ticket-and-cycle key prevents duplicate reminders.
 The panel displays the latest 25 visible reminders. This first version
 does not scan unassigned team tickets or run in the background.
+
+## Run automatic deadline reminders
+
+Apply migration 0013 as helpdesk_owner. Keep FastAPI and the web app running.
+Start the worker in a separate Terminal tab from the API directory:
+
+```sh
+DATABASE_URL=postgresql+psycopg://helpdesk_app@127.0.0.1:5432/helpdesk_lite \
+  .venv/bin/python -m app.reminder_worker --prompt-password
+```
+
+The worker checks immediately, then every 60 seconds. It handles up to 100
+eligible tickets per check. Only tickets assigned to an active agent are
+included. Unassigned tickets and admin escalation are separate work.
+
+For a quick test, load seeds/reminder_ticket.sql, then add --once to the
+worker command. It should report one new reminder if the sample is the only
+eligible ticket. Run the same command again and expect zero. Jo’s queue
+refreshes the reminder panel every 30 seconds. Use Control+C to stop a running
+worker. The worker has no browser endpoint and does not send email.

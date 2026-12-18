@@ -25,8 +25,12 @@ export default function DeadlineReminders({
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (checking) return;
     const abort = new AbortController();
+    let loading = false;
     async function load() {
+      if (loading) return;
+      loading = true;
       try {
         const response = await fetch("/api/local/deadline-reminders", {
           headers: { Authorization: `Bearer ${token}` },
@@ -37,11 +41,17 @@ export default function DeadlineReminders({
         if (!abort.signal.aborted) setReminders(items);
       } catch (failure) {
         if (!abort.signal.aborted) setError(failure instanceof Error ? failure.message : "Couldn’t load reminders.");
+      } finally {
+        loading = false;
       }
     }
     void load();
-    return () => abort.abort();
-  }, [token]);
+    const refresh = window.setInterval(() => { void load(); }, 30_000);
+    return () => {
+      window.clearInterval(refresh);
+      abort.abort();
+    };
+  }, [token, checking]);
 
   async function runCheck() {
     if (checking) return;

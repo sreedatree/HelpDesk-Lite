@@ -183,6 +183,26 @@ The API calculates overdue status from the existing `due_at` column, so we did n
 
 When the page stopped working, both local servers had stopped. I learned to check the Next.js page on port 3000 and FastAPI’s `/ready` endpoint on port 8001 separately. After restarting FastAPI, I used the new Jo token from that run.
 
+### Deadline reminders and admin escalation
+
+- I tested the manual reminder check as Jo. It looks at assigned Open or In progress tickets from the point when 75% of the resolution window has passed until just before the deadline. The ticket ID and cycle number form a composite key that prevents a second reminder for the same cycle.
+- The [deadline worker](api/app/reminder_worker.py) checks every 60 seconds while running. Jo’s reminder panel refreshes every 30 seconds. The worker and manual check share the same reminder table. An isolated PostgreSQL check created one reminder, skipped a closed sample, and created zero duplicates when run again.
+- At or after the deadline, the worker records an escalation for an overdue ticket, including unassigned tickets. I verified that **Projector escalation test** appeared in Ari’s **Overdue escalations** panel. The older projector ticket was already closed, so rerunning its original seed left it closed. A separate fixture gave me a new overdue ticket without editing the old one.
+- Closing a ticket removes it from the active escalation queue. PostgreSQL keeps the escalation record. A reopened ticket starts a new cycle, which can earn its own reminder and escalation.
+
+### New database tables
+
+| Table | Columns and purpose |
+|---|---|
+| [`deadline_reminders`](api/migrations/versions/0012_deadline_reminders.py) | `ticket_id` links to the ticket, `cycle_no` identifies its resolution cycle, `recipient_id` links to the assigned agent, `due_at` captures the deadline at delivery, and `created_at` records when the reminder was made. |
+| [`deadline_escalations`](api/migrations/versions/0014_deadline_escalations.py) | `ticket_id` and `cycle_no` identify the escalated cycle, `due_at` preserves the missed deadline, and `created_at` records when the worker escalated it. Admins can read the escalation queue. |
+
+Both tables use `(ticket_id, cycle_no)` as the primary key. I can trace the scheduled work through `run_scheduled_deadline_reminders()` in [migration 0013](api/migrations/versions/0013_scheduled_reminders.py) and `run_scheduled_deadline_escalations()` in migration 0014.
+
+### Debugging notes
+
+The reminder endpoint could be deployed while its PostgreSQL table was still missing. The error improved once the app named the missing migration. Applying migration 0012 fixed the live manual check. An empty admin escalation queue can also be valid. The ticket must still be working, have reached its deadline, and have been picked up by the worker.
+
 ### Next checkpoint
 
-The overdue filter is complete. When I return, start with a manual in-app deadline reminder for the assigned agent. Run the check twice to confirm it creates only one reminder, and verify a ticket closed before the check generates none. Scheduled reminders and admin escalation are still ahead.
+When I return, expand ticket history to show who resolved a ticket and who reopened it. Those actions already have an actor and timestamp in the audit log. The current public history shows the resolution note and closure time.

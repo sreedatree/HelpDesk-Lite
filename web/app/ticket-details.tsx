@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
 import { impactLabels, priorityLabels, statusLabels } from "./ticket-labels";
 
 type Details = {
@@ -17,6 +18,7 @@ type Details = {
   version: number;
   resolution: string | null;
   reopen_deadline: string | null;
+  follow_up_of_id: string | null;
   resolution_history: { cycle_no: number; closed_at: string; public_summary: string }[];
 };
 
@@ -30,13 +32,15 @@ const actionMessages: Record<TicketAction, string> = {
 };
 
 export default function TicketDetails({
-  id, token, viewer, onClose, onChanged,
+  id, token, viewer, onClose, onChanged, onOpenRelated, onFollowupSaved,
 }: {
   id: string;
   token: string;
   viewer: { id: string; role: string } | null;
   onClose: () => void;
   onChanged: () => void;
+  onOpenRelated: (id: string) => void;
+  onFollowupSaved: (ticket: SavedTicket) => void;
 }) {
   const [ticket, setTicket] = useState<Details | null>(null);
   const [error, setError] = useState("");
@@ -46,6 +50,8 @@ export default function TicketDetails({
   const [action, setAction] = useState<TicketAction | null>(null);
   const [actionMessage, setActionMessage] = useState("");
   const [resolution, setResolution] = useState("");
+  const [showFollowup, setShowFollowup] = useState(false);
+  const followupButton = useRef<HTMLButtonElement>(null);
   const [expiredDeadline, setExpiredDeadline] = useState<string | null>(null);
   const deadline = ticket?.reopen_deadline ?? null;
   const ownsClosedTicket = viewer?.role === "requester" &&
@@ -171,6 +177,11 @@ export default function TicketDetails({
             ticket.assignee_id === viewer?.id ? "Assigned to you" : "Assigned"}</dd></div>
           <div><dt>Impact</dt><dd>{impactLabels[ticket.impact]}</dd></div>
           <div><dt>Ticket ID</dt><dd>{ticket.id}</dd></div>
+          {ticket.follow_up_of_id && <div><dt>Original ticket</dt><dd>
+            <button className="ticket-link" type="button" onClick={() => { if (ticket.follow_up_of_id) onOpenRelated(ticket.follow_up_of_id); }}>
+              View original ticket
+            </button>
+          </dd></div>}
           <div><dt>Created</dt><dd>{new Date(ticket.created_at).toLocaleString()}</dd></div>
           <div><dt>Updated</dt><dd>{new Date(ticket.updated_at).toLocaleString()}</dd></div>
         </dl>
@@ -192,7 +203,14 @@ export default function TicketDetails({
               }
               void updateTicket("reopen");
             }}>{action === "reopen" ? "Reopening…" : "Reopen ticket"}</button>
-          </> : <p>The seven-day reopening window has ended.</p>}
+          </> : <>
+            <p>The seven-day reopening window has ended.</p>
+            <button ref={followupButton} type="button" className="primary" aria-expanded={showFollowup}
+              onClick={() => setShowFollowup(true)}>Create linked follow-up</button>
+            {showFollowup && <NewTicketForm token={token} original={{ id: ticket.id, title: ticket.title }}
+              onCancel={() => { setShowFollowup(false); followupButton.current?.focus(); }}
+              onSaved={onFollowupSaved} />}
+          </>}
         </div>}
         <h3>Description</h3>
         <p className="ticket-description">{ticket.description}</p>

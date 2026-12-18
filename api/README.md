@@ -130,3 +130,24 @@ Try the same ID as Maya and expect 404. A second attempt as Leo returns 409
 because the first request already reopened it. Reopening is allowed strictly
 before the displayed deadline. The UI action and linked follow-up are separate
 steps.
+
+## Test linked follow-ups
+
+Apply migration 0010 as helpdesk_owner and restart FastAPI. If you do not have an
+expired ticket, run the optional fixture after the normal local seeds:
+
+```sh
+/Library/PostgreSQL/18/bin/psql -X -h 127.0.0.1 -U helpdesk_owner \
+  -d helpdesk_lite -W -f seeds/expired_ticket.sql
+```
+
+In the web app, sign in as Leo and open **Intermittent lab Wi-Fi**. Select
+**Create linked follow-up**, complete the form and submit it. The new ticket has
+its own ID and starts Open. In its details, **View original ticket** opens the
+closed ticket and its resolution. The fixture creates a separate ticket and
+does not change existing tickets.
+
+The Swagger endpoint is POST /api/v1/tickets/{ticket_id}/follow-ups. It accepts
+the same JSON as normal ticket creation. Expect 201 for a new submission, 200
+with the same ID on a retry, 409 if the original's window is still open and 404
+if the caller cannot see the original.

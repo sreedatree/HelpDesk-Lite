@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 type Category = { id: string; name: string };
 export type SavedTicket = { id: string; title: string };
 
 export default function NewTicketForm({
-  token, onCancel, onSaved,
+  token, original, onCancel, onSaved,
 }: {
   token: string;
+  original?: { id: string; title: string };
   onCancel: () => void;
   onSaved: (ticket: SavedTicket) => void;
 }) {
@@ -18,6 +19,7 @@ export default function NewTicketForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
+  const headingId = useId();
   const pending = useRef<AbortController | null>(null);
   const lastSubmission = useRef<{ payload: string; id: string } | null>(null);
 
@@ -71,7 +73,10 @@ export default function NewTicketForm({
     setSaving(true);
     setError("");
     try {
-      const response = await fetch("/api/local/tickets", {
+      const endpoint = original
+        ? `/api/local/tickets/${encodeURIComponent(original.id)}/follow-ups`
+        : "/api/local/tickets";
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({ ...payload, request_id: lastSubmission.current.id }),
@@ -86,7 +91,7 @@ export default function NewTicketForm({
       const { detail } = await response.json();
       if (controller.signal.aborted) return;
       setError(response.status === 401 ? "Your local token expired. Switch accounts to sign in again." :
-        response.status === 422 && typeof detail === "string" ? detail :
+        (response.status === 422 || response.status === 409 || response.status === 404) && typeof detail === "string" ? detail :
           response.status === 422 ? "Check the title, description, category, and impact." :
             response.status === 409 ? "This submission conflicts with an earlier ticket. Refresh My Tickets before trying again." :
               "Couldn’t save the ticket. Your draft is still here. Try submitting it again.");
@@ -99,8 +104,9 @@ export default function NewTicketForm({
   }
 
   return (
-    <form className="panel ticket-form" aria-labelledby="new-ticket-heading" onSubmit={submit}>
-      <h2 id="new-ticket-heading" ref={heading} tabIndex={-1}>New Ticket</h2>
+    <form className="panel ticket-form" aria-labelledby={headingId} onSubmit={submit}>
+      <h2 id={headingId} ref={heading} tabIndex={-1}>{original ? "New linked follow-up" : "New Ticket"}</h2>
+      {original && <p>Follow-up to <strong>{original.title}</strong>. The original ticket stays closed.</p>}
       <fieldset disabled={saving}>
         <legend className="sr-only">Ticket details</legend>
         <label>Title<input name="title" autoComplete="off" maxLength={120} required /></label>
@@ -127,7 +133,7 @@ export default function NewTicketForm({
       {error && <p role="alert">{error}</p>}
       <div className="form-row">
         <button className="primary" type="submit" disabled={saving || categoryStatus !== "ready" || !categories.length}>
-          {saving ? "Submitting…" : "Submit ticket"}
+          {saving ? "Submitting…" : original ? "Submit follow-up" : "Submit ticket"}
         </button>
         <button type="button" disabled={saving} onClick={onCancel}>Cancel</button>
       </div>

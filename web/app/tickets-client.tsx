@@ -164,7 +164,11 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
         </p>}
         {token && showForm && <NewTicketForm token={token} onCancel={closeForm} onSaved={showSavedTicket} />}
         {token && selectedTicket && <TicketDetails key={selectedTicket} id={selectedTicket}
-          token={token} viewer={viewer} onClose={closeDetails} onChanged={() => setRefresh(value => value + 1)} />}
+          token={token} viewer={viewer} onClose={closeDetails} onChanged={() => setRefresh(value => value + 1)}
+          onOpenRelated={setSelectedTicket} onFollowupSaved={ticket => {
+            showSavedTicket(ticket);
+            setSelectedTicket(ticket.id);
+          }} />}
         {!token ? (
           <form className="panel sign-in" onSubmit={connect}>
             <h2>Connect a local account</h2>

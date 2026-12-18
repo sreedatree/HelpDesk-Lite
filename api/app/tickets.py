@@ -57,6 +57,7 @@ class TicketDetail(TicketSummary):
     resolution: str | None = None
     resolution_history: list[ResolutionHistoryEntry] = Field(default_factory=list)
     reopen_deadline: datetime | None = None
+    follow_up_of_id: UUID | None = None
 
 
 TICKET_COLUMNS = """
@@ -70,6 +71,8 @@ def read_ticket_detail(connection: Connection, ticket_id: UUID) -> TicketDetail:
         text(f"""
             SELECT {TICKET_COLUMNS},
                 closed_at + interval '168 hours' AS reopen_deadline,
+                (SELECT original.id FROM public.tickets AS original
+                 WHERE original.id = tickets.follow_up_of_id) AS follow_up_of_id,
                 (
                     SELECT public_summary FROM public.resolutions
                     WHERE ticket_id = tickets.id AND cycle_no = tickets.cycle_no
@@ -155,7 +158,7 @@ def list_tickets(
 def find_submission(connection: Connection, account: Account, submission: TicketCreate):
     return connection.execute(
         text(f"""
-            SELECT {TICKET_COLUMNS}, original_submission
+            SELECT {TICKET_COLUMNS}, original_submission, follow_up_of_id
             FROM public.tickets
             WHERE requester_id = :requester_id AND request_id = :request_id
         """),
@@ -163,12 +166,41 @@ def find_submission(connection: Connection, account: Account, submission: Ticket
     ).mappings().one_or_none()
 
 
-def create_ticket(engine: Engine, account: Account, submission: TicketCreate) -> tuple[TicketDetail, bool]:
+def require_followup_original(connection: Connection, account: Account, original_id: UUID) -> None:
+    params = {"original_id": original_id, "requester": account.id}
+    locked = connection.execute(
+        text("""
+            SELECT id FROM public.tickets
+            WHERE id = :original_id AND requester_id = :requester AND status = 'closed'
+            FOR UPDATE
+        """),
+        params,
+    ).scalar_one_or_none()
+    eligible = connection.execute(
+        text("""
+            SELECT status = 'closed' AND closed_at + interval '168 hours' <= statement_timestamp()
+            FROM public.tickets WHERE id = :original_id AND requester_id = :requester
+        """),
+        params,
+    ).one_or_none()
+    if eligible is None:
+        raise HTTPException(404, "Ticket unavailable.")
+    if locked is None or not eligible[0]:
+        raise HTTPException(409, "A linked follow-up is available once the closed ticket’s reopening window ends.")
+
+
+def create_ticket(
+    engine: Engine, account: Account, submission: TicketCreate, *, original_id: UUID | None = None,
+) -> tuple[TicketDetail, bool]:
     with engine.connect().execution_options(isolation_level="READ COMMITTED") as connection:
         with connection.begin():
             set_ticket_identity(connection, account)
+            if original_id is not None:
+                require_followup_original(connection, account, original_id)
             existing = find_submission(connection, account, submission)
             if existing is None:
+                link_column = ", follow_up_of_id" if original_id is not None else ""
+                link_value = ", :original_id" if original_id is not None else ""
                 result = connection.execute(
                     text(f"""
                         WITH routing AS (
@@ -177,8 +209,8 @@ def create_ticket(engine: Engine, account: Account, submission: TicketCreate) ->
                             WHERE category.id = :category_id AND category.is_active AND team.is_active
                         ), inserted AS (
                             INSERT INTO public.tickets
-                                (requester_id, category_id, team_id, request_id, title, description, impact)
-                            SELECT :requester_id, :category_id, team_id, :request_id, :title, :description, :impact
+                                (requester_id, category_id, team_id, request_id, title, description, impact{link_column})
+                            SELECT :requester_id, :category_id, team_id, :request_id, :title, :description, :impact{link_value}
                             FROM routing
                             ON CONFLICT (requester_id, request_id) DO NOTHING
                             RETURNING {TICKET_COLUMNS}
@@ -186,10 +218,10 @@ def create_ticket(engine: Engine, account: Account, submission: TicketCreate) ->
                         SELECT inserted.*, EXISTS (SELECT 1 FROM routing) AS has_route
                         FROM (SELECT 1) AS probe LEFT JOIN inserted ON true
                     """),
-                    {**submission.model_dump(), "requester_id": account.id},
+                    {**submission.model_dump(), "requester_id": account.id, "original_id": original_id},
                 ).mappings().one()
                 if result["id"] is not None:
-                    return TicketDetail.model_validate(result), True
+                    return TicketDetail.model_validate({**result, "follow_up_of_id": original_id}), True
                 existing = find_submission(connection, account, submission)
                 if existing is None:
                     if not result["has_route"]:
@@ -197,7 +229,7 @@ def create_ticket(engine: Engine, account: Account, submission: TicketCreate) ->
                     raise HTTPException(404, "Ticket unavailable.")
 
             original = submission.model_dump(mode="json", exclude={"request_id"})
-            if existing["original_submission"] != original:
+            if existing["original_submission"] != original or existing.get("follow_up_of_id") != original_id:
                 raise HTTPException(409, "This request ID was already used for a different submission.")
             return TicketDetail.model_validate(existing), False
 
@@ -222,6 +254,35 @@ def submit_ticket(
 
     try:
         ticket, created = create_ticket(engine, account, submission)
+    except (OperationalError, TimeoutError) as error:
+        raise HTTPException(503, "Ticket storage is unavailable.") from error
+
+    response.status_code = 201 if created else 200
+    response.headers["Location"] = f"/api/v1/tickets/{ticket.id}"
+    return ticket
+
+
+@router.post(
+    "/{ticket_id}/follow-ups",
+    status_code=201,
+    response_model=TicketDetail,
+    responses={200: {"model": TicketDetail, "description": "Existing ticket from a retried submission"}},
+)
+def submit_followup(
+    ticket_id: UUID,
+    submission: TicketCreate,
+    request: Request,
+    response: Response,
+    account: Annotated[Account, Depends(require_account)],
+) -> TicketDetail:
+    if account.role != "requester":
+        raise HTTPException(403, "Only the original requester can submit a linked follow-up.")
+    engine = request.app.state.database
+    if engine is None:
+        raise HTTPException(503, "Ticket storage is unavailable.")
+
+    try:
+        ticket, created = create_ticket(engine, account, submission, original_id=ticket_id)
     except (OperationalError, TimeoutError) as error:
         raise HTTPException(503, "Ticket storage is unavailable.") from error
 

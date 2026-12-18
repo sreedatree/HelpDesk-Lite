@@ -18,6 +18,7 @@ type Details = {
   version: number;
   resolution: string | null;
   due_at: string | null;
+  is_overdue: boolean;
   reopen_deadline: string | null;
   follow_up_of_id: string | null;
   resolution_history: { cycle_no: number; closed_at: string; public_summary: string }[];
@@ -179,7 +180,10 @@ export default function TicketDetails({
         <button type="button" onClick={() => { setError(""); setAttempt(value => value + 1); }}>Retry</button>
       </div> : ticket ? <>
         <dl className="ticket-facts">
-          <div><dt>Status</dt><dd><span className="status" data-status={ticket.status}>{statusLabels[ticket.status]}</span></dd></div>
+          <div><dt>Status</dt><dd className="status-group">
+            <span className="status" data-status={ticket.status}>{statusLabels[ticket.status]}</span>
+            {ticket.is_overdue && <span className="status overdue">Overdue</span>}
+          </dd></div>
           <div><dt>Priority</dt><dd>{ticket.priority ? priorityLabels[ticket.priority] : "Awaiting triage"}</dd></div>
           {ticket.due_at && <div><dt>Resolution target</dt><dd>
             <time dateTime={ticket.due_at}>{new Date(ticket.due_at).toLocaleString()}</time>

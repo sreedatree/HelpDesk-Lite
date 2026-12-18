@@ -165,3 +165,23 @@ In Swagger, PATCH /api/v1/tickets/{ticket_id} accepts the current version and a
 priority of low, normal or high. A requester gets 403. A stale version or
 closed ticket gets 409. The SLA timing is saved now. Reminders and escalations
 are still separate work.
+
+## Test the overdue queue filter
+
+Restart FastAPI with the updated code. This change uses existing database
+columns and requires no new migration. If there are no overdue tickets yet,
+run the optional fixture after the normal local seeds:
+
+```sh
+/Library/PostgreSQL/18/bin/psql -X -h 127.0.0.1 -U helpdesk_owner \
+  -d helpdesk_lite -W -f seeds/overdue_ticket.sql
+```
+
+Sign in as Jo and turn on **Overdue only**. **Projector won’t turn on** should
+appear with an **Overdue** badge in the queue and in its details. Switch to Leo
+and confirm the filter does not reveal that ticket. In Swagger, use
+GET /api/v1/tickets with overdue_only=true to check the same result.
+
+A ticket becomes overdue at its deadline while Open or In progress. Closed
+tickets and tickets without deadlines do not count. Refresh the list or reopen
+the detail view to recalculate as time passes.

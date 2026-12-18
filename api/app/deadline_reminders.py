@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
-from sqlalchemy.exc import OperationalError, TimeoutError
+from sqlalchemy.exc import OperationalError, ProgrammingError, TimeoutError
 
 from app.identity import Account, require_account
 from app.tickets import set_ticket_identity
@@ -92,6 +92,10 @@ def list_deadline_reminders(
             connection.execute(text("SET TRANSACTION READ ONLY"))
             set_ticket_identity(connection, account)
             return read_reminders(connection, account)
+    except ProgrammingError as error:
+        if getattr(error.orig, "sqlstate", None) == "42P01":
+            raise HTTPException(503, "Reminder tables are missing. Apply migration 0012.") from error
+        raise
     except (OperationalError, TimeoutError) as error:
         raise HTTPException(503, "Reminder storage is unavailable.") from error
 
@@ -103,5 +107,9 @@ def run_deadline_check(
     engine = reminder_storage(request, account)
     try:
         return check_deadline_reminders(engine, account)
+    except ProgrammingError as error:
+        if getattr(error.orig, "sqlstate", None) == "42P01":
+            raise HTTPException(503, "Reminder tables are missing. Apply migration 0012.") from error
+        raise
     except (OperationalError, TimeoutError) as error:
         raise HTTPException(503, "Reminder storage is unavailable.") from error

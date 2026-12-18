@@ -95,3 +95,8 @@ button.primary { background: #136557; border-color: #136557; color: white; }
 
 .status-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .status.overdue { color: #8b222a; background: #ffe8e9; }
+
+.reminder-panel { margin-bottom: 24px; padding: 16px 20px; }
+.reminder-toolbar { justify-content: space-between; }
+.reminder-panel ul { padding-left: 20px; }
+.reminder-panel li + li { margin-top: 8px; }

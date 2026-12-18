@@ -185,3 +185,27 @@ GET /api/v1/tickets with overdue_only=true to check the same result.
 A ticket becomes overdue at its deadline while Open or In progress. Closed
 tickets and tickets without deadlines do not count. Refresh the list or reopen
 the detail view to recalculate as time passes.
+
+## Test a manual deadline reminder
+
+Apply migration 0012 as helpdesk_owner, restart FastAPI, and use Jo's new token.
+To make a test ticket immediately eligible, run this from the API directory
+after the normal local seeds. Each run adds a new sample ticket due in 45 minutes.
+
+```sh
+/Library/PostgreSQL/18/bin/psql -X -h 127.0.0.1 -U helpdesk_owner \
+  -d helpdesk_lite -W -f seeds/reminder_ticket.sql
+```
+
+In the **Ticket Queue**, select **Check for reminders**. The new **Lab monitor
+flickers** ticket should appear in **Deadline reminders**. Run the check again
+and expect **No new reminders** with the same entry still visible. For a
+negative check, seed another sample, start and close it as Jo before running
+the check, and confirm the closed sample does not get a reminder.
+
+Swagger exposes GET /api/v1/deadline-reminders and POST
+/api/v1/deadline-reminders/check. The manual check scans only open or in-progress
+tickets assigned to the signed-in agent, from 75% of the SLA window up to
+its deadline. A unique ticket-and-cycle key prevents duplicate reminders.
+The panel displays the latest 25 visible reminders. This first version
+does not scan unassigned team tickets or run in the background.

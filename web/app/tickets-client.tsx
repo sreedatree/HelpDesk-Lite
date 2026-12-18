@@ -3,6 +3,7 @@
 import { Grid, GridColumn, type GridCustomCellProps } from "@progress/kendo-react-grid";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import DeadlineReminders from "./deadline-reminders";
 import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
 
 import TicketDetails from "./ticket-details";
@@ -180,6 +181,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
             showSavedTicket(ticket);
             setSelectedTicket(ticket.id);
           }} />}
+        {token && role === "agent" && <DeadlineReminders token={token} onOpenTicket={openDetails} />}
         {!token ? (
           <form className="panel sign-in" onSubmit={connect}>
             <h2>Connect a local account</h2>

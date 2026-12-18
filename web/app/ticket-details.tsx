@@ -17,18 +17,21 @@ type Details = {
   assignee_id: string | null;
   version: number;
   resolution: string | null;
+  due_at: string | null;
   reopen_deadline: string | null;
   follow_up_of_id: string | null;
   resolution_history: { cycle_no: number; closed_at: string; public_summary: string }[];
 };
 
-type TicketAction = "claim" | "start" | "resolve" | "reopen";
+type TicketAction = "claim" | "start" | "resolve" | "reopen" | "priority";
+type Priority = keyof typeof priorityLabels;
 
 const actionMessages: Record<TicketAction, string> = {
   claim: "Ticket assigned to you.",
   start: "Ticket moved to In progress.",
   resolve: "Ticket resolved and closed.",
   reopen: "Ticket reopened.",
+  priority: "Priority updated.",
 };
 
 export default function TicketDetails({
@@ -50,6 +53,7 @@ export default function TicketDetails({
   const [action, setAction] = useState<TicketAction | null>(null);
   const [actionMessage, setActionMessage] = useState("");
   const [resolution, setResolution] = useState("");
+  const [priority, setPriority] = useState<Priority | "">("");
   const [showFollowup, setShowFollowup] = useState(false);
   const followupButton = useRef<HTMLButtonElement>(null);
   const [expiredDeadline, setExpiredDeadline] = useState<string | null>(null);
@@ -104,12 +108,15 @@ export default function TicketDetails({
     setAction(nextAction);
     setActionMessage("");
     try {
-      const response = await fetch(`/api/local/tickets/${encodeURIComponent(id)}/${nextAction}`, {
-        method: "POST",
+      const ticketUrl = `/api/local/tickets/${encodeURIComponent(id)}`;
+      const body = { version: ticket.version,
+        ...(nextAction === "resolve" ? { resolution: resolution.trim() } : {}),
+        ...(nextAction === "priority" ? { priority } : {}),
+      };
+      const response = await fetch(nextAction === "priority" ? ticketUrl : `${ticketUrl}/${nextAction}`, {
+        method: nextAction === "priority" ? "PATCH" : "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify(nextAction === "resolve"
-          ? { version: ticket.version, resolution: resolution.trim() }
-          : { version: ticket.version }),
+        body: JSON.stringify(body),
         signal: abort.signal,
       });
       if (abort.signal.aborted) return;
@@ -118,6 +125,7 @@ export default function TicketDetails({
         if (abort.signal.aborted) return;
         setTicket(updated);
         if (nextAction === "resolve") setResolution("");
+        if (nextAction === "priority") setPriority("");
         setActionMessage(actionMessages[nextAction]);
         onChanged();
       } else if (response.status === 409 || response.status === 404) {
@@ -173,6 +181,9 @@ export default function TicketDetails({
         <dl className="ticket-facts">
           <div><dt>Status</dt><dd><span className="status" data-status={ticket.status}>{statusLabels[ticket.status]}</span></dd></div>
           <div><dt>Priority</dt><dd>{ticket.priority ? priorityLabels[ticket.priority] : "Awaiting triage"}</dd></div>
+          {ticket.due_at && <div><dt>Resolution target</dt><dd>
+            <time dateTime={ticket.due_at}>{new Date(ticket.due_at).toLocaleString()}</time>
+          </dd></div>}
           <div><dt>Assignment</dt><dd>{ticket.assignee_id === null ? "Unassigned" :
             ticket.assignee_id === viewer?.id ? "Assigned to you" : "Assigned"}</dd></div>
           <div><dt>Impact</dt><dd>{impactLabels[ticket.impact]}</dd></div>
@@ -185,6 +196,20 @@ export default function TicketDetails({
           <div><dt>Created</dt><dd>{new Date(ticket.created_at).toLocaleString()}</dd></div>
           <div><dt>Updated</dt><dd>{new Date(ticket.updated_at).toLocaleString()}</dd></div>
         </dl>
+        {(viewer?.role === "agent" || viewer?.role === "admin") && ticket.status !== "closed" &&
+          <form className="form-row" onSubmit={event => {
+            event.preventDefault();
+            if (priority && priority !== ticket.priority) void updateTicket("priority");
+          }}>
+            <label>Set priority <select value={priority || ticket.priority || ""} disabled={action !== null}
+              onChange={event => setPriority(event.target.value as Priority | "")}>
+              <option value="" disabled>Choose a priority</option>
+              {Object.entries(priorityLabels).map(([key, value]) => <option key={key} value={key}>{value}</option>)}
+            </select></label>
+            <button type="submit" disabled={!priority || priority === ticket.priority || action !== null}>
+              {action === "priority" ? "Saving…" : "Save priority"}
+            </button>
+          </form>}
         {viewer?.role === "agent" && ticket.status === "open" && ticket.assignee_id === null &&
           <button type="button" className="primary" disabled={action !== null} onClick={() => updateTicket("claim")}>
             {action === "claim" ? "Claiming…" : "Claim ticket"}

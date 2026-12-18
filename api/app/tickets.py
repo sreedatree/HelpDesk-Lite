@@ -58,6 +58,7 @@ class TicketDetail(TicketSummary):
     resolution_history: list[ResolutionHistoryEntry] = Field(default_factory=list)
     reopen_deadline: datetime | None = None
     follow_up_of_id: UUID | None = None
+    due_at: datetime | None = None
 
 
 TICKET_COLUMNS = """
@@ -69,7 +70,7 @@ TICKET_COLUMNS = """
 def read_ticket_detail(connection: Connection, ticket_id: UUID) -> TicketDetail:
     row = connection.execute(
         text(f"""
-            SELECT {TICKET_COLUMNS},
+            SELECT {TICKET_COLUMNS}, due_at,
                 closed_at + interval '168 hours' AS reopen_deadline,
                 (SELECT original.id FROM public.tickets AS original
                  WHERE original.id = tickets.follow_up_of_id) AS follow_up_of_id,
@@ -573,5 +574,78 @@ def reopen_ticket(
 
     try:
         return reopen_closed_ticket(engine, account, ticket_id, change.version)
+    except (OperationalError, TimeoutError) as error:
+        raise HTTPException(503, "Ticket storage is unavailable.") from error
+
+
+class PriorityChange(TicketVersion):
+    priority: Literal["low", "normal", "high"]
+
+
+def change_ticket_priority(
+    engine: Engine, account: Account, ticket_id: UUID, change: PriorityChange,
+) -> TicketDetail:
+    with engine.begin() as connection:
+        set_ticket_identity(connection, account)
+        current = connection.execute(
+            text("""
+                SELECT status, version, priority FROM public.tickets
+                WHERE id = :ticket_id FOR UPDATE
+            """),
+            {"ticket_id": ticket_id},
+        ).mappings().one_or_none()
+        if current is None:
+            visible = read_ticket_detail(connection, ticket_id)
+            if visible.status == "closed":
+                raise HTTPException(409, "Closed tickets cannot be reprioritized.")
+            raise HTTPException(403, "You cannot change this ticket’s priority.")
+        if current["status"] == "closed":
+            raise HTTPException(409, "Closed tickets cannot be reprioritized.")
+        if current["version"] != change.version:
+            raise HTTPException(409, "This ticket changed. Refresh its details first.")
+        if current["priority"] == change.priority:
+            return read_ticket_detail(connection, ticket_id)
+
+        updated = connection.execute(
+            text("""
+                UPDATE public.tickets
+                SET priority = :priority, version = version + 1, updated_at = statement_timestamp()
+                WHERE id = :ticket_id AND version = :version AND status IN ('open', 'in_progress')
+                RETURNING id
+            """),
+            {"ticket_id": ticket_id, "version": change.version, "priority": change.priority},
+        ).scalar_one_or_none()
+        if updated is None:
+            raise HTTPException(403, "You cannot change this ticket’s priority.")
+
+        connection.execute(
+            text("""
+                INSERT INTO public.audit_log (actor_id, ticket_id, action, changed_fields)
+                VALUES (
+                    :actor, :ticket_id, 'ticket_priority_changed',
+                    jsonb_build_object('priority', jsonb_build_object(
+                        'from', CAST(:old AS text), 'to', CAST(:new AS text)))
+                )
+            """),
+            {"actor": account.id, "ticket_id": ticket_id, "old": current["priority"], "new": change.priority},
+        )
+        return read_ticket_detail(connection, ticket_id)
+
+
+@router.patch("/{ticket_id}", response_model=TicketDetail)
+def update_ticket_priority(
+    ticket_id: UUID,
+    change: PriorityChange,
+    request: Request,
+    account: Annotated[Account, Depends(require_account)],
+) -> TicketDetail:
+    if account.role not in ("agent", "admin"):
+        raise HTTPException(403, "Only support staff can set ticket priority.")
+    engine = request.app.state.database
+    if engine is None:
+        raise HTTPException(503, "Ticket storage is unavailable.")
+
+    try:
+        return change_ticket_priority(engine, account, ticket_id, change)
     except (OperationalError, TimeoutError) as error:
         raise HTTPException(503, "Ticket storage is unavailable.") from error

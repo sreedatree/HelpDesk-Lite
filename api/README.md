@@ -151,3 +151,17 @@ The Swagger endpoint is POST /api/v1/tickets/{ticket_id}/follow-ups. It accepts
 the same JSON as normal ticket creation. Expect 201 for a new submission, 200
 with the same ID on a retry, 409 if the original's window is still open and 404
 if the caller cannot see the original.
+
+## Triage a ticket
+
+Apply migration 0011 as helpdesk_owner and restart FastAPI. Sign in as Jo and
+open a visible Open or In progress ticket. Choose **High** and select **Save
+priority**. Check the details and queue show High. The ticket details show a
+resolution target four hours from first triage. Changing the priority changes
+the target using the same original start time. Switch to the requester and
+verify that the priority is visible and there is no edit control.
+
+In Swagger, PATCH /api/v1/tickets/{ticket_id} accepts the current version and a
+priority of low, normal or high. A requester gets 403. A stale version or
+closed ticket gets 409. The SLA timing is saved now. Reminders and escalations
+are still separate work.

@@ -20,7 +20,7 @@ export async function forwardLocalRequest(request: NextRequest, resource: "ticke
     }
   }
   try {
-    const body = request.method === "POST" ? await request.text() : undefined;
+    const body = (request.method === "POST" || request.method === "PATCH") ? await request.text() : undefined;
     const response = await fetch(upstream, {
       method: request.method,
       body,

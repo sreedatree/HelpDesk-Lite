@@ -233,9 +233,10 @@ worker. The worker has no browser endpoint and does not send email.
 ## Test the admin escalation queue
 
 Apply migration 0014 as helpdesk_owner. Run seeds/local.sql again to create
-Ari's admin account, then restart FastAPI for her new token. Use
-seeds/overdue_ticket.sql if you still need the unassigned overdue sample
-**Projector won’t turn on**. Restart the worker with the instructions above.
+Ari's admin account, then restart FastAPI for her new token. Run
+seeds/escalation_ticket.sql as helpdesk_owner to insert a fresh unassigned
+**Projector escalation test** ticket. Each run creates a separate sample
+and leaves any older, closed projector ticket unchanged. Restart the worker with the instructions above.
 For a single run, add --once.
 
 Sign in as Ari and check **Overdue escalations**. The worker records one

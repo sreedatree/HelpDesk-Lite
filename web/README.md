@@ -20,3 +20,12 @@ The local ticket proxy is available only in development. The production build do
 Apply the latest Alembic migration as the database owner and restart the local FastAPI launcher. Run the local seeds if the Networking category is missing. Sign in on the web page with the new Maya token, choose **New Ticket**, and submit a short sample report. The form loads current categories from FastAPI and refreshes the list after saving. Switch to Leo and confirm the new report is absent from his list.
 
 If Turbopack cannot start the file watcher, use `WATCHPACK_POLLING=true pnpm exec next dev --webpack --hostname 127.0.0.1` from this directory.
+
+## Reopen a ticket from the web app
+
+With the API running on migration 0009 or later, sign in as the requester and
+open an eligible Closed ticket. If **Lab network adapter** was already reopened
+in Swagger, sign in as Jo to start and resolve it again, then switch to Leo.
+Select **Reopen ticket** and check that the details show Open and preserve the
+earlier notes under **Resolution history**. A closed ticket shows the reopening
+deadline in your local time. The server enforces the deadline.

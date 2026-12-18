@@ -12,12 +12,22 @@ type Details = {
   impact: keyof typeof impactLabels;
   created_at: string;
   updated_at: string;
+  requester_id: string;
   assignee_id: string | null;
   version: number;
   resolution: string | null;
+  reopen_deadline: string | null;
+  resolution_history: { cycle_no: number; closed_at: string; public_summary: string }[];
 };
 
-type TicketAction = "claim" | "start" | "resolve";
+type TicketAction = "claim" | "start" | "resolve" | "reopen";
+
+const actionMessages: Record<TicketAction, string> = {
+  claim: "Ticket assigned to you.",
+  start: "Ticket moved to In progress.",
+  resolve: "Ticket resolved and closed.",
+  reopen: "Ticket reopened.",
+};
 
 export default function TicketDetails({
   id, token, viewer, onClose, onChanged,
@@ -36,6 +46,19 @@ export default function TicketDetails({
   const [action, setAction] = useState<TicketAction | null>(null);
   const [actionMessage, setActionMessage] = useState("");
   const [resolution, setResolution] = useState("");
+  const [expiredDeadline, setExpiredDeadline] = useState<string | null>(null);
+  const deadline = ticket?.reopen_deadline ?? null;
+  const ownsClosedTicket = viewer?.role === "requester" &&
+    ticket?.requester_id === viewer.id && ticket.status === "closed";
+  const canReopen = ownsClosedTicket && deadline !== null && deadline !== expiredDeadline;
+  const history = ticket?.resolution_history ?? [];
+
+  useEffect(() => {
+    if (!ownsClosedTicket || !deadline) return;
+    const remaining = new Date(deadline).getTime() - Date.now();
+    const timeout = window.setTimeout(() => setExpiredDeadline(deadline), Math.max(0, remaining));
+    return () => window.clearTimeout(timeout);
+  }, [ownsClosedTicket, deadline]);
 
   useEffect(() => {
     heading.current?.focus();
@@ -89,12 +112,15 @@ export default function TicketDetails({
         if (abort.signal.aborted) return;
         setTicket(updated);
         if (nextAction === "resolve") setResolution("");
-        setActionMessage(nextAction === "claim" ? "Ticket assigned to you." :
-          nextAction === "start" ? "Ticket moved to In progress." : "Ticket resolved and closed.");
+        setActionMessage(actionMessages[nextAction]);
         onChanged();
       } else if (response.status === 409 || response.status === 404) {
         setTicket(null);
-        setActionMessage("The ticket changed. Review its updated details before trying again.");
+        const payload = await response.json().catch(() => null);
+        if (abort.signal.aborted) return;
+        setActionMessage(nextAction === "reopen" && response.status === 409 && typeof payload?.detail === "string"
+          ? payload.detail
+          : "The ticket changed. Review its updated details before trying again.");
         setAttempt(value => value + 1);
         onChanged();
       } else {
@@ -156,9 +182,30 @@ export default function TicketDetails({
           <button type="button" className="primary" disabled={action !== null} onClick={() => updateTicket("start")}>
             {action === "start" ? "Starting…" : "Start work"}
           </button>}
+        {ownsClosedTicket && deadline && <div>
+          {canReopen ? <>
+            <p>Reopen before <time dateTime={deadline}>{new Date(deadline).toLocaleString()}</time>.</p>
+            <button type="button" className="primary" disabled={action !== null} onClick={() => {
+              if (Date.now() >= new Date(deadline).getTime()) {
+                setExpiredDeadline(deadline);
+                return;
+              }
+              void updateTicket("reopen");
+            }}>{action === "reopen" ? "Reopening…" : "Reopen ticket"}</button>
+          </> : <p>The seven-day reopening window has ended.</p>}
+        </div>}
         <h3>Description</h3>
         <p className="ticket-description">{ticket.description}</p>
-        {ticket.resolution && <section aria-label="Public resolution">
+        {history.length > 0 ? <section aria-labelledby="resolution-history-heading">
+          <h3 id="resolution-history-heading">Resolution history</h3>
+          <ol className="resolution-history">
+            {history.map(entry => <li key={entry.cycle_no}>
+              <strong>Cycle {entry.cycle_no}</strong>{" · "}
+              <time dateTime={entry.closed_at}>{new Date(entry.closed_at).toLocaleString()}</time>
+              <p className="ticket-description">{entry.public_summary}</p>
+            </li>)}
+          </ol>
+        </section> : ticket.resolution && <section aria-label="Public resolution">
           <h3>Public resolution</h3>
           <p className="ticket-description">{ticket.resolution}</p>
         </section>}

@@ -9,6 +9,8 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.categories import router as categories_router
 from app.database import build_engine, check_database
+from app.deadline_escalations import router as escalations_router
+from app.deadline_reminders import router as reminders_router
 from app.identity import router as identity_router
 from app.tickets import router as tickets_router
 
@@ -65,6 +67,8 @@ def create_app() -> FastAPI:
     application.include_router(tickets_router)
     application.include_router(categories_router)
     application.include_router(identity_router)
+    application.include_router(reminders_router)
+    application.include_router(escalations_router)
     return application
 
 

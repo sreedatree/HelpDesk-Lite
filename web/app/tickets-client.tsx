@@ -3,6 +3,8 @@
 import { Grid, GridColumn, type GridCustomCellProps } from "@progress/kendo-react-grid";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import DeadlineEscalations from "./deadline-escalations";
+import DeadlineReminders from "./deadline-reminders";
 import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
 
 import TicketDetails from "./ticket-details";
@@ -152,8 +154,9 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
       <main>
         <div className="heading">
           <div>
-            <h1>{role === "agent" ? "Ticket Queue" : "My Tickets"}</h1>
-            <p>{role === "agent" ? "View tickets routed to your team or assigned to you." :
+            <h1>{role === "admin" ? "Admin Queue" : role === "agent" ? "Ticket Queue" : "My Tickets"}</h1>
+            <p>{role === "admin" ? "Review support tickets and overdue escalations." :
+              role === "agent" ? "View tickets routed to your team or assigned to you." :
               "Track your campus IT requests and their status."}</p>
           </div>
           {token && <div className="form-row">
@@ -180,10 +183,12 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
             showSavedTicket(ticket);
             setSelectedTicket(ticket.id);
           }} />}
+        {token && role === "agent" && <DeadlineReminders token={token} onOpenTicket={openDetails} />}
+        {token && role === "admin" && <DeadlineEscalations token={token} onOpenTicket={openDetails} refresh={refresh} />}
         {!token ? (
           <form className="panel sign-in" onSubmit={connect}>
             <h2>Connect a local account</h2>
-            <p>Use a Maya, Leo, or Jo token printed in the FastAPI terminal.</p>
+            <p>Use a Maya, Leo, Jo, or Ari token printed in the FastAPI terminal.</p>
             <label htmlFor="local-token">Local Swagger token</label>
             <div className="form-row">
               <input id="local-token" type="password" autoComplete="off" value={draft} onChange={event => setDraft(event.target.value)} required />

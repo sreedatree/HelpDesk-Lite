@@ -23,6 +23,7 @@ FIXTURES = {
     "Maya": UUID("10000000-0000-4000-8000-000000000001"),
     "Leo": UUID("10000000-0000-4000-8000-000000000002"),
     "Jo": UUID("10000000-0000-4000-8000-000000000003"),
+    "Ari": UUID("10000000-0000-4000-8000-000000000004"),
 }
 
 
@@ -36,14 +37,15 @@ def load_local_account(engine: Engine, account_id: UUID) -> Account:
             text("SELECT role, is_active FROM public.users WHERE id = :account_id"),
             {"account_id": account_id},
         ).one_or_none()
-    if row is None or not row.is_active or row.role not in ("requester", "agent"):
+    allowed_roles = ("admin",) if account_id == FIXTURES["Ari"] else ("requester", "agent")
+    if row is None or not row.is_active or row.role not in allowed_roles:
         raise HTTPException(403, "Local account is unavailable.")
     return Account(account_id, row.role)
 
 
 def create_local_app(tokens: dict[str, str]) -> FastAPI:
     application = create_app()
-    bearer = HTTPBearer(auto_error=False, description="Paste the generated local token for Maya, Leo, or Jo.")
+    bearer = HTTPBearer(auto_error=False, description="Paste the generated local token for Maya, Leo, Jo, or Ari.")
 
     def local_account(
         request: Request,
@@ -77,7 +79,7 @@ def create_local_app(tokens: dict[str, str]) -> FastAPI:
             "description": "Use a token printed in the local launcher terminal.",
         }
         for path, methods in schema["paths"].items():
-            if path in {"/api/v1/tickets", "/api/v1/categories", "/api/v1/me"} or path.startswith("/api/v1/tickets/"):
+            if path in {"/api/v1/tickets", "/api/v1/categories", "/api/v1/me"} or path.startswith(("/api/v1/tickets/", "/api/v1/deadline-reminders", "/api/v1/deadline-escalations")):
                 for operation in methods.values():
                     operation["security"] = [{"LocalBearer": []}]
         return schema

@@ -185,3 +185,64 @@ GET /api/v1/tickets with overdue_only=true to check the same result.
 A ticket becomes overdue at its deadline while Open or In progress. Closed
 tickets and tickets without deadlines do not count. Refresh the list or reopen
 the detail view to recalculate as time passes.
+
+## Test a manual deadline reminder
+
+Apply migration 0012 as helpdesk_owner, restart FastAPI, and use Jo's new token.
+To make a test ticket immediately eligible, run this from the API directory
+after the normal local seeds. Each run adds a new sample ticket due in 45 minutes.
+
+```sh
+/Library/PostgreSQL/18/bin/psql -X -h 127.0.0.1 -U helpdesk_owner \
+  -d helpdesk_lite -W -f seeds/reminder_ticket.sql
+```
+
+In the **Ticket Queue**, select **Check for reminders**. The new **Lab monitor
+flickers** ticket should appear in **Deadline reminders**. Run the check again
+and expect **No new reminders** with the same entry still visible. For a
+negative check, seed another sample, start and close it as Jo before running
+the check, and confirm the closed sample does not get a reminder.
+
+Swagger exposes GET /api/v1/deadline-reminders and POST
+/api/v1/deadline-reminders/check. The manual check scans only open or in-progress
+tickets assigned to the signed-in agent, from 75% of the SLA window up to
+its deadline. A unique ticket-and-cycle key prevents duplicate reminders.
+The panel displays the latest 25 visible reminders. This first version
+does not scan unassigned team tickets or run in the background.
+
+## Run automatic deadline reminders
+
+Apply migration 0013 as helpdesk_owner. Keep FastAPI and the web app running.
+Start the worker in a separate Terminal tab from the API directory:
+
+```sh
+DATABASE_URL=postgresql+psycopg://helpdesk_app@127.0.0.1:5432/helpdesk_lite \
+  .venv/bin/python -m app.reminder_worker --prompt-password
+```
+
+The worker checks immediately, then every 60 seconds. It handles up to 100
+eligible tickets per check. Only tickets assigned to an active agent are
+included. Unassigned tickets and admin escalation are separate work.
+
+For a quick test, load seeds/reminder_ticket.sql, then add --once to the
+worker command. It should report one new reminder if the sample is the only
+eligible ticket. Run the same command again and expect zero. Jo’s queue
+refreshes the reminder panel every 30 seconds. Use Control+C to stop a running
+worker. The worker has no browser endpoint and does not send email.
+
+## Test the admin escalation queue
+
+Apply migration 0014 as helpdesk_owner. Run seeds/local.sql again to create
+Ari's admin account, then restart FastAPI for her new token. Run
+seeds/escalation_ticket.sql as helpdesk_owner to insert a fresh unassigned
+**Projector escalation test** ticket. Each run creates a separate sample
+and leaves any older, closed projector ticket unchanged. Restart the worker with the instructions above.
+For a single run, add --once.
+
+Sign in as Ari and check **Overdue escalations**. The worker records one
+escalation per ticket cycle, including unassigned tickets. The panel shows
+the first 25 still-overdue escalations, ordered by their current deadline.
+The second worker run should report zero new escalations if no other ticket
+became overdue. When the ticket closes, it drops out of the queue while the
+database keeps its escalation record. Jo and requesters cannot read this
+admin queue.

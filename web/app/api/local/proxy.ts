@@ -14,13 +14,13 @@ export async function forwardLocalRequest(request: NextRequest, resource: "ticke
 
   const upstream = new URL(`http://127.0.0.1:8001/api/v1/${resource}`);
   if (request.method === "GET" && resource === "tickets") {
-    for (const key of ["page", "page_size", "status"]) {
+    for (const key of ["page", "page_size", "status", "overdue_only"]) {
       const value = request.nextUrl.searchParams.get(key);
       if (value !== null) upstream.searchParams.set(key, value);
     }
   }
   try {
-    const body = request.method === "POST" ? await request.text() : undefined;
+    const body = (request.method === "POST" || request.method === "PATCH") ? await request.text() : undefined;
     const response = await fetch(upstream, {
       method: request.method,
       body,

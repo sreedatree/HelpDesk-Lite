@@ -115,3 +115,73 @@ and your note on the detail screen. Switch to Leo, who requested this sample tic
 and verify that he can open it and read the same resolution. The API stores the
 resolution and audit entry in the same transaction as the status change. Alert
 delivery is a separate feature.
+
+## Reopen a ticket in Swagger
+
+Apply migration 0009 as helpdesk_owner and restart FastAPI. In Swagger, authorize
+with Leo's new token and call GET /api/v1/tickets/{ticket_id} for **Lab network
+adapter**. Confirm the status is Closed and copy its current version. Then call
+POST /api/v1/tickets/{ticket_id}/reopen with {"version": n}, using that version
+number in place of n. The response should show Open, an incremented version and
+Jo's previous note in resolution_history. Use a newly closed ticket if the
+sample is past its displayed reopen_deadline.
+
+Try the same ID as Maya and expect 404. A second attempt as Leo returns 409
+because the first request already reopened it. Reopening is allowed strictly
+before the displayed deadline. The UI action and linked follow-up are separate
+steps.
+
+## Test linked follow-ups
+
+Apply migration 0010 as helpdesk_owner and restart FastAPI. If you do not have an
+expired ticket, run the optional fixture after the normal local seeds:
+
+```sh
+/Library/PostgreSQL/18/bin/psql -X -h 127.0.0.1 -U helpdesk_owner \
+  -d helpdesk_lite -W -f seeds/expired_ticket.sql
+```
+
+In the web app, sign in as Leo and open **Intermittent lab Wi-Fi**. Select
+**Create linked follow-up**, complete the form and submit it. The new ticket has
+its own ID and starts Open. In its details, **View original ticket** opens the
+closed ticket and its resolution. The fixture creates a separate ticket and
+does not change existing tickets.
+
+The Swagger endpoint is POST /api/v1/tickets/{ticket_id}/follow-ups. It accepts
+the same JSON as normal ticket creation. Expect 201 for a new submission, 200
+with the same ID on a retry, 409 if the original's window is still open and 404
+if the caller cannot see the original.
+
+## Triage a ticket
+
+Apply migration 0011 as helpdesk_owner and restart FastAPI. Sign in as Jo and
+open a visible Open or In progress ticket. Choose **High** and select **Save
+priority**. Check the details and queue show High. The ticket details show a
+resolution target four hours from first triage. Changing the priority changes
+the target using the same original start time. Switch to the requester and
+verify that the priority is visible and there is no edit control.
+
+In Swagger, PATCH /api/v1/tickets/{ticket_id} accepts the current version and a
+priority of low, normal or high. A requester gets 403. A stale version or
+closed ticket gets 409. The SLA timing is saved now. Reminders and escalations
+are still separate work.
+
+## Test the overdue queue filter
+
+Restart FastAPI with the updated code. This change uses existing database
+columns and requires no new migration. If there are no overdue tickets yet,
+run the optional fixture after the normal local seeds:
+
+```sh
+/Library/PostgreSQL/18/bin/psql -X -h 127.0.0.1 -U helpdesk_owner \
+  -d helpdesk_lite -W -f seeds/overdue_ticket.sql
+```
+
+Sign in as Jo and turn on **Overdue only**. **Projector won’t turn on** should
+appear with an **Overdue** badge in the queue and in its details. Switch to Leo
+and confirm the filter does not reveal that ticket. In Swagger, use
+GET /api/v1/tickets with overdue_only=true to check the same result.
+
+A ticket becomes overdue at its deadline while Open or In progress. Closed
+tickets and tickets without deadlines do not count. Refresh the list or reopen
+the detail view to recalculate as time passes.

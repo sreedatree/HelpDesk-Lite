@@ -16,14 +16,21 @@ type Ticket = {
   status: Status;
   priority: "low" | "normal" | "high" | null;
   updated_at: string;
+  is_overdue: boolean;
 };
 type TicketPage = { items: Ticket[]; total: number };
 
 const pageSize = 25;
 
+function TicketStatus({ status, is_overdue }: Pick<Ticket, "status" | "is_overdue">) {
+  return <span className="status-group">
+    <span className="status" data-status={status}>{labels[status]}</span>
+    {is_overdue && <span className="status overdue">Overdue</span>}
+  </span>;
+}
+
 function StatusCell({ dataItem, tdProps }: GridCustomCellProps) {
-  const status = (dataItem as Ticket).status;
-  return <td {...tdProps}><span className="status" data-status={status}>{labels[status]}</span></td>;
+  return <td {...tdProps}><TicketStatus {...dataItem as Ticket} /></td>;
 }
 
 export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
@@ -32,6 +39,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   const [viewer, setViewer] = useState<{ id: string; role: Role } | null>(null);
   const role = viewer?.role;
   const [status, setStatus] = useState<Status | "">("");
+  const [overdueOnly, setOverdueOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [refresh, setRefresh] = useState(0);
   const [result, setResult] = useState<TicketPage | null>(null);
@@ -66,6 +74,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     const abort = new AbortController();
     const query = new URLSearchParams({ page: String(page), page_size: String(pageSize) });
     if (status) query.set("status", status);
+    if (overdueOnly) query.set("overdue_only", "true");
 
     async function load() {
       try {
@@ -98,7 +107,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
 
     void load();
     return () => abort.abort();
-  }, [token, status, page, refresh]);
+  }, [token, status, overdueOnly, page, refresh]);
 
   function clearResults() {
     setResult(null);
@@ -111,6 +120,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     clearResults();
     setPage(1);
     setStatus("");
+    setOverdueOnly(false);
     setToken(draft.trim());
     setDraft("");
     setRefresh(refresh + 1);
@@ -127,6 +137,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     clearResults();
     setPage(1);
     setStatus("");
+    setOverdueOnly(false);
     setRefresh(value => value + 1);
   }
 
@@ -164,7 +175,11 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
         </p>}
         {token && showForm && <NewTicketForm token={token} onCancel={closeForm} onSaved={showSavedTicket} />}
         {token && selectedTicket && <TicketDetails key={selectedTicket} id={selectedTicket}
-          token={token} viewer={viewer} onClose={closeDetails} onChanged={() => setRefresh(value => value + 1)} />}
+          token={token} viewer={viewer} onClose={closeDetails} onChanged={() => setRefresh(value => value + 1)}
+          onOpenRelated={setSelectedTicket} onFollowupSaved={ticket => {
+            showSavedTicket(ticket);
+            setSelectedTicket(ticket.id);
+          }} />}
         {!token ? (
           <form className="panel sign-in" onSubmit={connect}>
             <h2>Connect a local account</h2>
@@ -182,11 +197,19 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
                 <option value="">All statuses</option>
                 {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
               </select></label>
+              <label className="form-row">
+                <input type="checkbox" checked={overdueOnly} onChange={event => {
+                  clearResults();
+                  setPage(1);
+                  setOverdueOnly(event.target.checked);
+                }} />
+                Overdue only
+              </label>
               <button type="button" onClick={() => { clearResults(); setRefresh(refresh + 1); }}>Refresh</button>
             </div>
             {error ? <p className="notice" role="alert">{error}</p> : !result ?
               <p className="notice" role="status">Loading tickets…</p> : result.items.length === 0 ?
-                <p className="notice" role="status">No tickets match this filter.</p> : (
+                <p className="notice" role="status">{overdueOnly ? "No overdue tickets match this filter." : "No tickets match this filter."}</p> : (
                   <div className="table-scroll">
                     {useKendo ? <Grid data={result.items.map(ticket => ({
                       ...ticket,
@@ -206,7 +229,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
                         </tr></thead>
                         <tbody>{result.items.map(ticket => <tr key={ticket.id}>
                           <th scope="row">{titleButton(ticket)}</th>
-                          <td><span className="status" data-status={ticket.status}>{labels[ticket.status]}</span></td>
+                          <td><TicketStatus status={ticket.status} is_overdue={ticket.is_overdue} /></td>
                           <td>{ticket.priority ? priorities[ticket.priority] : "Awaiting triage"}</td>
                           <td>{new Date(ticket.updated_at).toLocaleString()}</td>
                         </tr>)}</tbody>

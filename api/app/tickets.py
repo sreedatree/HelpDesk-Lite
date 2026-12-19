@@ -54,10 +54,19 @@ class ResolutionHistoryEntry(BaseModel):
     public_summary: str
 
 
+class PublicHistoryEntry(BaseModel):
+    id: UUID
+    kind: Literal["resolved", "reopened"]
+    actor_name: str
+    occurred_at: datetime
+    public_summary: str | None
+
+
 class TicketDetail(TicketSummary):
     description: str
     resolution: str | None = None
     resolution_history: list[ResolutionHistoryEntry] = Field(default_factory=list)
+    public_history: list[PublicHistoryEntry] = Field(default_factory=list)
     reopen_deadline: datetime | None = None
     follow_up_of_id: UUID | None = None
 
@@ -92,7 +101,17 @@ def read_ticket_detail(connection: Connection, ticket_id: UUID) -> TicketDetail:
                         ORDER BY cycle_no DESC
                     )
                     FROM public.resolutions WHERE ticket_id = tickets.id
-                ), '[]'::jsonb) AS resolution_history
+                ), '[]'::jsonb) AS resolution_history,
+                COALESCE((
+                    SELECT jsonb_agg(
+                        jsonb_build_object('id', event.id, 'kind', event.kind, 'actor_name', event.actor_name,
+                                           'occurred_at', event.occurred_at, 'public_summary', note.public_summary)
+                        ORDER BY event.occurred_at DESC, event.id
+                    )
+                    FROM public.ticket_history_events AS event
+                    LEFT JOIN public.resolutions AS note ON note.id = event.resolution_id
+                    WHERE event.ticket_id = tickets.id
+                ), '[]'::jsonb) AS public_history
             FROM public.tickets WHERE id = :ticket_id
         """),
         {"ticket_id": ticket_id},

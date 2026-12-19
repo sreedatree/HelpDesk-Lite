@@ -246,3 +246,18 @@ The second worker run should report zero new escalations if no other ticket
 became overdue. When the ticket closes, it drops out of the queue while the
 database keeps its escalation record. Jo and requesters cannot read this
 admin queue.
+
+## Test public resolution history
+
+Apply migration 0015 as helpdesk_owner and restart FastAPI. Previous resolutions
+and reopening events are copied from the existing database using the actors'
+current display names. New events save the display name at the time of the action.
+
+1. Sign in as Jo and resolve an In progress ticket assigned to her. If needed,
+   use **Lab network adapter** after its requester reopens it.
+2. Open the same ticket as its requester. For **Lab network adapter**, sign in
+   as Leo. **Resolution history** should show **Resolved by Jo**, the timestamp,
+   and the public note. Reopen it before the deadline and look for **Reopened by Leo**.
+3. In Postman, send GET /api/v1/tickets/{ticket_id} with the requester’s token.
+   Check public_history for both entries. Use a different requester’s token
+   and expect 404. The response does not include raw audit log records.

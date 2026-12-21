@@ -13,11 +13,17 @@ export async function forwardLocalRequest(request: NextRequest, resource: "ticke
   }
 
   const upstream = new URL(`http://127.0.0.1:8001/api/v1/${resource}`);
-  if (request.method === "GET" && resource === "tickets") {
-    for (const key of ["page", "page_size", "status", "overdue_only"]) {
+  const isTicketExport = resource === "tickets/export.xlsx";
+  if (request.method === "GET" && (resource === "tickets" || isTicketExport)) {
+    const keys = isTicketExport ? ["status", "overdue_only", "q"] : ["page", "page_size", "status", "overdue_only", "q"];
+    for (const key of keys) {
       const value = request.nextUrl.searchParams.get(key);
       if (value !== null) upstream.searchParams.set(key, value);
     }
+  }
+  if (request.method === "GET" && resource.endsWith("/audit")) {
+    const page = request.nextUrl.searchParams.get("page");
+    if (page !== null) upstream.searchParams.set("page", page);
   }
   try {
     const body = (request.method === "POST" || request.method === "PATCH") ? await request.text() : undefined;
@@ -27,8 +33,16 @@ export async function forwardLocalRequest(request: NextRequest, resource: "ticke
       headers: body === undefined ? { authorization } : { authorization, "Content-Type": "application/json" },
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(isTicketExport ? 30_000 : 5_000)]),
     });
+    if (isTicketExport && response.ok) {
+      const headers = new Headers({ "Cache-Control": "no-store" });
+      for (const key of ["Content-Type", "Content-Disposition"]) {
+        const value = response.headers.get(key);
+        if (value) headers.set(key, value);
+      }
+      return new NextResponse(response.body, { status: response.status, headers });
+    }
     return NextResponse.json(await response.json(), {
       status: response.status,
       headers: { "Cache-Control": "no-store" },

@@ -11,8 +11,8 @@ def test_local_tokens_map_to_different_accounts(monkeypatch):
     application.state.database = object()
     selected = []
 
-    def ticket_page(engine, account, status, page, page_size, *, overdue_only):
-        selected.append((account.id, account.role))
+    def ticket_page(engine, account, status, page, page_size, *, overdue_only, q):
+        selected.append((account.id, account.role, q))
         return tickets.TicketPage(items=[], total=0, page=page, page_size=page_size)
 
     def load_account(engine, account_id):
@@ -25,8 +25,15 @@ def test_local_tokens_map_to_different_accounts(monkeypatch):
         transport = httpx.ASGITransport(app=application, client=("127.0.0.1", 1234))
         async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
             for token, expected in [("wrong", 401), ("token-maya", 200), ("token-leo", 200), ("token-jo", 200)]:
-                response = await client.get("/api/v1/tickets", headers={"Authorization": f"Bearer {token}"})
+                response = await client.get(
+                    "/api/v1/tickets", headers={"Authorization": f"Bearer {token}"}, params={"q": "printer"},
+                )
                 assert response.status_code == expected
+
+            response = await client.get(
+                "/api/v1/tickets", headers={"Authorization": "Bearer token-maya"}, params={"q": "x" * 121},
+            )
+            assert response.status_code == 422
 
             response = await client.get("/api/v1/me", headers={"Authorization": "Bearer token-jo"})
             assert response.json() == {"id": str(dev.FIXTURES["Jo"]), "role": "agent"}
@@ -51,9 +58,9 @@ def test_local_tokens_map_to_different_accounts(monkeypatch):
 
     asyncio.run(exercise())
     assert selected == [
-        (dev.FIXTURES["Maya"], "requester"),
-        (dev.FIXTURES["Leo"], "requester"),
-        (dev.FIXTURES["Jo"], "agent"),
+        (dev.FIXTURES["Maya"], "requester", "printer"),
+        (dev.FIXTURES["Leo"], "requester", "printer"),
+        (dev.FIXTURES["Jo"], "agent", "printer"),
     ]
     operation = application.openapi()["paths"]["/api/v1/tickets"]["get"]
     assert operation["security"] == [{"LocalBearer": []}]

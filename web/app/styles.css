@@ -47,7 +47,8 @@ button { cursor: pointer; font-weight: 600; }
 button:disabled { opacity: .55; cursor: default; }
 button.primary { background: #136557; border-color: #136557; color: white; }
 :focus-visible { outline: 3px solid #006e60; outline-offset: 3px; }
-.toolbar, .paging, .notice { padding: 16px 20px; }
+.toolbar, .paging, .notice, .ticket-search { padding: 16px 20px; }
+.ticket-search { border-bottom: 1px solid #e2e8ec; }
 .toolbar select, .paging button + button { margin-left: 8px; }
 .table-scroll { overflow-x: auto; }
 .table-scroll .k-grid { min-width: 600px; border-inline: 0; }

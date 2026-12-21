@@ -246,3 +246,71 @@ The second worker run should report zero new escalations if no other ticket
 became overdue. When the ticket closes, it drops out of the queue while the
 database keeps its escalation record. Jo and requesters cannot read this
 admin queue.
+
+## Test public resolution history
+
+Apply migration 0015 as helpdesk_owner and restart FastAPI. Previous resolutions
+and reopening events are copied from the existing database using the actors'
+current display names. New events save the display name at the time of the action.
+
+1. Sign in as Jo and resolve an In progress ticket assigned to her. If needed,
+   use **Lab network adapter** after its requester reopens it.
+2. Open the same ticket as its requester. For **Lab network adapter**, sign in
+   as Leo. **Resolution history** should show **Resolved by Jo**, the timestamp,
+   and the public note. Reopen it before the deadline and look for **Reopened by Leo**.
+3. In Postman, send GET /api/v1/tickets/{ticket_id} with the requester’s token.
+   Check public_history for both entries. Use a different requester’s token
+   and expect 404. The response does not include raw audit log records.
+
+## Test admin ticket audit history
+
+Apply migration 0016 as helpdesk_owner, then restart FastAPI in local dev mode
+and use the fresh tokens from its terminal output.
+
+1. Sign in to the web app as Ari and open **Lab network adapter**. Look for
+   **Audit history** with each action, its actor, timestamp, and any before and
+   after values. **Resolution history** still shows public resolution events.
+2. In Postman, send a GET request to
+   http://127.0.0.1:8001/api/v1/tickets/50000000-0000-4000-8000-000000000004/audit
+   with Ari's bearer token. Expect 200 and look for `items` and `has_next`.
+3. Send the same request with Leo's or Jo's token. Expect 403. Open the ticket
+   normally as Leo and confirm **Resolution history** is still visible.
+
+## Test ticket search
+
+Restart FastAPI and use its fresh account tokens. Search matches case-insensitive
+text inside titles and descriptions, or an exact ticket UUID. Status and Overdue
+only can be combined with search, and the total counts visible matches across pages.
+
+1. Create a ticket titled **Search demo printer Maya** as Maya and one titled
+   **Search demo printer Leo** as Leo. Save Leo's ticket ID.
+2. Enter `Search demo printer` under **Search tickets** and click **Search**.
+   Each requester should see only their own ticket. Ari should see both.
+3. As Maya, paste Leo's exact ticket ID and search. Expect **0 tickets**.
+   As Leo, the same ID should return his ticket.
+4. Search for the shared phrase again and select **Closed** while the tickets
+   are open. Expect zero results. Select **All statuses**, then use
+   **Clear search** to return to the unsearched queue.
+5. In Swagger or Postman, try
+   `GET /api/v1/tickets?q=Search%20demo%20printer&page_size=1` as Ari.
+   Expect one item with a total of two. Add `&page=2` to see the other item.
+
+## Test the Excel ticket export
+
+Install the workbook dependency from the API directory with
+`.venv/bin/python -m pip install -r requirements-dev.lock`, then restart
+FastAPI and sign in with a fresh token. Search and status filters apply to the
+workbook. The export includes every matching page in queue order, up to 50,000
+rows. A search with zero matches produces the column headings.
+
+1. Search `Search demo printer` as Maya and click **Export to Excel**.
+   Open **helpdesk-tickets.xlsx** and confirm it only includes Maya's match.
+   Repeat as Leo, then as Ari. Ari should see both matches.
+2. In Swagger or Postman, send
+   `GET /api/v1/tickets?q=Search%20demo%20printer&page_size=1` as Ari. Compare
+   both list pages to the two rows in the download from
+   `GET /api/v1/tickets/export.xlsx?q=Search%20demo%20printer`.
+3. Set **Closed** while both tickets are open and export again. The workbook
+   should contain only the headings. The same endpoint requires a bearer token.
+4. Create a ticket titled `=1+1`, search for it, and download the workbook
+   from that account. Its title should appear literally as `=1+1`.

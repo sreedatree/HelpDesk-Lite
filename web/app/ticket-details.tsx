@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import TicketAudit from "./ticket-audit";
 import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
 import { impactLabels, priorityLabels, statusLabels } from "./ticket-labels";
 
@@ -21,6 +22,13 @@ type Details = {
   is_overdue: boolean;
   reopen_deadline: string | null;
   follow_up_of_id: string | null;
+  public_history?: {
+    id: string;
+    kind: "resolved" | "reopened";
+    actor_name: string;
+    occurred_at: string;
+    public_summary: string | null;
+  }[];
   resolution_history: { cycle_no: number; closed_at: string; public_summary: string }[];
 };
 
@@ -63,6 +71,7 @@ export default function TicketDetails({
     ticket?.requester_id === viewer.id && ticket.status === "closed";
   const canReopen = ownsClosedTicket && deadline !== null && deadline !== expiredDeadline;
   const history = ticket?.resolution_history ?? [];
+  const publicHistory = ticket?.public_history ?? [];
 
   useEffect(() => {
     if (!ownsClosedTicket || !deadline) return;
@@ -243,7 +252,16 @@ export default function TicketDetails({
         </div>}
         <h3>Description</h3>
         <p className="ticket-description">{ticket.description}</p>
-        {history.length > 0 ? <section aria-labelledby="resolution-history-heading">
+        {publicHistory.length > 0 ? <section aria-labelledby="resolution-history-heading">
+          <h3 id="resolution-history-heading">Resolution history</h3>
+          <ol className="resolution-history">
+            {publicHistory.map(entry => <li key={entry.id}>
+              <strong>{entry.kind === "resolved" ? "Resolved" : "Reopened"} by {entry.actor_name}</strong>{" · "}
+              <time dateTime={entry.occurred_at}>{new Date(entry.occurred_at).toLocaleString()}</time>
+              {entry.public_summary && <p className="ticket-description">{entry.public_summary}</p>}
+            </li>)}
+          </ol>
+        </section> : history.length > 0 ? <section aria-labelledby="resolution-history-heading">
           <h3 id="resolution-history-heading">Resolution history</h3>
           <ol className="resolution-history">
             {history.map(entry => <li key={entry.cycle_no}>
@@ -256,6 +274,7 @@ export default function TicketDetails({
           <h3>Public resolution</h3>
           <p className="ticket-description">{ticket.resolution}</p>
         </section>}
+        {viewer?.role === "admin" && <TicketAudit key={`${ticket.id}-${ticket.version}`} id={ticket.id} token={token} />}
         {viewer?.role === "agent" && ticket.status === "in_progress" && ticket.assignee_id === viewer.id &&
           <form className="resolve-form" onSubmit={submitResolution}>
             <label htmlFor="public-resolution">Public resolution</label>

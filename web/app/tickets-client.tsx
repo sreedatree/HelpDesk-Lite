@@ -22,17 +22,20 @@ type Ticket = {
   is_overdue: boolean;
 };
 type TicketPage = { items: Ticket[]; total: number };
-type TeamOption = { id: string; name: string };
+type FilterOption = { id: string; name: string };
 
 const pageSize = 25;
 const searchDelayMs = 250;
 
-function ticketFilters(search: string, status: Status | "", overdueOnly: boolean, priority: PriorityFilter | "", teamId: string) {
+function ticketFilters(search: string, status: Status | "", overdueOnly: boolean, priority: PriorityFilter | "", teamId: string, categoryId: string, requesterId: string, assigneeId: string) {
   const query = new URLSearchParams();
   if (search) query.set("q", search);
   if (status) query.set("status", status);
   if (priority) query.set("priority", priority);
   if (teamId) query.set("team_id", teamId);
+  if (categoryId) query.set("category_id", categoryId);
+  if (requesterId) query.set("requester_id", requesterId);
+  if (assigneeId) query.set("assignee_id", assigneeId);
   if (overdueOnly) query.set("overdue_only", "true");
   return query;
 }
@@ -58,12 +61,18 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   const [status, setStatus] = useState<Status | "">("");
   const [priority, setPriority] = useState<PriorityFilter | "">("");
   const [teamId, setTeamId] = useState("");
-  const [teamOptions, setTeamOptions] = useState<TeamOption[]>([]);
-  const [teamOptionsError, setTeamOptionsError] = useState("");
+  const [teamOptions, setTeamOptions] = useState<FilterOption[]>([]);
+  const [categoryId, setCategoryId] = useState("");
+  const [categoryOptions, setCategoryOptions] = useState<FilterOption[]>([]);
+  const [requesterId, setRequesterId] = useState("");
+  const [assigneeId, setAssigneeId] = useState("");
+  const [requesterOptions, setRequesterOptions] = useState<FilterOption[]>([]);
+  const [assigneeOptions, setAssigneeOptions] = useState<FilterOption[]>([]);
+  const [filterOptionsError, setFilterOptionsError] = useState("");
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [page, setPage] = useState(1);
   const searchPending = searchDraft.trim() !== search;
-  const hasFilters = Boolean(search || status || priority || teamId || overdueOnly);
+  const hasFilters = Boolean(search || status || priority || teamId || categoryId || requesterId || assigneeId || overdueOnly);
   const [refresh, setRefresh] = useState(0);
   const [result, setResult] = useState<TicketPage | null>(null);
   const [error, setError] = useState("");
@@ -98,7 +107,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   useEffect(() => {
     if (!token) return;
     const abort = new AbortController();
-    const query = ticketFilters(search, status, overdueOnly, priority, teamId);
+    const query = ticketFilters(search, status, overdueOnly, priority, teamId, categoryId, requesterId, assigneeId);
     query.set("page", String(page));
     query.set("page_size", String(pageSize));
 
@@ -133,9 +142,9 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
 
     void load();
     return () => abort.abort();
-  }, [token, search, status, overdueOnly, priority, teamId, page, refresh]);
+  }, [token, search, status, overdueOnly, priority, teamId, categoryId, requesterId, assigneeId, page, refresh]);
 
-  // Team choices cover the whole authorized queue, independent of the
+  // Filter choices cover the whole authorized queue, independent of the
   // current search, filters or page. Reload on account/queue refresh only.
   useEffect(() => {
     if (!token) return;
@@ -146,16 +155,23 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
           headers: { Authorization: `Bearer ${token}` },
           signal: abort.signal,
         });
-        if (!response.ok) throw new Error("Team options unavailable");
-        const data: { teams: TeamOption[] } = await response.json();
+        if (!response.ok) throw new Error("Filter options unavailable");
+        const data: { teams: FilterOption[]; categories: FilterOption[]; requesters: FilterOption[]; assignees: FilterOption[] } = await response.json();
+        if (![data.teams, data.categories, data.requesters, data.assignees].every(Array.isArray)) throw new Error("Old filter options response");
         if (!abort.signal.aborted) {
           setTeamOptions(data.teams);
-          setTeamOptionsError("");
+          setCategoryOptions(data.categories);
+          setRequesterOptions(data.requesters);
+          setAssigneeOptions(data.assignees);
+          setFilterOptionsError("");
         }
       } catch {
         if (!abort.signal.aborted) {
           setTeamOptions([]);
-          setTeamOptionsError("Team options could not load. Check migration 0017, then Refresh.");
+          setCategoryOptions([]);
+          setRequesterOptions([]);
+          setAssigneeOptions([]);
+          setFilterOptionsError("Filter options could not load. Restart the API and check migrations 0005, 0017 and 0018, then Refresh.");
         }
       }
     }
@@ -187,7 +203,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     setExportError("");
 
     try {
-      const query = ticketFilters(search, status, overdueOnly, priority, teamId);
+      const query = ticketFilters(search, status, overdueOnly, priority, teamId, categoryId, requesterId, assigneeId);
       const response = await fetch(`/api/local/tickets/export.xlsx?${query}`, {
         headers: { Authorization: `Bearer ${token}` },
         signal: controller.signal,
@@ -256,9 +272,15 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     setStatus("");
     setPriority("");
     setTeamId("");
+    setCategoryId("");
+    setRequesterId("");
+    setAssigneeId("");
     setOverdueOnly(false);
     setTeamOptions([]);
-    setTeamOptionsError("");
+    setCategoryOptions([]);
+    setRequesterOptions([]);
+    setAssigneeOptions([]);
+    setFilterOptionsError("");
     setToken(draft.trim());
     setDraft("");
     setRefresh(refresh + 1);
@@ -279,6 +301,9 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     setStatus("");
     setPriority("");
     setTeamId("");
+    setCategoryId("");
+    setRequesterId("");
+    setAssigneeId("");
     setOverdueOnly(false);
     setRefresh(value => value + 1);
   }
@@ -308,8 +333,14 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
               setExporting(false);
               setToken("");
               setTeamId("");
+              setCategoryId("");
+              setRequesterId("");
+              setAssigneeId("");
               setTeamOptions([]);
-              setTeamOptionsError("");
+              setCategoryOptions([]);
+              setRequesterOptions([]);
+              setAssigneeOptions([]);
+              setFilterOptionsError("");
               setViewer(null);
               setShowForm(false);
               setSaved(null);
@@ -375,15 +406,37 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
                     <option value={teamId}>Team: Unavailable</option>}
                   {teamOptions.map(team => <option key={team.id} value={team.id}>Team: {team.name}</option>)}
                 </select>
+                <select className="filter-chip" data-active={Boolean(categoryId)} aria-label="Category filter" value={categoryId}
+                  onChange={event => { prepareFilterChange(); setCategoryId(event.target.value); }}>
+                  <option value="">All categories</option>
+                  {categoryId && !categoryOptions.some(category => category.id === categoryId) &&
+                    <option value={categoryId}>Category: Unavailable</option>}
+                  {categoryOptions.map(category => <option key={category.id} value={category.id}>Category: {category.name}</option>)}
+                </select>
+                <select className="filter-chip" data-active={Boolean(requesterId)} aria-label="Requester filter" value={requesterId}
+                  onChange={event => { prepareFilterChange(); setRequesterId(event.target.value); }}>
+                  <option value="">All requesters</option>
+                  {requesterId && !requesterOptions.some(person => person.id === requesterId) &&
+                    <option value={requesterId}>Requester: Unavailable</option>}
+                  {requesterOptions.map(person => <option key={person.id} value={person.id}>Requester: {person.name}</option>)}
+                </select>
+                <select className="filter-chip" data-active={Boolean(assigneeId)} aria-label="Assignee filter" value={assigneeId}
+                  onChange={event => { prepareFilterChange(); setAssigneeId(event.target.value); }}>
+                  <option value="">All assignees</option>
+                  <option value="unassigned">Assignee: Unassigned</option>
+                  {assigneeId && assigneeId !== "unassigned" && !assigneeOptions.some(person => person.id === assigneeId) &&
+                    <option value={assigneeId}>Assignee: Unavailable</option>}
+                  {assigneeOptions.map(person => <option key={person.id} value={person.id}>Assignee: {person.name}</option>)}
+                </select>
                 <button className="filter-chip" type="button" data-active={overdueOnly} aria-pressed={overdueOnly}
                   onClick={() => { prepareFilterChange(); setOverdueOnly(value => !value); }}>Overdue only</button>
-                {(status || priority || teamId || overdueOnly) && <button className="clear-filters" type="button" onClick={() => {
-                  prepareFilterChange(); setStatus(""); setPriority(""); setTeamId(""); setOverdueOnly(false);
+                {(status || priority || teamId || categoryId || requesterId || assigneeId || overdueOnly) && <button className="clear-filters" type="button" onClick={() => {
+                  prepareFilterChange(); setStatus(""); setPriority(""); setTeamId(""); setCategoryId(""); setRequesterId(""); setAssigneeId(""); setOverdueOnly(false);
                 }}>Clear filters</button>}
               </div>
               <button type="button" onClick={() => { if (searchPending) prepareFilterChange(); else clearResults(); setRefresh(value => value + 1); }}>Refresh</button>
             </div>
-            {teamOptionsError && <p className="notice" role="status">{teamOptionsError}</p>}
+            {filterOptionsError && <p className="notice" role="status">{filterOptionsError}</p>}
             {searchPending && <p className="notice search-progress" role="status">Updating search results…</p>}
             {result && !error && !searchPending && <div className="ticket-count" role="status">
               <strong>{result.total}</strong> {hasFilters ? "matching " : ""}{result.total === 1 ? "ticket" : "tickets"}

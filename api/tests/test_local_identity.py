@@ -11,7 +11,7 @@ def test_local_tokens_map_to_different_accounts(monkeypatch):
     application.state.database = object()
     selected = []
 
-    def ticket_page(engine, account, status, page, page_size, *, overdue_only, q, priority, team_id):
+    def ticket_page(engine, account, status, page, page_size, *, overdue_only, q, priority, team_id, category_id, requester_id, assignee_id):
         selected.append((account.id, account.role, q, priority))
         return tickets.TicketPage(items=[], total=0, page=page, page_size=page_size)
 

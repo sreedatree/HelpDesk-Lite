@@ -9,9 +9,17 @@ from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.exc import OperationalError, TimeoutError
 
 from app.identity import Account, require_account
+from app.ticket_workbook import XLSX_MEDIA_TYPE, write_ticket_workbook
 
 TicketStatus = Literal["open", "in_progress", "closed"]
 router = APIRouter(prefix="/api/v1/tickets", tags=["Tickets"])
+TicketSearch = Annotated[str | None, Query(
+    max_length=120,
+    pattern=r"^[^\x00]*$",
+    description="Case-insensitive text in the title or description, or an exact ticket UUID",
+)]
+TICKET_LIST_ORDER = "updated_at DESC, id DESC"
+MAX_EXPORT_ROWS = 50_000
 
 
 class TicketSummary(BaseModel):
@@ -131,6 +139,35 @@ def set_ticket_identity(connection: Connection, account: Account) -> None:
     )
 
 
+def ticket_list_filters(status: TicketStatus | None, overdue_only: bool, q: str | None):
+    conditions = []
+    filters = {}
+    if status is not None:
+        conditions.append("status = :status")
+        filters["status"] = status
+    if overdue_only:
+        conditions.append(OVERDUE_CONDITION)
+    search = q.strip() if q else ""
+    if search:
+        # A complete ticket ID uses the primary key. Other input is
+        # literal text, including characters like % and _.
+        try:
+            ticket_id = UUID(search)
+        except ValueError:
+            ticket_id = None
+        if ticket_id is not None and str(ticket_id) == search.lower():
+            conditions.append("id = :search_id")
+            filters["search_id"] = ticket_id
+        else:
+            conditions.append("""
+                (strpos(lower(title), lower(:search_text)) > 0
+                 OR strpos(lower(description), lower(:search_text)) > 0)
+            """)
+            filters["search_text"] = search
+    predicate = "WHERE " + " AND ".join(conditions) if conditions else ""
+    return predicate, filters
+
+
 def read_ticket_page(
     engine: Engine,
     account: Account,
@@ -138,6 +175,7 @@ def read_ticket_page(
     page: int,
     page_size: int,
     overdue_only: bool = False,
+    q: str | None = None,
 ) -> TicketPage:
     with engine.connect().execution_options(isolation_level="REPEATABLE READ") as connection:
         with connection.begin():
@@ -145,14 +183,7 @@ def read_ticket_page(
             set_ticket_identity(connection, account)
             # Both queries run as the application role under the same RLS
             # policies and transaction snapshot.
-            conditions = []
-            filters = {}
-            if status is not None:
-                conditions.append("status = :status")
-                filters["status"] = status
-            if overdue_only:
-                conditions.append(OVERDUE_CONDITION)
-            predicate = "WHERE " + " AND ".join(conditions) if conditions else ""
+            predicate, filters = ticket_list_filters(status, overdue_only, q)
             total = connection.execute(
                 text(f"SELECT count(*) FROM public.tickets {predicate}"),
                 filters,
@@ -161,7 +192,7 @@ def read_ticket_page(
                 text(f"""
                     SELECT {TICKET_SUMMARY_COLUMNS}
                     FROM public.tickets {predicate}
-                    ORDER BY updated_at DESC, id DESC
+                    ORDER BY {TICKET_LIST_ORDER}
                     LIMIT :page_size OFFSET :offset
                 """),
                 {**filters, "page_size": page_size, "offset": (page - 1) * page_size},
@@ -179,15 +210,67 @@ def list_tickets(
     page_size: Annotated[int, Query(ge=1, le=100)] = 25,
     status: TicketStatus | None = None,
     overdue_only: Annotated[bool, Query(description="Only working tickets at or past their resolution target")] = False,
+    q: TicketSearch = None,
 ) -> TicketPage:
     engine = request.app.state.database
     if engine is None:
         raise HTTPException(503, "Ticket storage is unavailable.")
 
     try:
-        return read_ticket_page(engine, account, status, page, page_size, overdue_only=overdue_only)
+        return read_ticket_page(engine, account, status, page, page_size, overdue_only=overdue_only, q=q)
     except (OperationalError, TimeoutError) as error:
         raise HTTPException(503, "Ticket storage is unavailable.") from error
+
+@router.get(
+    "/export.xlsx",
+    response_class=Response,
+    responses={200: {"content": {XLSX_MEDIA_TYPE: {"schema": {"type": "string", "format": "binary"}}}}},
+)
+def export_tickets(
+    request: Request,
+    account: Annotated[Account, Depends(require_account)],
+    status: TicketStatus | None = None,
+    overdue_only: bool = False,
+    q: TicketSearch = None,
+) -> Response:
+    engine = request.app.state.database
+    if engine is None:
+        raise HTTPException(503, "Ticket storage is unavailable.")
+
+    predicate, filters = ticket_list_filters(status, overdue_only, q)
+    try:
+        with engine.connect().execution_options(isolation_level="REPEATABLE READ") as connection:
+            with connection.begin():
+                connection.execute(text("SET TRANSACTION READ ONLY"))
+                set_ticket_identity(connection, account)
+                total = connection.execute(
+                    text(f"SELECT count(*) FROM public.tickets {predicate}"), filters,
+                ).scalar_one()
+                if total > MAX_EXPORT_ROWS:
+                    raise HTTPException(422, "Narrow your search or filters to export 50,000 tickets or fewer.")
+
+                with connection.execution_options(yield_per=1_000).execute(
+                    text(f"""
+                        SELECT id, title, impact, status, priority, team_id, updated_at, due_at,
+                               {OVERDUE_CONDITION} AS is_overdue
+                        FROM public.tickets {predicate}
+                        ORDER BY {TICKET_LIST_ORDER}
+                    """),
+                    filters,
+                ) as rows:
+                    workbook = write_ticket_workbook(rows.mappings())
+    except (OperationalError, TimeoutError) as error:
+        raise HTTPException(503, "Ticket storage is unavailable.") from error
+
+    return Response(
+        workbook,
+        media_type=XLSX_MEDIA_TYPE,
+        headers={
+            "Content-Disposition": 'attachment; filename="helpdesk-tickets.xlsx"',
+            "Cache-Control": "no-store",
+        },
+    )
+
 
 def find_submission(connection: Connection, account: Account, submission: TicketCreate):
     return connection.execute(

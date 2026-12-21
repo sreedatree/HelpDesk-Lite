@@ -24,6 +24,14 @@ type TicketPage = { items: Ticket[]; total: number };
 
 const pageSize = 25;
 
+function ticketFilters(search: string, status: Status | "", overdueOnly: boolean) {
+  const query = new URLSearchParams();
+  if (search) query.set("q", search);
+  if (status) query.set("status", status);
+  if (overdueOnly) query.set("overdue_only", "true");
+  return query;
+}
+
 function TicketStatus({ status, is_overdue }: Pick<Ticket, "status" | "is_overdue">) {
   return <span className="status-group">
     <span className="status" data-status={status}>{labels[status]}</span>
@@ -40,12 +48,17 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   const [token, setToken] = useState("");
   const [viewer, setViewer] = useState<{ id: string; role: Role } | null>(null);
   const role = viewer?.role;
+  const [searchDraft, setSearchDraft] = useState("");
+  const [search, setSearch] = useState("");
   const [status, setStatus] = useState<Status | "">("");
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [refresh, setRefresh] = useState(0);
   const [result, setResult] = useState<TicketPage | null>(null);
   const [error, setError] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
+  const exportRequest = useRef<AbortController | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [saved, setSaved] = useState<SavedTicket | null>(null);
   const newTicketButton = useRef<HTMLButtonElement>(null);
@@ -74,9 +87,9 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   useEffect(() => {
     if (!token) return;
     const abort = new AbortController();
-    const query = new URLSearchParams({ page: String(page), page_size: String(pageSize) });
-    if (status) query.set("status", status);
-    if (overdueOnly) query.set("overdue_only", "true");
+    const query = ticketFilters(search, status, overdueOnly);
+    query.set("page", String(page));
+    query.set("page_size", String(pageSize));
 
     async function load() {
       try {
@@ -109,11 +122,62 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
 
     void load();
     return () => abort.abort();
-  }, [token, status, overdueOnly, page, refresh]);
+  }, [token, search, status, overdueOnly, page, refresh]);
+
+  useEffect(() => () => exportRequest.current?.abort(), []);
+
+  async function exportTickets() {
+    if (exportRequest.current) return;
+    const controller = new AbortController();
+    exportRequest.current = controller;
+    setExporting(true);
+    setExportError("");
+
+    try {
+      const query = ticketFilters(search, status, overdueOnly);
+      const response = await fetch(`/api/local/tickets/export.xlsx?${query}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        setExportError(typeof data.detail === "string" ? data.detail : "Couldn’t export these tickets.");
+        return;
+      }
+
+      const workbook = await response.blob();
+      if (controller.signal.aborted) return;
+      const url = URL.createObjectURL(workbook);
+      const download = document.createElement("a");
+      download.href = url;
+      download.download = "helpdesk-tickets.xlsx";
+      document.body.append(download);
+      download.click();
+      download.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+    } catch {
+      if (!controller.signal.aborted) setExportError("Couldn’t download the workbook. Try again.");
+    } finally {
+      if (exportRequest.current === controller) {
+        exportRequest.current = null;
+        setExporting(false);
+      }
+    }
+  }
 
   function clearResults() {
     setResult(null);
     setError("");
+    setExportError("");
+  }
+
+  function changeSearch(value: string) {
+    const next = value.trim();
+    if (next === search && page === 1) return;
+    clearResults();
+    setSearch(next);
+    setPage(1);
   }
 
   function connect(event: FormEvent<HTMLFormElement>) {
@@ -121,6 +185,8 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     if (!draft.trim()) return;
     clearResults();
     setPage(1);
+    setSearchDraft("");
+    setSearch("");
     setStatus("");
     setOverdueOnly(false);
     setToken(draft.trim());
@@ -138,6 +204,8 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     setSaved(ticket);
     clearResults();
     setPage(1);
+    setSearchDraft("");
+    setSearch("");
     setStatus("");
     setOverdueOnly(false);
     setRefresh(value => value + 1);
@@ -163,6 +231,9 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
             {role === "requester" && <button ref={newTicketButton} className="primary" type="button" aria-expanded={showForm}
               onClick={() => { setSaved(null); setShowForm(true); }}>New Ticket</button>}
             <button type="button" onClick={() => {
+              exportRequest.current?.abort();
+              exportRequest.current = null;
+              setExporting(false);
               setToken("");
               setViewer(null);
               setShowForm(false);
@@ -197,6 +268,20 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
           </form>
         ) : (
           <section className="panel" aria-label="Ticket list">
+            <form className="ticket-search form-row" role="search" aria-label="Ticket search" onSubmit={event => {
+              event.preventDefault();
+              changeSearch(searchDraft);
+            }}>
+              <label className="sr-only" htmlFor="ticket-search">Search tickets</label>
+              <input id="ticket-search" type="search" value={searchDraft} maxLength={120}
+                placeholder="Title, description, or ticket ID"
+                onChange={event => setSearchDraft(event.target.value)} />
+              <button type="submit">Search</button>
+              {(searchDraft || search) && <button type="button" onClick={() => {
+                setSearchDraft("");
+                changeSearch("");
+              }}>Clear search</button>}
+            </form>
             <div className="toolbar">
               <label>Status <select value={status} onChange={event => { clearResults(); setPage(1); setStatus(event.target.value as Status | ""); }}>
                 <option value="">All statuses</option>
@@ -214,7 +299,8 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
             </div>
             {error ? <p className="notice" role="alert">{error}</p> : !result ?
               <p className="notice" role="status">Loading tickets…</p> : result.items.length === 0 ?
-                <p className="notice" role="status">{overdueOnly ? "No overdue tickets match this filter." : "No tickets match this filter."}</p> : (
+                <p className="notice" role="status">{search ? "No tickets match your search and filters." :
+                  overdueOnly ? "No overdue tickets match this filter." : "No tickets match this filter."}</p> : (
                   <div className="table-scroll">
                     {useKendo ? <Grid data={result.items.map(ticket => ({
                       ...ticket,
@@ -242,9 +328,13 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
                     )}
                   </div>
                 )}
+            {exportError && <p className="notice" role="alert">{exportError}</p>}
             {result && <div className="paging">
               <span role="status">{result.total} {result.total === 1 ? "ticket" : "tickets"}</span>
               <div>
+                <button type="button" disabled={exporting} onClick={exportTickets}>
+                  {exporting ? "Exporting…" : "Export to Excel"}
+                </button>
                 <button type="button" disabled={page === 1} onClick={() => changePage(page - 1)}>Previous</button>
                 <button type="button" disabled={page * pageSize >= result.total} onClick={() => changePage(page + 1)}>Next</button>
               </div>

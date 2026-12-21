@@ -19,6 +19,10 @@ export async function forwardLocalRequest(request: NextRequest, resource: "ticke
       if (value !== null) upstream.searchParams.set(key, value);
     }
   }
+  if (request.method === "GET" && resource.endsWith("/audit")) {
+    const page = request.nextUrl.searchParams.get("page");
+    if (page !== null) upstream.searchParams.set("page", page);
+  }
   try {
     const body = (request.method === "POST" || request.method === "PATCH") ? await request.text() : undefined;
     const response = await fetch(upstream, {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import TicketAudit from "./ticket-audit";
 import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
 import { impactLabels, priorityLabels, statusLabels } from "./ticket-labels";
 
@@ -273,6 +274,7 @@ export default function TicketDetails({
           <h3>Public resolution</h3>
           <p className="ticket-description">{ticket.resolution}</p>
         </section>}
+        {viewer?.role === "admin" && <TicketAudit key={`${ticket.id}-${ticket.version}`} id={ticket.id} token={token} />}
         {viewer?.role === "agent" && ticket.status === "in_progress" && ticket.assignee_id === viewer.id &&
           <form className="resolve-form" onSubmit={submitResolution}>
             <label htmlFor="public-resolution">Public resolution</label>

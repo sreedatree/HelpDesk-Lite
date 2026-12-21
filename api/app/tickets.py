@@ -6,12 +6,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
-from sqlalchemy.exc import OperationalError, TimeoutError
+from sqlalchemy.exc import OperationalError, ProgrammingError, TimeoutError
 
 from app.identity import Account, require_account
 from app.ticket_workbook import XLSX_MEDIA_TYPE, write_ticket_workbook
 
 TicketStatus = Literal["open", "in_progress", "closed"]
+PriorityFilter = Literal["low", "normal", "high", "awaiting_triage"]
 router = APIRouter(prefix="/api/v1/tickets", tags=["Tickets"])
 TicketSearch = Annotated[str | None, Query(
     max_length=120,
@@ -37,6 +38,15 @@ class TicketSummary(BaseModel):
     version: int
     due_at: datetime | None = None
     is_overdue: bool = False
+
+
+class TeamOption(BaseModel):
+    id: UUID
+    name: str
+
+
+class TicketFilterOptions(BaseModel):
+    teams: list[TeamOption]
 
 
 class TicketPage(BaseModel):
@@ -139,7 +149,10 @@ def set_ticket_identity(connection: Connection, account: Account) -> None:
     )
 
 
-def ticket_list_filters(status: TicketStatus | None, overdue_only: bool, q: str | None):
+def ticket_list_filters(
+    status: TicketStatus | None, overdue_only: bool, q: str | None, priority: PriorityFilter | None = None,
+    team_id: UUID | None = None,
+):
     conditions = []
     filters = {}
     if status is not None:
@@ -147,6 +160,14 @@ def ticket_list_filters(status: TicketStatus | None, overdue_only: bool, q: str 
         filters["status"] = status
     if overdue_only:
         conditions.append(OVERDUE_CONDITION)
+    if priority == "awaiting_triage":
+        conditions.append("priority IS NULL")
+    elif priority is not None:
+        conditions.append("priority = :priority")
+        filters["priority"] = priority
+    if team_id is not None:
+        conditions.append("team_id = :team_id")
+        filters["team_id"] = team_id
     search = q.strip() if q else ""
     if search:
         # A complete ticket ID uses the primary key. Other input is
@@ -176,6 +197,8 @@ def read_ticket_page(
     page_size: int,
     overdue_only: bool = False,
     q: str | None = None,
+    priority: PriorityFilter | None = None,
+    team_id: UUID | None = None,
 ) -> TicketPage:
     with engine.connect().execution_options(isolation_level="REPEATABLE READ") as connection:
         with connection.begin():
@@ -183,7 +206,7 @@ def read_ticket_page(
             set_ticket_identity(connection, account)
             # Both queries run as the application role under the same RLS
             # policies and transaction snapshot.
-            predicate, filters = ticket_list_filters(status, overdue_only, q)
+            predicate, filters = ticket_list_filters(status, overdue_only, q, priority, team_id)
             total = connection.execute(
                 text(f"SELECT count(*) FROM public.tickets {predicate}"),
                 filters,
@@ -211,15 +234,47 @@ def list_tickets(
     status: TicketStatus | None = None,
     overdue_only: Annotated[bool, Query(description="Only working tickets at or past their resolution target")] = False,
     q: TicketSearch = None,
+    priority: PriorityFilter | None = None,
+    team_id: UUID | None = None,
 ) -> TicketPage:
     engine = request.app.state.database
     if engine is None:
         raise HTTPException(503, "Ticket storage is unavailable.")
 
     try:
-        return read_ticket_page(engine, account, status, page, page_size, overdue_only=overdue_only, q=q)
+        return read_ticket_page(engine, account, status, page, page_size, overdue_only=overdue_only, q=q, priority=priority, team_id=team_id)
     except (OperationalError, TimeoutError) as error:
         raise HTTPException(503, "Ticket storage is unavailable.") from error
+
+@router.get("/filter-options", response_model=TicketFilterOptions)
+def list_ticket_filter_options(
+    request: Request,
+    account: Annotated[Account, Depends(require_account)],
+) -> TicketFilterOptions:
+    engine = request.app.state.database
+    if engine is None:
+        raise HTTPException(503, "Ticket filter options are unavailable.")
+    try:
+        with engine.begin() as connection:
+            connection.execute(text("SET TRANSACTION READ ONLY"))
+            set_ticket_identity(connection, account)
+            # Start with visible tickets, not the team directory or current page.
+            # RLS limits options even for directly assigned cross-team work.
+            rows = connection.execute(text("""
+                SELECT DISTINCT team.id, team.name
+                FROM public.tickets AS ticket
+                JOIN public.teams AS team ON team.id = ticket.team_id
+                WHERE ticket.deleted_at IS NULL
+                ORDER BY team.name, team.id
+            """)).mappings()
+            return TicketFilterOptions(teams=[TeamOption.model_validate(row) for row in rows])
+    except ProgrammingError as error:
+        if getattr(error.orig, "sqlstate", None) == "42501":
+            raise HTTPException(503, "Team labels are unavailable. Check migration 0017.") from error
+        raise
+    except (OperationalError, TimeoutError) as error:
+        raise HTTPException(503, "Ticket filter options are unavailable.") from error
+
 
 @router.get(
     "/export.xlsx",
@@ -232,12 +287,14 @@ def export_tickets(
     status: TicketStatus | None = None,
     overdue_only: bool = False,
     q: TicketSearch = None,
+    priority: PriorityFilter | None = None,
+    team_id: UUID | None = None,
 ) -> Response:
     engine = request.app.state.database
     if engine is None:
         raise HTTPException(503, "Ticket storage is unavailable.")
 
-    predicate, filters = ticket_list_filters(status, overdue_only, q)
+    predicate, filters = ticket_list_filters(status, overdue_only, q, priority, team_id)
     try:
         with engine.connect().execution_options(isolation_level="REPEATABLE READ") as connection:
             with connection.begin():

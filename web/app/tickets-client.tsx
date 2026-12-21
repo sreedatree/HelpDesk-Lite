@@ -12,6 +12,7 @@ import { priorityLabels as priorities, statusLabels as labels } from "./ticket-l
 
 type Role = "requester" | "agent" | "admin";
 type Status = keyof typeof labels;
+type PriorityFilter = keyof typeof priorities | "awaiting_triage";
 type Ticket = {
   id: string;
   title: string;
@@ -21,13 +22,17 @@ type Ticket = {
   is_overdue: boolean;
 };
 type TicketPage = { items: Ticket[]; total: number };
+type TeamOption = { id: string; name: string };
 
 const pageSize = 25;
+const searchDelayMs = 250;
 
-function ticketFilters(search: string, status: Status | "", overdueOnly: boolean) {
+function ticketFilters(search: string, status: Status | "", overdueOnly: boolean, priority: PriorityFilter | "", teamId: string) {
   const query = new URLSearchParams();
   if (search) query.set("q", search);
   if (status) query.set("status", status);
+  if (priority) query.set("priority", priority);
+  if (teamId) query.set("team_id", teamId);
   if (overdueOnly) query.set("overdue_only", "true");
   return query;
 }
@@ -51,8 +56,14 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   const [searchDraft, setSearchDraft] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<Status | "">("");
+  const [priority, setPriority] = useState<PriorityFilter | "">("");
+  const [teamId, setTeamId] = useState("");
+  const [teamOptions, setTeamOptions] = useState<TeamOption[]>([]);
+  const [teamOptionsError, setTeamOptionsError] = useState("");
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [page, setPage] = useState(1);
+  const searchPending = searchDraft.trim() !== search;
+  const hasFilters = Boolean(search || status || priority || teamId || overdueOnly);
   const [refresh, setRefresh] = useState(0);
   const [result, setResult] = useState<TicketPage | null>(null);
   const [error, setError] = useState("");
@@ -87,7 +98,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   useEffect(() => {
     if (!token) return;
     const abort = new AbortController();
-    const query = ticketFilters(search, status, overdueOnly);
+    const query = ticketFilters(search, status, overdueOnly, priority, teamId);
     query.set("page", String(page));
     query.set("page_size", String(pageSize));
 
@@ -122,19 +133,61 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
 
     void load();
     return () => abort.abort();
-  }, [token, search, status, overdueOnly, page, refresh]);
+  }, [token, search, status, overdueOnly, priority, teamId, page, refresh]);
+
+  // Team choices cover the whole authorized queue, independent of the
+  // current search, filters or page. Reload on account/queue refresh only.
+  useEffect(() => {
+    if (!token) return;
+    const abort = new AbortController();
+    async function loadOptions() {
+      try {
+        const response = await fetch("/api/local/tickets/filter-options", {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: abort.signal,
+        });
+        if (!response.ok) throw new Error("Team options unavailable");
+        const data: { teams: TeamOption[] } = await response.json();
+        if (!abort.signal.aborted) {
+          setTeamOptions(data.teams);
+          setTeamOptionsError("");
+        }
+      } catch {
+        if (!abort.signal.aborted) {
+          setTeamOptions([]);
+          setTeamOptionsError("Team options could not load. Check migration 0017, then Refresh.");
+        }
+      }
+    }
+    void loadOptions();
+    return () => abort.abort();
+  }, [token, refresh]);
+
+  // Apply the last typed value after a short pause. Cleanup cancels obsolete
+  // timers; the ticket request effect aborts obsolete network responses.
+  useEffect(() => {
+    if (!token || !searchPending) return;
+    const timer = window.setTimeout(() => {
+      setResult(null);
+      setError("");
+      setExportError("");
+      setSearch(searchDraft.trim());
+      setPage(1);
+    }, searchDelayMs);
+    return () => window.clearTimeout(timer);
+  }, [token, searchDraft, searchPending]);
 
   useEffect(() => () => exportRequest.current?.abort(), []);
 
   async function exportTickets() {
-    if (exportRequest.current) return;
+    if (exportRequest.current || searchPending) return;
     const controller = new AbortController();
     exportRequest.current = controller;
     setExporting(true);
     setExportError("");
 
     try {
-      const query = ticketFilters(search, status, overdueOnly);
+      const query = ticketFilters(search, status, overdueOnly, priority, teamId);
       const response = await fetch(`/api/local/tickets/export.xlsx?${query}`, {
         headers: { Authorization: `Bearer ${token}` },
         signal: controller.signal,
@@ -180,6 +233,19 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     setPage(1);
   }
 
+  function updateSearchDraft(value: string) {
+    setSearchDraft(value);
+    // Clearing with Backspace, the native clear control, or Clear search
+    // restores the current filtered queue immediately, without a timeout.
+    if (!value.trim()) changeSearch("");
+  }
+
+  function prepareFilterChange() {
+    clearResults();
+    setSearch(searchDraft.trim());
+    setPage(1);
+  }
+
   function connect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft.trim()) return;
@@ -188,7 +254,11 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     setSearchDraft("");
     setSearch("");
     setStatus("");
+    setPriority("");
+    setTeamId("");
     setOverdueOnly(false);
+    setTeamOptions([]);
+    setTeamOptionsError("");
     setToken(draft.trim());
     setDraft("");
     setRefresh(refresh + 1);
@@ -207,6 +277,8 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     setSearchDraft("");
     setSearch("");
     setStatus("");
+    setPriority("");
+    setTeamId("");
     setOverdueOnly(false);
     setRefresh(value => value + 1);
   }
@@ -235,6 +307,9 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
               exportRequest.current = null;
               setExporting(false);
               setToken("");
+              setTeamId("");
+              setTeamOptions([]);
+              setTeamOptionsError("");
               setViewer(null);
               setShowForm(false);
               setSaved(null);
@@ -275,28 +350,44 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
               <label className="sr-only" htmlFor="ticket-search">Search tickets</label>
               <input id="ticket-search" type="search" value={searchDraft} maxLength={120}
                 placeholder="Title, description, or ticket ID"
-                onChange={event => setSearchDraft(event.target.value)} />
-              <button type="submit">Search</button>
+                onChange={event => updateSearchDraft(event.target.value)} />
               {(searchDraft || search) && <button type="button" onClick={() => {
-                setSearchDraft("");
-                changeSearch("");
+                updateSearchDraft("");
               }}>Clear search</button>}
             </form>
-            <div className="toolbar">
-              <label>Status <select value={status} onChange={event => { clearResults(); setPage(1); setStatus(event.target.value as Status | ""); }}>
-                <option value="">All statuses</option>
-                {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-              </select></label>
-              <label className="form-row">
-                <input type="checkbox" checked={overdueOnly} onChange={event => {
-                  clearResults();
-                  setPage(1);
-                  setOverdueOnly(event.target.checked);
-                }} />
-                Overdue only
-              </label>
-              <button type="button" onClick={() => { clearResults(); setRefresh(refresh + 1); }}>Refresh</button>
+            <div className="toolbar search-toolbar">
+              <div className="search-filters" role="group" aria-label="Search filters">
+                <select className="filter-chip" data-active={Boolean(status)} aria-label="Status filter" value={status}
+                  onChange={event => { prepareFilterChange(); setStatus(event.target.value as Status | ""); }}>
+                  <option value="">All statuses</option>
+                  {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>Status: {label}</option>)}
+                </select>
+                <select className="filter-chip" data-active={Boolean(priority)} aria-label="Priority filter" value={priority}
+                  onChange={event => { prepareFilterChange(); setPriority(event.target.value as PriorityFilter | ""); }}>
+                  <option value="">All priorities</option>
+                  <option value="awaiting_triage">Priority: Awaiting triage</option>
+                  {Object.entries(priorities).map(([key, label]) => <option key={key} value={key}>Priority: {label}</option>)}
+                </select>
+                <select className="filter-chip" data-active={Boolean(teamId)} aria-label="Team filter" value={teamId}
+                  onChange={event => { prepareFilterChange(); setTeamId(event.target.value); }}>
+                  <option value="">All teams</option>
+                  {teamId && !teamOptions.some(team => team.id === teamId) &&
+                    <option value={teamId}>Team: Unavailable</option>}
+                  {teamOptions.map(team => <option key={team.id} value={team.id}>Team: {team.name}</option>)}
+                </select>
+                <button className="filter-chip" type="button" data-active={overdueOnly} aria-pressed={overdueOnly}
+                  onClick={() => { prepareFilterChange(); setOverdueOnly(value => !value); }}>Overdue only</button>
+                {(status || priority || teamId || overdueOnly) && <button className="clear-filters" type="button" onClick={() => {
+                  prepareFilterChange(); setStatus(""); setPriority(""); setTeamId(""); setOverdueOnly(false);
+                }}>Clear filters</button>}
+              </div>
+              <button type="button" onClick={() => { if (searchPending) prepareFilterChange(); else clearResults(); setRefresh(value => value + 1); }}>Refresh</button>
             </div>
+            {teamOptionsError && <p className="notice" role="status">{teamOptionsError}</p>}
+            {searchPending && <p className="notice search-progress" role="status">Updating search results…</p>}
+            {result && !error && !searchPending && <div className="ticket-count" role="status">
+              <strong>{result.total}</strong> {hasFilters ? "matching " : ""}{result.total === 1 ? "ticket" : "tickets"}
+            </div>}
             {error ? <p className="notice" role="alert">{error}</p> : !result ?
               <p className="notice" role="status">Loading tickets…</p> : result.items.length === 0 ?
                 <p className="notice" role="status">{search ? "No tickets match your search and filters." :
@@ -330,13 +421,15 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
                 )}
             {exportError && <p className="notice" role="alert">{exportError}</p>}
             {result && <div className="paging">
-              <span role="status">{result.total} {result.total === 1 ? "ticket" : "tickets"}</span>
+              <span>{searchPending ? "Updating results…" : result.items.length > 0
+                ? `Showing ${(page - 1) * pageSize + 1}–${(page - 1) * pageSize + result.items.length} of ${result.total} ${result.total === 1 ? "ticket" : "tickets"}`
+                : `${result.total} ${result.total === 1 ? "ticket" : "tickets"}`}</span>
               <div>
-                <button type="button" disabled={exporting} onClick={exportTickets}>
+                <button type="button" disabled={exporting || searchPending} onClick={exportTickets}>
                   {exporting ? "Exporting…" : "Export to Excel"}
                 </button>
-                <button type="button" disabled={page === 1} onClick={() => changePage(page - 1)}>Previous</button>
-                <button type="button" disabled={page * pageSize >= result.total} onClick={() => changePage(page + 1)}>Next</button>
+                <button type="button" disabled={page === 1 || searchPending} onClick={() => changePage(page - 1)}>Previous</button>
+                <button type="button" disabled={page * pageSize >= result.total || searchPending} onClick={() => changePage(page + 1)}>Next</button>
               </div>
             </div>}
           </section>

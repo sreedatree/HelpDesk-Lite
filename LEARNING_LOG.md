@@ -293,3 +293,56 @@ The isolated PostgreSQL check gave Maya and Leo separate exports and matched Ari
 ### Next checkpoint
 
 Decide which additional queue filters to build next. Reuse each filter in the Excel endpoint and compare the workbook rows with the same filtered queue.
+
+## December 21, 2026 | Project documentation and live search (implementation checkpoint)
+
+- Replaced the outdated primary README with a progress summary, all 18 original user stories, their current acceptance status, and a phase-based roadmap through the first web release and later extensions.
+- Added [DATABASE_REFERENCE.md](DATABASE_REFERENCE.md) with the 10 implemented application tables, the Alembic tracker, every column and its PostgreSQL type, and database functions. Added [API_REFERENCE.md](API_REFERENCE.md) with the implemented endpoints, handlers, access, parameters, response shapes and useful helpers.
+- Search now applies automatically after a 250 ms typing pause (debouncing). Editing or deleting a character triggers the same process. Emptying the field applies an empty query immediately, retaining any selected filters. Clear filters removes the chips independently. Enter still applies the term immediately.
+- Status, Priority and Overdue appear as selectable search chips. Priority uses the existing column; Awaiting triage is `priority IS NULL`, whereas concrete priority values are bound parameters. All three chips combine with search and use the same query builder for the list and XLSX. Changing the search/filter returns to page one. The export and pagination controls are disabled while a new search term is pending.
+- No migration is necessary. The API test suite passed 59 tests (including new priority cases), TypeScript and the Next.js production build passed, and Alembic reports one head at 0016. The isolated PostgreSQL rerun was blocked by the environment's shared memory restriction; live browser/Excel acceptance has not been performed yet.
+
+### Manual acceptance checklist
+
+1. Restart the local API and web server. Use fresh tokens. As Maya, type `printer` slowly, backspace one letter at a time, then delete the last character. Confirm that the grid updates without a Search click and returns to the unsearched queue when empty.
+2. As Ari, choose Status: Open and Priority: Awaiting triage. Search for a known untriaged ticket. Confirm both selected chips are highlighted and the filtered count matches the rows. Clear the text (chips persist), then Clear filters to remove the chips. Toggle Overdue only.
+3. Export the filtered queue and compare IDs/order against every matching page. Switch to Maya and verify Leo's ticket ID returns zero rows and an empty workbook with headings.
+4. In Swagger, test GET /api/v1/tickets with priority=awaiting_triage and priority=high. An invalid priority such as urgent returns 422. No live test results should be recorded as passed until observed.
+
+### Next checkpoint
+
+After browser and Excel acceptance, add search chips for team, category, people and dates. Decide whether the date refers to creation or last update, then add stable allowlisted sorting and URL persistence.
+
+
+### Live acceptance confirmed
+
+I tested typing, backspacing, empty search, combining and clearing chips, exporting the filtered queue, role isolation and the new Swagger priority values. All manual checks worked. The previous checkpoint is accepted.
+
+## December 21, 2026 | Team filter
+
+Added a **Team** search chip that filters by the ticket's routing team, not by membership. The API returns team options derived from the entire caller-visible ticket queue, rather than from the current page or directory. It deliberately includes historical inactive teams if an authorized ticket still uses them. A directly assigned cross-team ticket can therefore contribute a team label to an agent's options.
+
+- [Migration 0017](api/migrations/versions/0017_team_filter_labels.py) grants SELECT on the existing `teams.name` column only. No new table or column.
+- `GET /api/v1/tickets/filter-options` in [tickets.py](api/app/tickets.py) applies transaction-local identity before selecting distinct team labels from RLS-visible tickets.
+- `team_id` is a UUID query parameter on both the ticket list and XLSX endpoint. `ticket_list_filters()` binds it alongside other filters; malformed IDs return 422 and inaccessible team IDs produce zero matching rows.
+- The web client loads scoped team choices on sign-in and Refresh, clears them when switching accounts, and uses the shared query builder for grid and Excel.
+
+### Manual acceptance (pending)
+
+Apply migration 0017 as the database owner, restart FastAPI, restart or refresh the web app, and sign in with a fresh Ari token. Choose Hardware and Network separately, combine with priority and search, compare workbook and grid IDs, then clear filters. As Leo, check that an inaccessible team or ticket never yields unauthorized results. If Jo has a Network ticket directly assigned to her, verify that Network is present even though her membership is Hardware. In Swagger, verify filter-options returns only teams represented by authorized tickets and an invalid team_id returns 422.
+
+### Automated verification
+
+66 API tests passed, including team option authentication, request-identity setup, empty options, bound count/page/export predicates and malformed UUID rejection. TypeScript and Next.js production build passed. Alembic reports a single head at 0017; offline upgrade SQL contains the intended column-only grant. The new live migration, browser and actual database RLS acceptance remain for the manual test. The API reference matches all 19 OpenAPI operations.
+
+### Team filter live acceptance confirmed
+
+The initial dropdown had no team choices. Swagger returned "Team labels are unavailable. Check migration 0017." The API's handling of PostgreSQL insufficient privilege exposed the missing permission. Alembic initially failed with "no password supplied"; I supplied the owner password privately using a temporary environment variable, applied migration 0017, verified the revision and cleared the password variable. I confirmed all team dropdown, combined filter, Excel and account-scope checks worked.
+
+### Search result display refinements
+
+- Renamed the empty Team selection to **All teams** so its reset behavior is clear: it removes the team condition, rather than adding a separate team. Used **All statuses** and **All priorities** for consistency.
+- Added the matching ticket count directly below the filter toolbar. The bottom count now shows the visible page range and total (for example, Showing 1–25 of 32 tickets). Both use the API total, not the number of tickets on the current page. While search results are updating, the top count is hidden and the bottom displays an updating message to avoid mislabeling stale counts.
+- No backend or schema changes were necessary for these refinements. TypeScript, Next.js production build and all 66 API tests passed. Manual acceptance of the revised labels and count display is still pending.
+
+Next feature: Category filtering.

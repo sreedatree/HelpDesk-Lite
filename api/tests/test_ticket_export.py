@@ -58,7 +58,7 @@ def test_export_writes_all_matching_rows_as_an_xlsx_workbook():
     tickets = [ticket] + [{**ticket, "id": UUID(int=index)} for index in range(3, 32)]
     app, connection = export_app(len(tickets), tickets)
 
-    response = request_export(app, q="=1+1", status="open", overdue_only="true", page=2, page_size=1)
+    response = request_export(app, q="=1+1", status="open", overdue_only="true", priority="high", team_id=str(UUID(int=3)), page=2, page_size=1)
 
     assert response.status_code == 200
     assert response.headers["content-type"] == XLSX_MEDIA_TYPE
@@ -68,8 +68,9 @@ def test_export_writes_all_matching_rows_as_an_xlsx_workbook():
     export_sql, export_params = connection.execution_options.return_value.execute.call_args.args
     assert str(count_sql).partition("WHERE")[2].strip() in str(export_sql)
     assert "ORDER BY updated_at DESC, id DESC" in str(export_sql)
+    assert "team_id = :team_id" in str(export_sql)
     assert "LIMIT" not in str(export_sql)
-    assert count_params == export_params == {"status": "open", "search_text": "=1+1"}
+    assert count_params == export_params == {"status": "open", "priority": "high", "team_id": UUID(int=3), "search_text": "=1+1"}
 
     with ZipFile(BytesIO(response.content)) as workbook:
         sheet = ElementTree.fromstring(workbook.read("xl/worksheets/sheet1.xml"))
@@ -89,3 +90,19 @@ def test_export_refuses_more_than_the_row_limit():
     assert response.status_code == 422
     assert "50,000" in response.json()["detail"]
     connection.execution_options.assert_not_called()
+
+def test_export_awaiting_triage_uses_null_predicate_for_count_and_rows():
+    app, connection = export_app(0)
+    response = request_export(app, priority="awaiting_triage")
+    assert response.status_code == 200
+    count_sql, count_params = connection.execute.call_args.args
+    export_sql, export_params = connection.execution_options.return_value.execute.call_args.args
+    assert "priority IS NULL" in str(count_sql)
+    assert "priority IS NULL" in str(export_sql)
+    assert count_params == export_params == {}
+
+
+def test_export_rejects_invalid_priority():
+    app, connection = export_app(0)
+    assert request_export(app, priority="urgent").status_code == 422
+    connection.execute.assert_not_called()

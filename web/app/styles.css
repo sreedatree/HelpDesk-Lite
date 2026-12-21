@@ -101,3 +101,14 @@ button.primary { background: #136557; border-color: #136557; color: white; }
 .reminder-toolbar { justify-content: space-between; }
 .reminder-panel ul { padding-left: 20px; }
 .reminder-panel li + li { margin-top: 8px; }
+
+/* Search facets: use native controls for keyboard navigation. */
+.search-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.search-toolbar select { margin-left: 0; }
+.filter-chip { border-radius: 999px; font-size: .9rem; font-weight: 600; max-width: 100%; }
+.filter-chip[data-active="true"] { background: #e1f5ee; border-color: #479788; color: #125e50; }
+.clear-filters { background: transparent; border-color: transparent; color: #136557; font-size: .9rem; }
+.search-progress { margin: 0; font-size: .9rem; }
+
+.ticket-count { padding: 8px 20px 12px; color: #475b65; font-size: .95rem; }
+.ticket-count strong { font-weight: 700; color: #172630; font-variant-numeric: tabular-nums; }

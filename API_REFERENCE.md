@@ -20,7 +20,7 @@ All ticket handlers below are in [`api/app/tickets.py`](api/app/tickets.py). All
 | Method and path | Python handler | Purpose / access / success |
 |---|---|---|
 | GET `/api/v1/tickets` | `list_tickets()` | Page of authorized ticket summaries and total; all roles, 200. |
-| GET `/api/v1/tickets/filter-options` | `list_ticket_filter_options()` | Returns `{"teams":[{"id":"UUID","name":"label"}]}` for routing teams present in the caller's entire visible queue, independent of current search and pagination. All roles, 200. |
+| GET `/api/v1/tickets/filter-options` | `list_ticket_filter_options()` | Returns four arrays (`teams`, `categories`, `requesters`, `assignees`) of objects with `id` (UUID) and `name` (label) for the caller's entire visible queue, independent of current search and pagination. All roles, 200. |
 | GET `/api/v1/tickets/export.xlsx` | `export_tickets()` | Real XLSX of all authorized matching rows in queue order; all roles, 200. |
 | POST `/api/v1/tickets` | `submit_ticket()` | Requester creates a ticket; 201 new or 200 safe retry. |
 | GET `/api/v1/tickets/{ticket_id}` | `get_ticket()` | Authorized detail including description, public history and resolution; 200. |
@@ -39,11 +39,14 @@ All ticket handlers below are in [`api/app/tickets.py`](api/app/tickets.py). All
 | `status` | `open`, `in_progress`, `closed` | Omit for all statuses. |
 | `priority` | `low`, `normal`, `high`, `awaiting_triage` | Omit for all priorities; awaiting triage matches SQL NULL. |
 | `team_id` | Optional UUID | Matches the ticket routing team; omitted includes any authorized team. Unknown or out-of-scope UUID returns zero matches; malformed UUID returns 422. |
+| `category_id` | Optional UUID | Matches the ticket category; omitted includes any authorized category. Unknown or out-of-scope UUID returns zero matches; malformed UUID returns 422. |
+| `requester_id` | Optional UUID | Match tickets submitted by that user. |
+| `assignee_id` | Optional UUID or `unassigned` | Match tickets assigned to the user, or tickets with SQL NULL assignee. |
 | `overdue_only` | Boolean, default false | True returns working tickets at or beyond the deadline. |
 | `page` | Integer >= 1, default 1, max 2147483647 | List only; export includes all pages. |
 | `page_size` | Integer 1–100, default 25 | List only. |
 
-Filters combine with AND; order is updated_at descending, then ID descending. Export returns a workbook with headers even for zero matches, and rejects more than 50,000 matching rows (422). Example: `GET /api/v1/tickets?q=printer&status=open&priority=awaiting_triage`.
+People parameters do not widen the caller’s access. Malformed values return 422; inaccessible UUIDs return zero matches. Filters combine with AND; order is updated_at descending, then ID descending. Export returns a workbook with headers even for zero matches, and rejects more than 50,000 matching rows (422). Example: `GET /api/v1/tickets?q=printer&status=open&priority=awaiting_triage`.
 
 Ticket summaries include `id, title, impact, status, priority, category_id, team_id, requester_id, assignee_id, created_at, updated_at, version, due_at, is_overdue`. List wraps summaries in `items, total, page, page_size`. Detail adds `description, resolution, resolution_history, public_history, reopen_deadline, follow_up_of_id`.
 
@@ -74,7 +77,7 @@ FastAPI also serves generated `/docs`, `/redoc` and `/openapi.json`; these descr
 | `create_app()`, `lifespan()` | [main.py](api/app/main.py) | Register routers and manage database-engine lifecycle. |
 | `require_account()` | [identity.py](api/app/identity.py) | Reject requests without verified account state. |
 | `set_ticket_identity()` | [tickets.py](api/app/tickets.py) | Set transaction-local identity and role using bound SQL values. |
-| `ticket_list_filters()` | tickets.py | Build shared parameterized conditions for search, status, priority, team and overdue. |
+| `ticket_list_filters()` | tickets.py | Build shared parameterized conditions for search, status, priority, team, category, requester, assignee and overdue. |
 | `read_ticket_page()` | tickets.py | Read count and page within the same repeatable-read transaction. |
 | `read_ticket_detail()` | tickets.py | Load authorized detail and public histories. |
 | `find_submission()`, `create_ticket()` | tickets.py | Recognize safe retries and save a new ticket. |

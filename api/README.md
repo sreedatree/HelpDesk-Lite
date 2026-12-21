@@ -8,6 +8,8 @@ python3 -m venv .venv
 .venv/bin/python -m pytest -q
 ```
 
+For a runtime-only install, use `.venv/bin/python -m pip install -r requirements.txt`. Keep `requirements-dev.lock` next to it because the runtime manifest uses the tested versions as constraints. For local development, use the full development lock above, which also installs pytest and HTTPX.
+
 Start the server on your Mac.
 
 ```sh

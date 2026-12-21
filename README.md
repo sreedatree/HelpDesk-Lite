@@ -4,7 +4,7 @@ A full-stack campus IT help desk built as a solo learning project, from requirem
 
 Students report issues and track their resolution. Support agents manage their assigned work and team queues. Administrators monitor escalations, review audit history and, in later milestones, manage users and routing.
 
-**Current stage (December 21, 2026):** core ticket lifecycle and scoped search/export implemented and locally tested. Live search and the first status, priority and overdue filter chips have passed manual browser acceptance. Team filtering has passed live manual acceptance. The project is a working local development application, not yet a production release.
+**Current stage (December 21, 2026):** core ticket lifecycle and scoped search/export implemented and locally tested. Live search and the first status, priority and overdue filter chips have passed manual browser acceptance. Team filtering and ticket-count refinements have passed live manual acceptance. Category filtering has passed live acceptance. Requester and assignee (People) filtering has passed live manual acceptance, including the read-only database security check. The project is a working local development application, not yet a production release.
 
 ## Project goals
 
@@ -23,7 +23,7 @@ Students report issues and track their resolution. Support agents manage their a
 | Agent workflow | Team and assigned queues, claim, start work, triage priority and resolve/close. |
 | Deadlines | Low/Normal/High resolution targets, overdue filter and badges, manual and scheduled reminders, escalation queue. |
 | Admin workflow | Authorized queue, overdue escalation review and admin-only per-ticket audit. User/team/category administration and assignment remain planned. |
-| Search and export | Scoped case-insensitive title/description search or exact UUID, paginated results, Excel export across all matching pages. Live typing and priority/status/overdue chips passed manual acceptance. Team chip and scoped choices tested; result count above and below the grid added. |
+| Search and export | Scoped case-insensitive title/description search or exact UUID, paginated results, Excel export across all matching pages. Live typing and priority/status/overdue chips passed manual acceptance. Team chip, scoped choices and result counts tested; category filter tested; requester, assignee and unassigned filters tested. |
 | Authentication | Local demo tokens and database account mapping. Production Microsoft Entra authentication remains planned. |
 | Verification | API pytest suite, isolated PostgreSQL RLS lab, TypeScript and build checks, plus recorded Swagger/Postman/browser tests. Full browser automation and CI remain planned. |
 
@@ -37,9 +37,9 @@ This is the original 18-story backlog with implementation status. **Complete** m
 | 2 | Report an issue | Complete | Validated submission, server routing/ownership, idempotent retry. |
 | 3 | See my authorized queue | Complete | Scoped list/details tested for seeded roles; hidden ticket returns 404. |
 | 4 | Claim and resolve work as an agent | Complete | Claim, start, priority and public resolution tested. |
-| 5 | Narrow a long list | In progress | Status, priority and overdue tested; team filter tested. Category/people/date, sort and URL persistence remain. |
+| 5 | Narrow a long list | In progress | Status, priority and overdue tested; team filter tested; category filter tested; people filters tested. Date range, sort and URL persistence remain. |
 | 6 | Search from every screen | In progress | Queue search and exact ID tested; live typing tested; wider navigation and private-note checks remain. |
-| 7 | Export my results | In progress | XLSX parity, literal text and priority filtering tested; team filter tested; later filters remain. |
+| 7 | Export my results | In progress | XLSX parity, literal text and priority filtering tested; team filter tested; category filter tested; people filters tested; later filters remain. |
 | 8 | Discuss a ticket | Planned | Public comments and staff-only notes with server/database protections. |
 | 9 | Attach evidence | Planned | Private storage, upload limits, file validation and authorized downloads. |
 | 10 | Avoid overwriting another edit | In progress | Versioned writes and conflict handling implemented; review draft preservation and two-browser workflow. |
@@ -61,7 +61,7 @@ The phases are delivery milestones. The ordering follows implementation dependen
 | 1. Requirements and architecture | Complete | User stories, permissions, ERD/design, API sketches and wireframes. |
 | 2. Local full-stack foundation | Complete for local development | Next.js + FastAPI + PostgreSQL, seed accounts, migrations, health checks, RLS tests. Containerized setup and CI are tracked in phase 7. |
 | 3. Core ticket lifecycle | Complete | Create, read, route, claim, start, triage, resolve, reopen/follow-up; all three roles demonstrate allowed operations. |
-| 4. Search, filters, export and audit | **Current phase** | Scoped search and XLSX, audit history, search-as-you-type and initial chips tested. Team filter parity verified. Next: add category/requester/assignee/date filters, sorting and URL persistence. |
+| 4. Search, filters, export and audit | **Current phase** | Scoped search and XLSX, audit history, search-as-you-type and initial chips tested. Team filter parity verified. Category filter verified. Requester and assignee filter parity and access verified. Next: date range, sorting and URL persistence. |
 | 5. Collaboration and evidence | Planned | Public replies, staff-only comments, private Azure Blob storage, file validation and download authorization. |
 | 6. Production identity and administration | Planned | Entra ID, account mapping, admin CRUD, role changes, team assignment/reassignment, archive/restore, operational counts and audit. |
 | 7. Quality and delivery automation | Planned | CI, lint/dependency scans, fresh migrations, Docker Compose/Azurite, Chromium regression tests, responsive/accessibility review, pooled connection isolation. |
@@ -84,7 +84,7 @@ flowchart LR
 |---|---|
 | Frontend | Next.js 16.4.5, React 19.2.4, TypeScript 5.9.3, pnpm 11.5.2, CSS, optional KendoReact Grid 15.1.0 and Meridian theme |
 | API | Python 3.14, FastAPI, Pydantic, Uvicorn, SQLAlchemy, psycopg |
-| Database | PostgreSQL 18, Alembic, migration head `0017_team_filter_labels` |
+| Database | PostgreSQL 18, Alembic, migration head `0018_ticket_people_filters` |
 | Export | XlsxWriter |
 | Tests and development | pytest, HTTPX, Swagger, Postman, SQL RLS lab, Git and GitHub |
 | Later integrations | Microsoft Entra ID, private Azure Blob Storage, Application Insights, GitHub Actions, Playwright |
@@ -103,6 +103,16 @@ The browser does not connect directly to PostgreSQL. The API validates inputs an
 | [docs/](docs/) | Requirements, backlog, design, proposed permissions and RLS lab. |
 | [tests/rls/](tests/rls/) | Direct PostgreSQL isolation verification. |
 | `infrastructure/`, `.github/workflows/` | Reserved for provisioning and CI. |
+
+## Dependency requirements
+
+| Component | Manifest | Installation |
+|---|---|---|
+| Python API (3.14) | [api/requirements.txt](api/requirements.txt) | `python -m pip install -r requirements.txt` from api/ |
+| Python development and testing | [api/requirements-dev.lock](api/requirements-dev.lock) | `python -m pip install -r requirements-dev.lock` from api/ |
+| Next.js frontend | [web/package.json](web/package.json) and [web/pnpm-lock.yaml](web/pnpm-lock.yaml) | `pnpm install --frozen-lockfile` from web/ |
+
+The Python runtime manifest uses the existing lock as constraints, so retain both Python files when installing. The development lock also installs pytest and HTTPX. The frontend uses its standard Node package manifest and lockfile rather than a second requirements.txt. PostgreSQL 18 and Node are installed separately; pnpm is pinned to 11.5.2 in the frontend manifest.
 
 ## Run locally
 

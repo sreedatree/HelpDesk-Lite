@@ -346,3 +346,60 @@ The initial dropdown had no team choices. Swagger returned "Team labels are unav
 - No backend or schema changes were necessary for these refinements. TypeScript, Next.js production build and all 66 API tests passed. Manual acceptance of the revised labels and count display is still pending.
 
 Next feature: Category filtering.
+
+### Result count refinements accepted
+
+I confirmed the renamed reset options and ticket counts above and below the grid worked in the browser.
+
+## December 21, 2026 | Category filter
+
+- Added an **All categories** chip alongside Team. The existing filter-options response now includes a categories array sourced from the caller's full RLS-visible queue, including inactive historical categories if a visible ticket references one. Team and category choices remain independent of the applied search, filters and page.
+- Extended `ticket_list_filters()` with a bound `category_id` UUID. The list count, page rows and XLSX export share this predicate. A malformed category UUID returns 422; a category with no authorized matches returns an empty result. Team and category combine with AND.
+- The new filter state resets on account switch, successful new ticket and Clear filters. Search result counts and pagination reflect the filtered total.
+- No migration required; migration 0005 already grants the existing category label permission, alongside the earlier category ID grant. The migration head remains 0017.
+
+### Manual acceptance (pending)
+
+Restart FastAPI and sign in with a fresh Ari token. Choose Hardware and Networking categories separately, compare the grid and Excel IDs and count, combine Category and Team (a nonmatching combination should return zero), then clear Category and all filters. Switch to Maya or Leo and verify the options reflect only categories from their visible tickets. In Swagger, confirm GET /api/v1/tickets/filter-options returns both teams and categories and GET /api/v1/tickets accepts category_id. The next checkpoint is people filtering.
+
+### Automated verification
+
+69 API tests passed, including category UUID filtering, option scope query structure, count/page/export parity and malformed category UUID validation. TypeScript and the Next.js production build passed. Live PostgreSQL and browser acceptance have not yet been repeated for Category.
+
+
+### Category acceptance confirmed
+
+I tested category selection, combined filters, filtered counts, Excel export, resetting and account scope. All checks worked.
+
+## December 21, 2026 | People filtering
+
+- Added separate **All requesters** and **All assignees** chips. A requester is the original submitter of a ticket; an assignee is the support agent currently responsible for it. **Unassigned** matches SQL NULL rather than a user ID.
+- The shared filter-options endpoint now returns teams, categories, requesters and assignees, independent of the current search, filters or page. It contains display names only for users participating in visible tickets, without exposing email, tenant identity or a general user directory.
+- [Migration 0018](api/migrations/versions/0018_ticket_people_filters.py) adds a no-argument `list_ticket_people_options()` security-definer function. It checks the account's actual active role, uses owner-only function-scoped RLS policies and explicitly checks ticket ownership/team membership/direct assignment. Transaction-local scan flags are saved and restored on exit, and unrelated worker scan flags are disabled during lookup. The existing users lookup policy remains unchanged; there is no direct grant of display-name access.
+- The `requester_id` and `assignee_id` predicates use bound UUIDs and are shared by count, page and export. A malformed filter returns 422. The frontend resets both selections on Clear filters, new ticket or account switch and clears participant options when switching accounts.
+- Added a read-only PostgreSQL integration check at [tests/rls/people_filters.sql](tests/rls/people_filters.sql) comparing participant IDs with actual ticket RLS for all four fictional accounts, including missing and mismatched identity checks. It is intended for the local seeded database as helpdesk_app after migration.
+
+### Automated verification
+
+79 API tests passed, including bound people predicates, unassigned filtering, invalid UUID rejection and export parity. Alembic reports one head at 0018 and offline upgrade SQL generated successfully. Live PostgreSQL migration, integration check and browser acceptance remain pending.
+
+TypeScript validation and Next.js production build also passed.
+
+
+### Migration 0018 troubleshooting
+
+The initial live upgrade failed because PostgreSQL rejected CREATE FUNCTION SET on the custom app.people_filter_scan parameter. Migration 0018 now uses runtime set_config calls with saved/restored scan values, matching the existing scheduled workers. No elevated privileges or broader user access were granted. The failed transactional upgrade must be retried and the revised read-only RLS check must pass before recording live acceptance.
+
+
+### Dependency manifests
+
+Added `api/requirements.txt` with pinned runtime and migration dependencies, constrained by the existing development lock so packages stay aligned. The full development lock includes pytest and HTTPX. The frontend already has `web/package.json` and `web/pnpm-lock.yaml`, the JavaScript equivalents of a requirements file and dependency lock. Updated the setup documentation for both components; no dependency upgrades were made.
+
+
+### People filtering live acceptance confirmed
+
+After correcting migration 0018, I reapplied it using the database owner credentials and completed the migration verification, read-only people-filter RLS script, and API restart. I then confirmed that the Requester and Assignee chips, Unassigned, combined filters, ticket counts, Excel exports, Clear filters, and account-specific options worked in the browser. This is student-reported live acceptance; the automated test result and SQL migration generation are recorded separately.
+
+### Next checkpoint
+
+Implement date range filtering, decide which ticket date field(s) to expose and make date boundaries consistent for the queue and Excel. Then add sorting and URL persistence. Category and People filters and both dependency manifests are ready to commit.

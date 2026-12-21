@@ -1,6 +1,6 @@
 # HelpDesk Lite web
 
-Use Node and pnpm 11.5.2. From this directory, run:
+The frontend equivalent of Python requirements.txt is [package.json](package.json), with exact resolved dependency versions in [pnpm-lock.yaml](pnpm-lock.yaml). Use Node and pnpm 11.5.2. From this directory, run:
 
 ```sh
 pnpm install --frozen-lockfile

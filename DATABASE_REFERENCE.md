@@ -1,6 +1,6 @@
 # Database reference
 
-Current schema through migration `0017_team_filter_labels`. Migration 0017 grants the restricted application role access to the existing team name column for scoped filter choices; no tables or columns are added. This reference describes **10 application tables and the Alembic migration tracker**, not proposed future tables. PostgreSQL is the source of truth; the [migrations](api/migrations/versions/) define the schema and the [RLS lab](docs/rls.md) demonstrates access.
+Current schema through migration `0018_ticket_people_filters`. Migration 0017 grants restricted access to team names; migration 0018 adds a scoped function to read participant display names without granting direct user-name access. No tables or columns are added. This reference describes **10 application tables and the Alembic migration tracker**, not proposed future tables. PostgreSQL is the source of truth; the [migrations](api/migrations/versions/) define the schema and the [RLS lab](docs/rls.md) demonstrates access.
 
 **PK** = primary key; **FK** = foreign key; **nullable** = SQL NULL is permitted. All columns are NOT NULL unless explicitly described as nullable or optional. UUID is a unique identifier type; TIMESTAMPTZ is PostgreSQL's timezone-aware timestamp; JSONB stores structured JSON in a queryable binary representation.
 
@@ -166,6 +166,7 @@ Alembic-generated migration metadata, not an application entity.
 | `run_scheduled_deadline_escalations()` | Records qualifying overdue cycles, including unassigned tickets. |
 | `publish_ticket_history()` | Publishes public resolution history on resolution inserts and reopening history on matching audit inserts. |
 | `capture_audit_actor_name()` | Snapshots the actor's display name for new audit entries. |
+| `list_ticket_people_options()` | Returns distinct requester and assignee IDs and display names from tickets visible to an active caller. Uses a restricted security-definer function with function-local RLS scope and explicit role/ownership checks; direct user-name SELECT remains denied. |
 
 ## Access and indexing
 

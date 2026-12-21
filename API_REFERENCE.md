@@ -1,0 +1,103 @@
+# API reference
+
+Implemented HelpDesk Lite FastAPI routes and their Python functions. The local base URL is `http://127.0.0.1:8001`; open [Swagger](http://127.0.0.1:8001/docs) for the running OpenAPI contract. [API setup and tests](api/README.md) has reproducible examples.
+
+Use a fresh local bearer token for all versioned routes. Tokens identify fictional users in development only. Production Entra ID is not implemented. The Next.js development proxy forwards `/api/local/...` to `/api/v1/...`; Swagger/Postman can call FastAPI directly.
+
+## Service and account
+
+| Method and path | Python handler | Purpose / output |
+|---|---|---|
+| GET `/health` | [`health()`](api/app/main.py) | Process check, 200 with status ok; no authentication. |
+| GET `/ready` | [`readiness()`](api/app/main.py) | Database connectivity, 200 ready or 503 unavailable; no authentication. |
+| GET `/api/v1/me` | [`get_current_account()`](api/app/identity.py) | Returns authenticated account UUID and role. |
+| GET `/api/v1/categories` | [`list_categories()`](api/app/categories.py) | Active categories with active routing teams, returning ID and name. |
+
+## Tickets
+
+All ticket handlers below are in [`api/app/tickets.py`](api/app/tickets.py). All visible queue results are restricted by RLS.
+
+| Method and path | Python handler | Purpose / access / success |
+|---|---|---|
+| GET `/api/v1/tickets` | `list_tickets()` | Page of authorized ticket summaries and total; all roles, 200. |
+| GET `/api/v1/tickets/filter-options` | `list_ticket_filter_options()` | Returns `{"teams":[{"id":"UUID","name":"label"}]}` for routing teams present in the caller's entire visible queue, independent of current search and pagination. All roles, 200. |
+| GET `/api/v1/tickets/export.xlsx` | `export_tickets()` | Real XLSX of all authorized matching rows in queue order; all roles, 200. |
+| POST `/api/v1/tickets` | `submit_ticket()` | Requester creates a ticket; 201 new or 200 safe retry. |
+| GET `/api/v1/tickets/{ticket_id}` | `get_ticket()` | Authorized detail including description, public history and resolution; 200. |
+| POST `/api/v1/tickets/{ticket_id}/claim` | `claim_ticket()` | Eligible team agent claims an unassigned open ticket; 200. |
+| POST `/api/v1/tickets/{ticket_id}/start` | `start_ticket()` | Assigned agent starts work; 200. |
+| POST `/api/v1/tickets/{ticket_id}/resolve` | `resolve_ticket()` | Assigned agent closes in-progress ticket with public resolution; 200. |
+| POST `/api/v1/tickets/{ticket_id}/reopen` | `reopen_ticket()` | Original requester reopens an eligible closed ticket before 168 hours; 200. |
+| POST `/api/v1/tickets/{ticket_id}/follow-ups` | `submit_followup()` | Original requester creates a linked ticket at or after reopening deadline; 201 new or 200 safe retry. |
+| PATCH `/api/v1/tickets/{ticket_id}` | `update_ticket_priority()` | Authorized agent or admin sets priority for a working ticket; 200. |
+
+### List and workbook query parameters
+
+| Parameter | Type / values | Behavior |
+|---|---|---|
+| `q` | Optional string, max 120 characters, no NUL | Case-insensitive literal substring in title/description, or exact complete UUID. |
+| `status` | `open`, `in_progress`, `closed` | Omit for all statuses. |
+| `priority` | `low`, `normal`, `high`, `awaiting_triage` | Omit for all priorities; awaiting triage matches SQL NULL. |
+| `team_id` | Optional UUID | Matches the ticket routing team; omitted includes any authorized team. Unknown or out-of-scope UUID returns zero matches; malformed UUID returns 422. |
+| `overdue_only` | Boolean, default false | True returns working tickets at or beyond the deadline. |
+| `page` | Integer >= 1, default 1, max 2147483647 | List only; export includes all pages. |
+| `page_size` | Integer 1–100, default 25 | List only. |
+
+Filters combine with AND; order is updated_at descending, then ID descending. Export returns a workbook with headers even for zero matches, and rejects more than 50,000 matching rows (422). Example: `GET /api/v1/tickets?q=printer&status=open&priority=awaiting_triage`.
+
+Ticket summaries include `id, title, impact, status, priority, category_id, team_id, requester_id, assignee_id, created_at, updated_at, version, due_at, is_overdue`. List wraps summaries in `items, total, page, page_size`. Detail adds `description, resolution, resolution_history, public_history, reopen_deadline, follow_up_of_id`.
+
+### Write request bodies
+
+| Action | JSON fields |
+|---|---|
+| Create / linked follow-up | `request_id` (UUID retry key), `title` (1–120), `description` (1–5000), `category_id` (UUID), `impact` (minor, workaround, blocked). Server derives ownership, routing and ticket ID. |
+| Claim / start / reopen | `version` (positive integer from the current ticket detail). |
+| Resolve | `version`, `resolution` (1–5000 characters). |
+| Priority | `version`, `priority` (low, normal, high). Awaiting triage is a list filter, not a valid priority write. |
+
+## Audit and deadlines
+
+| Method and path | Python handler | Purpose / access |
+|---|---|---|
+| GET `/api/v1/tickets/{ticket_id}/audit` | [`list_ticket_audit()`](api/app/ticket_audit.py) | Admin only; paginated events (25 per page, optional page >= 1) with action, actor name, time and changed fields; returns items and has_next. |
+| GET `/api/v1/deadline-reminders` | [`list_deadline_reminders()`](api/app/deadline_reminders.py) | Agent only; latest 25 authorized reminders for that agent. |
+| POST `/api/v1/deadline-reminders/check` | [`run_deadline_check()`](api/app/deadline_reminders.py) | Agent only; creates eligible reminders and returns created_count and reminders. No body. |
+| GET `/api/v1/deadline-escalations` | [`list_deadline_escalations()`](api/app/deadline_escalations.py) | Admin only; up to 25 recorded, currently overdue ticket cycles, earliest due first. |
+
+FastAPI also serves generated `/docs`, `/redoc` and `/openapi.json`; these describe the API, not ticket business actions.
+
+## Important helper functions
+
+| Function | Source | Purpose |
+|---|---|---|
+| `create_app()`, `lifespan()` | [main.py](api/app/main.py) | Register routers and manage database-engine lifecycle. |
+| `require_account()` | [identity.py](api/app/identity.py) | Reject requests without verified account state. |
+| `set_ticket_identity()` | [tickets.py](api/app/tickets.py) | Set transaction-local identity and role using bound SQL values. |
+| `ticket_list_filters()` | tickets.py | Build shared parameterized conditions for search, status, priority, team and overdue. |
+| `read_ticket_page()` | tickets.py | Read count and page within the same repeatable-read transaction. |
+| `read_ticket_detail()` | tickets.py | Load authorized detail and public histories. |
+| `find_submission()`, `create_ticket()` | tickets.py | Recognize safe retries and save a new ticket. |
+| `require_followup_original()` | tickets.py | Validate original ticket and reopening deadline. |
+| `claim_open_ticket()`, `start_assigned_ticket()` | tickets.py | Conditional state changes with version checks and audit. |
+| `close_assigned_ticket()`, `reopen_closed_ticket()`, `change_ticket_priority()` | tickets.py | Apply authorized workflow changes and record history atomically. |
+| `write_ticket_workbook()` | [ticket_workbook.py](api/app/ticket_workbook.py) | Build XLSX with text-safe cell writing. |
+| `read_reminders()`, `check_deadline_reminders()`, `reminder_storage()` | [deadline_reminders.py](api/app/deadline_reminders.py) | Enforce agent scope, read existing reminders and insert qualifying reminders. |
+| `forwardLocalRequest()` | [proxy.ts](web/app/api/local/proxy.ts) | Development-only bearer-token forwarding, allowlisted queries, JSON or binary responses. |
+
+The separate [deadline worker](api/app/reminder_worker.py) calls database functions for scheduled reminders and escalations; it is not an HTTP endpoint.
+
+## Common response codes
+
+| Code | Meaning |
+|---|---|
+| 200 | Successful read/update or equivalent submission retry; empty filtered list also returns 200. |
+| 201 | New ticket created. |
+| 401 | Missing or invalid authentication. |
+| 403 | Signed-in account lacks permission or is inactive. |
+| 404 | Record missing or hidden by scope. |
+| 409 | Stale version, state conflict, or changed retry payload. |
+| 422 | Invalid request/query or export above limit. |
+| 503 | Database/service unavailable or required migration missing. |
+
+Future endpoints for comments, evidence, admin CRUD, notification preferences and analytics are not listed as implemented.

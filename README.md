@@ -1,40 +1,153 @@
 # HelpDesk Lite
-A 12-week solo project for a campus IT desk. **Current stage: requirements and design draft.** Start with [the backlog](docs/backlog.md), then review [the design](docs/design.md). No services are running yet.
 
-## The demo
-Maya reports a broken lab printer. A Hardware agent claims the ticket, adds a private diagnosis and closes the ticket with a public resolution. Maya sees the resolution. A second student searching for the exact printer name gets zero results, including in Excel. An administrator verifies the history.
+A full-stack campus IT help desk built as a solo learning project, from requirements and database design through a working web application, testing and eventual deployment.
 
-## Scope
-Build one responsive web app for one school. Use three roles, one ticket workflow and synthetic data. Success means completing the demo, passing isolation tests on a real PostgreSQL instance, and reproducing the build from a clean checkout. Defer multiple organizations, live chat, AI routing, custom workflows and mobile. Keep the API independent of the web UI for a future mobile client.
+Students report issues and track their resolution. Support agents manage their assigned work and team queues. Administrators monitor escalations, review audit history and, in later milestones, manage users and routing.
 
-## Task board
-Move one row at a time from Ready to Doing, Review and Done. Each week ends with a demo and a reviewed pull request.
+**Current stage (December 21, 2026):** core ticket lifecycle and scoped search/export implemented and locally tested. Live search and the first status, priority and overdue filter chips have passed manual browser acceptance. Team filtering has passed live manual acceptance. The project is a working local development application, not yet a production release.
 
-| Week | State | Work | Evidence |
+## Project goals
+
+- Deliver a responsive, single-school web application with requester, agent and administrator roles.
+- Enforce authorization in the API and PostgreSQL, not just in the browser.
+- Take a feature from user story to schema/query, API contract, UI, tests, Git review and deployment.
+- Keep the versioned API independent of the web client for a possible future mobile app.
+- Use fictional accounts and synthetic data during development.
+
+## Current capabilities
+
+| Area | Progress |
+|---|---|
+| Database and backend | PostgreSQL schema, restricted application role, row-level security, Alembic migrations and FastAPI endpoints. |
+| Requester workflow | Submit tickets, view authorized tickets, read public resolutions, reopen within seven days, create linked follow-ups after that window. |
+| Agent workflow | Team and assigned queues, claim, start work, triage priority and resolve/close. |
+| Deadlines | Low/Normal/High resolution targets, overdue filter and badges, manual and scheduled reminders, escalation queue. |
+| Admin workflow | Authorized queue, overdue escalation review and admin-only per-ticket audit. User/team/category administration and assignment remain planned. |
+| Search and export | Scoped case-insensitive title/description search or exact UUID, paginated results, Excel export across all matching pages. Live typing and priority/status/overdue chips passed manual acceptance. Team chip and scoped choices tested; result count above and below the grid added. |
+| Authentication | Local demo tokens and database account mapping. Production Microsoft Entra authentication remains planned. |
+| Verification | API pytest suite, isolated PostgreSQL RLS lab, TypeScript and build checks, plus recorded Swagger/Postman/browser tests. Full browser automation and CI remain planned. |
+
+## User stories and acceptance progress
+
+This is the original 18-story backlog with implementation status. **Complete** means the core story has been implemented and previously exercised; **In progress** means only some acceptance criteria are met, or live acceptance is pending. See the [full acceptance criteria](docs/backlog.md) and [learning log](LEARNING_LOG.md) for evidence.
+
+| # | As a user, I want to... | Status | Evidence or remaining work |
 |---|---|---|---|
-| 1 | Review | Adapt the 13 stories in your own words | Explain what each role cannot do |
-| 2 | Ready | Draw the ERD, review five screens and API, record three decisions | Walk through the demo and failure cases |
-| 3 | Planned | web/ and api/, Compose, PostgreSQL, Azurite, migrations, seed, pre-commit, CI | Clean startup and green health check |
-| 4 | Planned | Microsoft sign-in, user mapping, roles, RLS | Isolation tests pass before ticket UI work |
-| 5 | Planned | Create, read, update, archive and restore tickets | Three roles complete their part of the workflow |
-| 6 | Planned | Kendo Grid, paging, sorting, filters | Refresh preserves filtered URL |
-| 7 | Planned | Global ticket search and Excel | Compare all matching IDs across two users |
-| 8 | Planned | Comments, private notes and files | Reject invalid uploads and hidden notes |
-| 9 | Planned | Admin, audit, dashboard, concurrency, notifications | Two-tab conflict and accurate counts |
-| 10 | Planned | Regression, accessibility, dependency and security reviews | Publish test results and address failures |
-| 11 | Planned | Staging, monitoring, backup and rollback | Recover a test deployment and restore a backup |
-| 12 | Planned | Release, demo, retrospective and maintenance | Reproduce locally, fix one reported bug with a regression test |
+| 1 | Sign in with my school account | In progress | Local tokens work; Entra verification, first sign-in and deactivation flow still needed. |
+| 2 | Report an issue | Complete | Validated submission, server routing/ownership, idempotent retry. |
+| 3 | See my authorized queue | Complete | Scoped list/details tested for seeded roles; hidden ticket returns 404. |
+| 4 | Claim and resolve work as an agent | Complete | Claim, start, priority and public resolution tested. |
+| 5 | Narrow a long list | In progress | Status, priority and overdue tested; team filter tested. Category/people/date, sort and URL persistence remain. |
+| 6 | Search from every screen | In progress | Queue search and exact ID tested; live typing tested; wider navigation and private-note checks remain. |
+| 7 | Export my results | In progress | XLSX parity, literal text and priority filtering tested; team filter tested; later filters remain. |
+| 8 | Discuss a ticket | Planned | Public comments and staff-only notes with server/database protections. |
+| 9 | Attach evidence | Planned | Private storage, upload limits, file validation and authorized downloads. |
+| 10 | Avoid overwriting another edit | In progress | Versioned writes and conflict handling implemented; review draft preservation and two-browser workflow. |
+| 11 | Manage access and routing as admin | Planned | Accounts, roles, team memberships, category management, audit and last-admin protection. |
+| 12 | Review operations as admin | In progress | Audit and escalation visible; reconciled dashboard counts, archive/restore remain. |
+| 13 | Choose how I receive ticket updates | Planned | Per-event in-app/email preferences and independent delivery. |
+| 14 | Report a recurring issue | Complete | Reopen before 168 hours or submit linked follow-up, retain prior resolutions. |
+| 15 | Route and assign tickets | In progress | Category routing and agent claim implemented; admin assign/reassign remains. |
+| 16 | Prevent missed resolution deadlines | In progress | SLA timing, reminders and escalations implemented; personal notification preferences remain. |
+| 17 | Analyze support performance | Planned | Admin-only metrics, trends, layouts and Excel summaries. |
+| 18 | Personalize my workspace | Planned | Appearance preferences, navigation, responsive/keyboard and persistence checks. |
 
-## First study session
-Pick story 2. Write a sample request, decide what happens if the category is inactive, and sketch the confirmation screen. Then explain why a second student cannot read that ticket even by guessing its ID. Record the decision before writing implementation code.
+## Roadmap
 
-## Working with Git
+The phases are delivery milestones. The ordering follows implementation dependencies rather than the original 12-week calendar.
 
-Keep stable releases on `main`. Start each feature or fix from `develop`.
-For example, run `git switch develop` then `git switch -c feature/ticket-form`.
-Check `git status`, stage specific files, and review `git diff --cached` before committing.
-Open a pull request into `develop` with the story number and test results.
-After the release checks pass, open a pull request from `develop` into `main`.
+| Phase | Status | Deliverables and exit criteria |
+|---|---|---|
+| 1. Requirements and architecture | Complete | User stories, permissions, ERD/design, API sketches and wireframes. |
+| 2. Local full-stack foundation | Complete for local development | Next.js + FastAPI + PostgreSQL, seed accounts, migrations, health checks, RLS tests. Containerized setup and CI are tracked in phase 7. |
+| 3. Core ticket lifecycle | Complete | Create, read, route, claim, start, triage, resolve, reopen/follow-up; all three roles demonstrate allowed operations. |
+| 4. Search, filters, export and audit | **Current phase** | Scoped search and XLSX, audit history, search-as-you-type and initial chips tested. Team filter parity verified. Next: add category/requester/assignee/date filters, sorting and URL persistence. |
+| 5. Collaboration and evidence | Planned | Public replies, staff-only comments, private Azure Blob storage, file validation and download authorization. |
+| 6. Production identity and administration | Planned | Entra ID, account mapping, admin CRUD, role changes, team assignment/reassignment, archive/restore, operational counts and audit. |
+| 7. Quality and delivery automation | Planned | CI, lint/dependency scans, fresh migrations, Docker Compose/Azurite, Chromium regression tests, responsive/accessibility review, pooled connection isolation. |
+| 8. First web release | Planned | Staging, telemetry, secrets, backups, recovery/rollback, deployment documentation and full role-based demo. |
+| 9. Expanded experience | Later milestone | Notification settings and email, performance analytics and exports, saved widget layouts, appearance preferences, wider navigation, mobile client reusing the API. |
 
-The web client belongs in web/, Python service in api/, cross-service tests in tests/,
-local infrastructure in infrastructure/ and CI definitions in .github/workflows/.
+See [design](docs/design.md) for the target architecture and [requirements](docs/requirements.md) for detailed workflow decisions.
+
+## Technical architecture
+
+```mermaid
+flowchart LR
+  Web["Next.js / React"] --> Proxy["Next.js dev route handlers"]
+  Proxy --> API["FastAPI /api/v1"]
+  API --> DB["PostgreSQL + RLS"]
+  Worker["Python deadline worker"] --> DB
+```
+
+| Layer | Current stack |
+|---|---|
+| Frontend | Next.js 16.4.5, React 19.2.4, TypeScript 5.9.3, pnpm 11.5.2, CSS, optional KendoReact Grid 15.1.0 and Meridian theme |
+| API | Python 3.14, FastAPI, Pydantic, Uvicorn, SQLAlchemy, psycopg |
+| Database | PostgreSQL 18, Alembic, migration head `0017_team_filter_labels` |
+| Export | XlsxWriter |
+| Tests and development | pytest, HTTPX, Swagger, Postman, SQL RLS lab, Git and GitHub |
+| Later integrations | Microsoft Entra ID, private Azure Blob Storage, Application Insights, GitHub Actions, Playwright |
+
+The browser does not connect directly to PostgreSQL. The API validates inputs and sets an authenticated transaction-local identity; PostgreSQL RLS limits which rows each role can read. The development-only proxy and demo tokens are intentionally disabled in production.
+
+## Repository guide
+
+| Location | Contents |
+|---|---|
+| [DATABASE_REFERENCE.md](DATABASE_REFERENCE.md) | Implemented tables, columns, PostgreSQL types, functions and relationships. |
+| [API_REFERENCE.md](API_REFERENCE.md) | Implemented HTTP routes, handler functions, inputs, access and outputs. |
+| [LEARNING_LOG.md](LEARNING_LOG.md) | Learning milestones, code-reading notes and actual verification. |
+| [api/](api/) | FastAPI routers, models, database migrations, seeds and automated tests. |
+| [web/](web/) | Next.js pages, React components, styles and local proxy. |
+| [docs/](docs/) | Requirements, backlog, design, proposed permissions and RLS lab. |
+| [tests/rls/](tests/rls/) | Direct PostgreSQL isolation verification. |
+| `infrastructure/`, `.github/workflows/` | Reserved for provisioning and CI. |
+
+## Run locally
+
+For first-time setup, follow [API setup](api/README.md) to create a local database and separate owner/application roles, migrate with owner credentials, and load fictional seed accounts. The API and web processes must run in separate terminals.
+
+**API (from the repository root):**
+
+```sh
+cd api
+python3.14 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.lock
+DEV_AUTH=1 DATABASE_URL=postgresql+psycopg://helpdesk_app@127.0.0.1:5432/helpdesk_lite \
+  .venv/bin/python -m app.dev --prompt-password
+```
+
+Reuse an existing virtual environment. Enter the database password privately; the launcher prints fresh demo tokens. Swagger is available at http://127.0.0.1:8001/docs.
+
+**Web (from the repository root):**
+
+```sh
+cd web
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open http://127.0.0.1:3000 and use a fresh Maya, Leo, Jo or Ari token. See [web setup](web/README.md) for pnpm and optional Kendo license instructions.
+
+**Verify:**
+
+```sh
+# In api/
+.venv/bin/python -m pytest -q
+.venv/bin/python -m alembic heads
+
+# In web/
+pnpm typecheck
+pnpm build
+```
+
+See [API reference](API_REFERENCE.md) for route contracts and [RLS lab](docs/rls.md) for reproducible database tests. Never commit credentials, tokens, local Postman data or Kendo license keys.
+
+## Release demo
+
+Maya submits a printer ticket. Jo triages, claims, starts and closes it with a public explanation. Leo searches for the ticket and receives zero matching records in the grid and Excel. Ari reviews the audit trail. Before release, extend this demo with private notes, authorized evidence, real sign-in and deployment smoke tests.
+
+## Git workflow
+
+Use feature branches, review changes and tests, merge through `develop` and promote stable releases to `main`. The implementation checkpoint for the live search and team filters is `4a1b15b` on `feature/admin-ticket-audit`. See Git history for the latest documentation and subsequent changes. Stage only intended files; do not include local Postman workspaces or secrets.

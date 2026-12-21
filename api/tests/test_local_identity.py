@@ -11,8 +11,8 @@ def test_local_tokens_map_to_different_accounts(monkeypatch):
     application.state.database = object()
     selected = []
 
-    def ticket_page(engine, account, status, page, page_size, *, overdue_only, q):
-        selected.append((account.id, account.role, q))
+    def ticket_page(engine, account, status, page, page_size, *, overdue_only, q, priority, team_id):
+        selected.append((account.id, account.role, q, priority))
         return tickets.TicketPage(items=[], total=0, page=page, page_size=page_size)
 
     def load_account(engine, account_id):
@@ -26,7 +26,7 @@ def test_local_tokens_map_to_different_accounts(monkeypatch):
         async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
             for token, expected in [("wrong", 401), ("token-maya", 200), ("token-leo", 200), ("token-jo", 200)]:
                 response = await client.get(
-                    "/api/v1/tickets", headers={"Authorization": f"Bearer {token}"}, params={"q": "printer"},
+                    "/api/v1/tickets", headers={"Authorization": f"Bearer {token}"}, params={"q": "printer", "priority": "high"},
                 )
                 assert response.status_code == expected
 
@@ -58,9 +58,9 @@ def test_local_tokens_map_to_different_accounts(monkeypatch):
 
     asyncio.run(exercise())
     assert selected == [
-        (dev.FIXTURES["Maya"], "requester", "printer"),
-        (dev.FIXTURES["Leo"], "requester", "printer"),
-        (dev.FIXTURES["Jo"], "agent", "printer"),
+        (dev.FIXTURES["Maya"], "requester", "printer", "high"),
+        (dev.FIXTURES["Leo"], "requester", "printer", "high"),
+        (dev.FIXTURES["Jo"], "agent", "printer", "high"),
     ]
     operation = application.openapi()["paths"]["/api/v1/tickets"]["get"]
     assert operation["security"] == [{"LocalBearer": []}]

@@ -206,3 +206,90 @@ The reminder endpoint could be deployed while its PostgreSQL table was still mis
 ### Next checkpoint
 
 When I return, expand ticket history to show who resolved a ticket and who reopened it. Those actions already have an actor and timestamp in the audit log. The current public history shows the resolution note and closure time.
+
+## December 20, 2026 | Following API requests and building public ticket history
+
+### JSON and request retries
+
+- A canonical format gives equivalent data one agreed-upon representation. Regular JSON allows different key order and spacing. A canonical JSON format needs additional rules about how to write the data.
+- HelpDesk Lite compares the parsed submission fields against the original values stored in PostgreSQL's `JSONB`. Sending the same fields in a different order still counts as the same submission. Changing the title while reusing the same request ID causes a conflict.
+- JSON is the format we use for the API body. YAML, TOML, and INI are common choices for configuration, XML can represent nested data, and CSV is useful for flat exports. Our `alembic.ini` configures database migrations.
+
+### Where the New Ticket request goes
+
+| Step | What happens | Where to look |
+|---|---|---|
+| Browser | The form sends `POST /api/local/tickets` with the submission JSON and local bearer token. | [New Ticket form](web/app/new-ticket-form.tsx) |
+| Next.js | The exported `POST` handler passes the request to the proxy. The proxy calls FastAPI at `http://127.0.0.1:8001/api/v1/tickets`. | [Route handler](web/app/api/local/tickets/route.ts) and [proxy](web/app/api/local/proxy.ts) |
+| FastAPI and PostgreSQL | The router prefix and `@router.post("")` make up the URL. `submit_ticket()` handles the request, and `create_ticket()` handles routing and saving or finding a retry. | [Ticket API](api/app/tickets.py) |
+
+When a function has a generic name like `submit()`, I can follow the HTTP method and URL to find which API it calls. The browser's Network tab shows the call to Next.js. The FastAPI terminal shows the server-to-server call.
+
+### What I verified in Postman
+
+I tried the local API with Maya's and Ari's bearer tokens. On `GET /api/v1/deadline-escalations`, Ari received `200 OK` and Maya received `403 Forbidden`. That shows FastAPI enforces the admin rule when requests come directly from Postman, even without using the web app.
+
+### Public resolution history
+
+[Migration 0015](api/migrations/versions/0015_public_ticket_history.py) adds `ticket_history_events`. Each row has an event `id`, the `ticket_id`, a `kind` of `resolved` or `reopened`, the `actor_name`, the `occurred_at` timestamp, and a `resolution_id` for a resolution event. The public note still comes from `resolutions`.
+
+The migration fills in earlier events using the account names available at migration time. For new events, `publish_ticket_history()` copies the display name when the resolution or reopening is recorded. Ticket row-level security controls who can see these entries. The raw audit log stays private.
+
+The isolated PostgreSQL test verified the backfill, new events, and ticket access rules. The API tests and Next.js build passed. I completed the Postman check for public ticket history.
+
+## December 20, 2026 | Admin ticket audit history
+
+I added a per-ticket **Audit history** panel for Ari. The panel shows the person, time, and recorded field changes for actions such as claiming a ticket, starting work, resolving or reopening it, and changing priority. **Resolution history** still shows the public actions and notes to people who can read the ticket.
+
+| What I want to understand | Where to look |
+|---|---|
+| How PostgreSQL remembers who acted | [Migration 0016](api/migrations/versions/0016_admin_ticket_audit.py) adds `audit_log.actor_name`. Its trigger saves the display name during new inserts. Earlier entries are filled in with the names available during the migration. |
+| Where access is checked | [The audit endpoint](api/app/ticket_audit.py) checks the caller's role, and the migration's read policy checks the active admin account and ticket visibility before returning rows. |
+| How audit events reach the page | [The audit panel](web/app/ticket-audit.tsx) requests `GET /api/local/tickets/{id}/audit`. [The route handler](web/app/api/local/tickets/[id]/audit/route.ts) forwards it to FastAPI. |
+
+I finished the local audit check after restarting FastAPI. The isolated PostgreSQL check also verified actor-name capture, the backfill for older entries, and admin-only access.
+
+### How to reproduce the audit check
+
+Apply migration 0016 and restart FastAPI. Open **Lab network adapter** as Ari and check **Audit history**. In Postman, confirm Ari receives 200 from `GET /api/v1/tickets/{id}/audit` and Leo receives 403. Open the ticket normally as Leo to confirm his public **Resolution history** is still visible. The [API README](api/README.md#test-admin-ticket-audit-history) has the full request URL.
+
+## December 20, 2026 | Ticket search and Excel export
+
+### Ticket search
+
+I tested search in the browser with Maya and Leo. Searching for `printer` as Maya found her printer ticket. Leo's adapter ticket ID returned zero tickets for Maya and found the adapter when I searched as Leo. Searching the entire queue still means searching the rows that my account is allowed to read.
+
+- React stores the text I'm typing in `searchDraft`. Submitting the search applies the term and returns the queue to page one. The applied term travels as `q` along with the status and overdue filters.
+- Next.js forwards `GET /api/local/tickets` to FastAPI's `GET /api/v1/tickets`. FastAPI validates the query parameters and sets the transaction's user ID and role from the authenticated account. The browser Network tab shows the Next.js request, and Swagger or Postman can call FastAPI directly.
+- PostgreSQL looks up a complete UUID by exact ID. For text, `strpos(lower(...), lower(:search_text))` finds literal, case-insensitive matches in the title or description. The search term is a bound SQL value. The count and page use the same filters and read-only, repeatable-read transaction, so the total reflects the same visible matches as the rows.
+- The current search uses ordinary substring matching. Exact ID lookups can use the existing primary-key index. Search required no schema migration.
+
+### What each frontend tool does
+
+| Tool | What I used it for |
+|---|---|
+| React | Components and state for draft versus applied search, filters, pagination, loading, and errors. |
+| Next.js | File-based routes and the server-side proxy that sends the browser request to FastAPI. |
+| KendoReact | The optional grid that renders the ticket rows. The standard table view uses the same API results. |
+
+### Excel export
+
+I verified the live **Export to Excel** download after restarting FastAPI. The browser calls `GET /api/local/tickets/export.xlsx`, and Next.js forwards the XLSX response from FastAPI. The export uses the same search, status, overdue filter, row-level security, and sort order as the queue. It includes matches across all pages. A search with zero matches produces a workbook with column headings. The limit is 50,000 rows, and the API asks me to narrow the filters if I go over it.
+
+XlsxWriter writes the ticket titles as text, so a title such as `=1+1` stays exactly that in Excel. Dates are written as Excel dates labeled UTC. The workbook includes the ticket ID, title, impact, status, priority, team ID, updated time, due time, and overdue flag.
+
+The isolated PostgreSQL check gave Maya and Leo separate exports and matched Ari's 32 export rows to both queue pages in the same order. Automated tests checked binary download headers, literal formula-like text, and the row limit. The full suite passed 52 API tests, and the Next.js build passed.
+
+### Code reading map
+
+| What I want to trace | Where to look |
+|---|---|
+| How the browser submits the search or starts a download | [Ticket queue](web/app/tickets-client.tsx). Find `ticketFilters()`, `changeSearch()`, and `exportTickets()`. |
+| How local requests reach FastAPI | [Next.js proxy](web/app/api/local/proxy.ts). Compare the ticket-list and workbook responses. |
+| Where search and export share their database filters | [Ticket API](api/app/tickets.py). Find `ticket_list_filters()`, `read_ticket_page()`, and `export_tickets()`. |
+| How rows become Excel cells | [Workbook writer](api/app/ticket_workbook.py). Find `write_ticket_workbook()`. |
+| How to repeat the live checks | [API test instructions](api/README.md#test-ticket-search). |
+
+### Next checkpoint
+
+Decide which additional queue filters to build next. Reuse each filter in the Excel endpoint and compare the workbook rows with the same filtered queue.

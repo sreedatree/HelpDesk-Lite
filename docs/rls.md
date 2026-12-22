@@ -41,3 +41,7 @@ Kim can see T3 but only Jo is assigned to it. A broad update rule based on visib
 Remaining integration checks include pooled connections after commit and rollback, deactivation, cross-team reassignment, exported results, file access and forbidden writes. The lab does not test these.
 
 Reference: [PostgreSQL 18 row security policies](https://www.postgresql.org/docs/18/ddl-rowsecurity.html).
+
+## Admin account management lab (migration 0023)
+
+After applying migration 0023 to the dedicated local `helpdesk_lite` database, run `tests/rls/admin_accounts.sql` as `helpdesk_app` (see [API setup](../api/README.md)). The rollback-only lab expects the standard five fictional accounts with Ari as the sole active admin and Maya as an active requester. It checks forged-role denial, direct privilege boundaries, promotion and deactivation, stale versions, no-op audit, last-admin protection and allowed demotion with a second active admin. The transaction rolls back all account changes and history. Account functions independently check the caller against the real active account row.

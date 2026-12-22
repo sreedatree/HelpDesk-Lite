@@ -349,3 +349,15 @@ MIGRATION_DATABASE_URL=postgresql+psycopg://helpdesk_owner@127.0.0.1:5432/helpde
 ```
 
 Restart the local API and web app; use fresh tokens. Create a Networking ticket as Maya. As Ari assign Jo, then sign in as Jo to confirm access and start/triage it. As Ari reassign Kim while In progress; verify the SLA and routing did not change and audit records both actions. Jo must lose visibility of this Network ticket, and Kim must be able to see and resolve it. Closed tickets must not be assignable. In Swagger verify Maya/Jo get 403 on both admin assignment endpoints, a stale version gets 409, and assigning to a requester gets 422. Repeating the current assignee with the current version should not create an extra audit record.
+
+## Test admin account management (migration 0023)
+
+From `api/`, use the private migration owner password and then the application password for the rollback lab. No reseed is required if the five fictional accounts already exist and Ari is the only active admin.
+
+```sh
+MIGRATION_DATABASE_URL=postgresql+psycopg://helpdesk_owner@127.0.0.1:5432/helpdesk_lite \
+  .venv/bin/python -m alembic upgrade head
+/Library/PostgreSQL/18/bin/psql -X -h 127.0.0.1 -U helpdesk_app -d helpdesk_lite -f ../tests/rls/admin_accounts.sql
+```
+
+Restart the API and frontend. In Ari's Manage accounts view, search Maya and promote her to Agent. Check `/api/v1/me` with Maya's token and the changed queue. As Ari deactivate Maya, then try her token (403); reactivate and restore Maya to Requester. Confirm history records the actor and old/new values. Try changing Ari to Agent or Inactive while Ari is the sole active admin (409). In Swagger authorize with Jo or Leo and try all account routes (403). With Ari, reuse an old version after a successful change (409); an identical current-version save creates no extra audit. Restore demo roles at the end.

@@ -109,6 +109,18 @@ Handlers in [api/app/ticket_assignment.py](api/app/ticket_assignment.py).
 
 Open and In progress tickets may be assigned across teams. Routing, priority, status and SLA are unchanged. A real reassignment increments version and records old/new assignee IDs and names in the same transaction. Selecting the current agent with the current version returns the existing detail without a duplicate event. Non-admins receive 403; missing/archived ticket 404; closed or stale ticket 409; invalid or inactive assignee 422; missing migration 503. No unassignment or notification delivery in this slice.
 
+## Admin accounts (migration 0023; student-confirmed local acceptance)
+
+Handlers in [admin_accounts.py](api/app/admin_accounts.py). All routes require an active administrator and use non-cacheable responses. No email, Entra IDs or tenant IDs are exposed by the directory.
+
+| Method and path | Handler | Purpose |
+|---|---|---|
+| GET `/api/v1/admin/accounts?page=1&q=Maya` | `list_accounts()` | Search registered display names literally and case-insensitively; ordered 25-row page with `items` and `has_next`. Each item contains `id`, `name`, `role`, `is_active`, `version`. |
+| PATCH `/api/v1/admin/accounts/{account_id}` | `change_account()` | Version-checked update of role and active flag. Strict JSON: `version` (positive integer), `role` (requester/agent/admin), `is_active` (boolean). Returns updated account. |
+| GET `/api/v1/admin/accounts/{account_id}/audit?page=1` | `list_audit()` | Per-account audit page, newest first; event ID, actor/target IDs and name snapshots, changed_fields and occurred_at. |
+
+Non-admins receive 403, unknown account 404, stale version or last-active-admin removal 409, invalid input 422, missing migration 503. Identical current-version writes do not change the account or append audit. Changes take effect on the next authenticated API request. Deactivated accounts cannot use valid demo tokens until reactivated; roles are reloaded on every request. No account creation, deletion, email/identity editing or automatic ticket reassignment. Team membership data remains unchanged and applies only in the appropriate role.
+
 ## Audit and deadlines
 
 | Method and path | Python handler | Purpose / access |
@@ -153,4 +165,4 @@ The separate [deadline worker](api/app/reminder_worker.py) calls database functi
 | 422 | Invalid request/query or export above limit. |
 | 503 | Database/service unavailable or required migration missing. |
 
-Future production evidence completion, admin CRUD, notification preferences and analytics endpoints are not listed as implemented.
+Future production evidence completion, account provisioning, team/category administration, notification preferences and analytics endpoints are not listed as implemented.

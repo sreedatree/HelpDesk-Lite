@@ -122,3 +122,17 @@ button.primary { background: #136557; border-color: #136557; color: white; }
 .sort-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sort-controls label { font-size: .9rem; font-weight: 600; }
 .sort-controls select { margin-left: 0; max-width: 100%; }
+
+.ticket-comments { border-top: 1px solid #d8e1e6; margin-top: 20px; padding-top: 16px; }
+.ticket-comments .heading { margin-bottom: 12px; }
+.ticket-comments h3 { margin: 0; }
+.public-reply-list { list-style: none; padding: 0; display: grid; gap: 10px; }
+.public-reply-list li { border: 1px solid #d8e1e6; border-radius: 10px; padding: 12px; }
+.reply-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.reply-heading time, .reply-count { color: #475b65; font-size: .85rem; }
+.public-reply-list p { margin: 8px 0 0; overflow-wrap: anywhere; }
+.reply-composer { margin-top: 16px; display: grid; gap: 8px; }
+.reply-composer label { font-weight: 650; }
+.reply-composer p { margin: 0; font-size: .9rem; }
+.reply-composer textarea { font: inherit; color: inherit; border: 1px solid #aabac3; border-radius: 7px; width: 100%; padding: 8px 12px; resize: vertical; }
+.reply-composer .form-row { justify-content: space-between; }

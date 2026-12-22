@@ -4,7 +4,7 @@ A full-stack campus IT help desk built as a solo learning project, from requirem
 
 Students report issues and track their resolution. Support agents manage their assigned work and team queues. Administrators monitor escalations, review audit history and, in later milestones, manage users and routing.
 
-**Current stage (December 22, 2026):** the core ticket lifecycle and all 11 planned queue search, filter, sort and URL-persistence capabilities are implemented and locally tested. Date filtering, sorting and saved search links have passed the latest student-reported browser acceptance. Phase 4 is complete for local development; Phase 5 (collaboration and evidence) has started: public replies implemented and accepted after migration, direct PostgreSQL security checks and browser testing; staff-only internal notes have passed migration 0020, database security checks and browser/Swagger acceptance. Ticket attachments are next. HelpDesk Lite is a working local development application, not yet a production release.
+**Current stage (December 22, 2026):** Phases 1–5 are complete for the planned local-development scope. The ticket lifecycle, all 11 queue search/filter/sort/URL-persistence capabilities, public replies, staff-only notes and authorized ticket attachments have passed local acceptance. Migration 0021 and the rollback-only attachment security lab were confirmed by the student. Production Azure Blob storage, quarantine and malware scanning remain required before accepting real files. Phase 6 (production identity and administration) is next. HelpDesk Lite is not yet a production release.
 
 ## Project goals
 
@@ -24,7 +24,7 @@ Students report issues and track their resolution. Support agents manage their a
 | Deadlines | Low/Normal/High resolution targets, overdue filter and badges, manual and scheduled reminders, escalation queue. |
 | Admin workflow | Authorized queue, overdue escalation review and admin-only per-ticket audit. User/team/category administration and assignment remain planned. |
 | Search and export | Scoped case-insensitive title/description search or exact UUID, paginated results, Excel export across all matching pages. Live typing and priority/status/overdue chips passed manual acceptance. Team, category, requester/assignee (including Unassigned), and updated-date chips tested. Sorting operates across all matching pages and Excel. Applied search, filters, sort and page survive a refresh or copied URL after sign-in. |
-| Collaboration | Public ticket replies with scoped read/write access, server-generated author labels, retry-safe posting, and read-only closed-ticket conversations. Staff-only notes verified with independent database and API access controls. Attachments remain planned. |
+| Collaboration | Public ticket replies with scoped read/write access, server-generated author labels, retry-safe posting, and read-only closed-ticket conversations. Staff-only notes verified with independent database and API access controls. Local private attachment upload/download verified with role scope, format/size screening and closed-ticket restrictions. Azure integration and scanning remain pending. |
 | Authentication | Local demo tokens and database account mapping. Production Microsoft Entra authentication remains planned. |
 | Verification | 156 API pytest tests, six frontend URL tests, isolated PostgreSQL RLS lab, TypeScript and build checks, plus recorded Swagger/Postman/browser tests. Full browser automation and CI remain planned. |
 
@@ -42,7 +42,7 @@ This is the original 18-story backlog with implementation status. **Complete** m
 | 6 | Search from every screen | In progress | Queue search, exact ID, live typing and private-note exclusion tested; wider navigation remains. |
 | 7 | Export my results | Complete | Filtered and sorted XLSX parity, literal text, role scope and internal-note exclusion tested. |
 | 8 | Discuss a ticket | Complete | Public replies and staff-only notes implemented and tested through API, direct database and browser workflows. Notes generate no notifications. |
-| 9 | Attach evidence | Planned | Private storage, upload limits, file validation and authorized downloads. |
+| 9 | Attach evidence | Complete for local development | Local private storage, size/type screening, scoped downloads and direct SQL/browser acceptance confirmed. Production Blob storage and scanning remain. |
 | 10 | Avoid overwriting another edit | In progress | Versioned writes and conflict handling implemented; review draft preservation and two-browser workflow. |
 | 11 | Manage access and routing as admin | Planned | Accounts, roles, team memberships, category management, audit and last-admin protection. |
 | 12 | Review operations as admin | In progress | Audit and escalation visible; reconciled dashboard counts, archive/restore remain. |
@@ -63,18 +63,19 @@ The phases are delivery milestones. The ordering follows implementation dependen
 | 2. Local full-stack foundation | Complete for local development | Next.js + FastAPI + PostgreSQL, seed accounts, migrations, health checks, RLS tests. Containerized setup and CI are tracked in phase 7. |
 | 3. Core ticket lifecycle | Complete | Create, read, route, claim, start, triage, resolve, reopen/follow-up; all three roles demonstrate allowed operations. |
 | 4. Search, filters, export and audit | Complete for local development | Scoped search and Excel export, audit history, live typing, all planned filters, eight server-side sort choices and URL persistence tested. Wider navigation and private-note non-disclosure remain follow-up acceptance checks. |
-| 5. Collaboration and evidence | **Current phase** | Public replies and internal notes locally verified, including note non-disclosure. Next: attachments and private storage. |
-| 6. Production identity and administration | Planned | Entra ID, account mapping, admin CRUD, role changes, team assignment/reassignment, archive/restore, operational counts and audit. |
+| 5. Collaboration and evidence | Complete for local development | Public replies, staff-only notes and attachment upload/download verified, including role isolation, closed-ticket behavior and search/export exclusion. Production evidence storage and scanning remain required before release. |
+| 6. Production identity and administration | **Next phase** | Entra ID, account mapping, admin CRUD, role changes, team assignment/reassignment, archive/restore, operational counts and audit. |
 | 7. Quality and delivery automation | Planned | CI, lint/dependency scans, fresh migrations, Docker Compose/Azurite, Chromium regression tests, responsive/accessibility review, pooled connection isolation. |
 | 8. First web release | Planned | Staging, telemetry, secrets, backups, recovery/rollback, deployment documentation and full role-based demo. |
 | 9. Expanded experience | Later milestone | Notification settings and email, performance analytics and exports, saved widget layouts, appearance preferences, wider navigation, mobile client reusing the API. |
 
 ### Next implementation sequence
 
-1. **Complete:** Public ticket replies, including the comments schema, database access rules, versioned API and conversation UI. The requester and authorized staff can read and reply according to the permissions matrix.
-2. **Complete:** Staff-only notes, separate from public replies in the database, API and UI. Requester denial and search/Excel exclusion verified; note posting does not create notifications.
-3. **Next:** Ticket evidence: add attachment metadata, private object storage, file-size/type checks and authorized downloads.
-4. Test cross-account isolation for comments and attachments directly in PostgreSQL and through HTTP, then exercise the browser workflows before committing Phase 5.
+1. **Complete:** Public ticket replies, staff-only notes and local ticket evidence, with student-confirmed migration, database scope and browser acceptance.
+2. **Next (proposed order):** Plan admin assign/reassign and authorized active-agent lookup using the local identities. Protect team/assignee scope, ticket version and audit history.
+3. Implement admin account, team membership and category management, including last-active-admin protection and deactivation checks.
+4. Integrate and test Microsoft Entra ID, account provisioning and verified tenant/role mapping before enabling production sign-in.
+5. Complete archive/restore and admin operational counts, then move into delivery automation. Before accepting actual files, implement private Azure Blob storage, quarantine, scanning, quotas and lifecycle cleanup.
 
 See [design](docs/design.md) for the target architecture and [requirements](docs/requirements.md) for detailed workflow decisions.
 
@@ -92,7 +93,7 @@ flowchart LR
 |---|---|
 | Frontend | Next.js 16.4.5, React 19.2.4, TypeScript 5.9.3, pnpm 11.5.2, CSS, optional KendoReact Grid 15.1.0 and Meridian theme |
 | API | Python 3.14, FastAPI, Pydantic, Uvicorn, SQLAlchemy, psycopg |
-| Database | PostgreSQL 18, Alembic, migration head `0020_internal_ticket_notes` (locally applied) |
+| Database | PostgreSQL 18, Alembic, migration head `0021_ticket_attachments` (local application confirmed) |
 | Export | XlsxWriter |
 | Tests and development | pytest, HTTPX, Node test runner, Swagger, Postman, SQL RLS lab, Git and GitHub |
 | Later integrations | Microsoft Entra ID, private Azure Blob Storage, Application Insights, GitHub Actions, Playwright |

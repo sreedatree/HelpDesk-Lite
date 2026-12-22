@@ -316,3 +316,23 @@ rows. A search with zero matches produces the column headings.
    should contain only the headings. The same endpoint requires a bearer token.
 4. Create a ticket titled `=1+1`, search for it, and download the workbook
    from that account. Its title should appear literally as `=1+1`.
+
+## Test ticket attachments (migration 0021)
+
+Use the private local schema-owner password to apply the new migration. Do not paste credentials into chat or Git.
+
+```sh
+MIGRATION_DATABASE_URL=postgresql+psycopg://helpdesk_owner@127.0.0.1:5432/helpdesk_lite \
+  .venv/bin/python -m alembic upgrade head
+/Library/PostgreSQL/18/bin/psql -X -h 127.0.0.1 -U helpdesk_app -d helpdesk_lite -f ../tests/rls/attachments.sql
+```
+
+Restart the loopback local API using the standard dev launcher and enter the runtime password. Sign in with a fresh generated token. The local store is under `api/uploads/` (ignored by Git). Use only synthetic files, never real campus evidence.
+
+1. As Maya, open an Open hardware ticket (create one if needed), upload a small PNG, then refresh and download it. Confirm the bytes match.
+2. Repeat with a fictional JPEG and PDF. Try a text file renamed to PNG and a file larger than 5 MiB; expect rejection and no attachment row.
+3. Switch to Jo and Ari; both should see/download evidence on Maya's hardware ticket. As Leo, the ticket and attachment are inaccessible. In Swagger, copy Maya's ticket and attachment UUIDs, authorize as Leo and call the download route; expect 404.
+4. Close a test ticket using its normal workflow. Verify previous evidence remains downloadable but the upload form is absent; a direct POST on a closed ticket receives 409.
+5. Confirm the filename does not appear in global search or Excel. Verify a new upload does not change ticket version, status or SLA.
+
+For the Swagger binary POST, enter `request_id` (a new UUID) and `file_name` including the extension, then supply the matching file as application/octet-stream. Repeat with the same UUID and same bytes/name to expect 200 without a duplicate. Change the filename or file contents while keeping the UUID to expect 409.

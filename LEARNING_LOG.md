@@ -417,3 +417,32 @@ Implement date range filtering, decide which ticket date field(s) to expose and 
 ### Date range live acceptance confirmed
 
 The student confirmed the browser testing checklist passed on December 22, 2026. Updated-date filtering is accepted, including combined filters, date validation, Excel parity and role scope. Next checkpoint: server-side sorting and then URL persistence.
+
+
+## December 22, 2026 | Server-side ticket sorting
+
+- Added the `sort` query parameter to the ticket list and XLSX export endpoints. Eight allowlisted choices cover both directions for updated time, title, priority and status. The default remains newest update first.
+- SQL uses server-owned ORDER BY expressions rather than interpolating arbitrary user input. Title order is case-insensitive. CASE expressions rank priority by low, normal, high and status by open, in progress, closed. Awaiting triage (NULL priority) always sorts last in either direction. A descending ticket ID breaks ties consistently for pagination.
+- Sorting runs in the database before LIMIT/OFFSET, so all matching authorized records are sorted, not just the visible page. The total count is unchanged and the Excel export uses the same ordering without pagination. Existing RLS policies and schema are unchanged.
+- Added a Sort by dropdown shared by the plain table and Kendo grid. Changing sort resets page one and retains the active search and filters; refreshing and paging retain the chosen sort. Clear filters does not reset sort. Switching accounts or reconnecting restores the default. The shared Next.js proxy and query builder include sort.
+- Automated verification: 115 backend tests passed, including all sort values, invalid input rejection, default order, count/list/export parity, and in-memory SQL fixture checks for rank, ties, null ordering and page boundaries. TypeScript passed. Live PostgreSQL/browser acceptance remains separate.
+- Manual acceptance: restart API, open the queue as Ari, exercise both directions for each field, check counts and filter combinations, compare sorted IDs across pages and Excel, verify default sort after switching accounts. Next checkpoint: URL-based search, filter and sort persistence (no credentials in URL).
+
+
+## December 22, 2026 | URL-based queue persistence
+
+- Added a shared `web/app/ticket-query.ts` parser and serializer for browser and API query parameters. Applied search text, all filter values, sort and page can be restored from a copied or refreshed link.
+- The browser uses `history.replaceState` to avoid adding history entries for every keystroke. Defaults are omitted. URL input is validated against status/priority/sort allowlists, UUID shapes, date ranges and pagination limits. Invalid values are ignored and stale page numbers are clamped from the authorized total count.
+- Login tokens remain in memory and are never serialized. Reloading or opening a copied link requires sign-in; RLS independently scopes the results and filter labels to the authenticated user. Search text and filter IDs themselves are visible in links, so confidential search text should not be shared. Account switching clears the queue URL and state.
+- Search, filter and sort changes reset page one; Clear search and Clear filters remove only their corresponding parameters. The list and Excel continue to use the same filter/sort serialization, except export does not receive a page.
+- Automated verification: six dependency-free Node tests for URL round trips, special characters, safe defaults, malformed values, date/UUID parsing and page handling; 115 backend tests and TypeScript passed. Live browser acceptance for sorting and URL persistence is still pending explicit confirmation.
+- Manual acceptance: use combined search and chip selections, copy the URL, refresh and sign in again, verify values/count/order and Excel, check pagination and clearing, test a copied link as a different account, and ensure no token ever appears in the address bar. After acceptance, move into collaboration and evidence (public replies, staff-only notes and attachments), tracking remaining search/navigation acceptance criteria separately.
+
+
+### Phase 4 acceptance and closeout (December 22, 2026)
+
+The student confirmed that the final browser test checklist passed, including the saved URL, restored search/filters/sort after sign-in, clear/reset, pagination and account switching. Automated sorting coverage is recorded above; this is student-reported live acceptance, not an automated end-to-end browser run. The 11 planned queue search capabilities are implemented and accepted for local development.
+
+Final regression check: 115 API tests passed, all six Node URL tests passed, TypeScript passed, and Alembic still has the single head `0018_ticket_people_filters`. Date filtering, sorting and URL persistence did not require any new database tables or migrations. The API and database references and primary README now reflect this checkpoint.
+
+Phase 5 will begin with public ticket comments/replies. Then implement staff-only notes with explicit authorization at both API and database boundaries, and attachments using private storage with file validation and authorized downloads. Private-note exclusion from search, Excel and notifications and cross-account isolation remain acceptance checks for the next phase. Wider application navigation, production sign-in, deployment, CI and remaining roadmap stories are still pending.

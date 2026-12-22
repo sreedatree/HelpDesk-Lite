@@ -45,10 +45,13 @@ All ticket handlers below are in [`api/app/tickets.py`](api/app/tickets.py). All
 | `updated_from` | Optional ISO date (YYYY-MM-DD) | Last updated on or after this UTC calendar date. |
 | `updated_to` | Optional ISO date (YYYY-MM-DD) | Last updated through this UTC calendar date, inclusive (must be before 9999-12-31). |
 | `overdue_only` | Boolean, default false | True returns working tickets at or beyond the deadline. |
+| `sort` | `updated_desc` (default), `updated_asc`, `title_asc`, `title_desc`, `priority_desc`, `priority_asc`, `status_asc`, `status_desc` | Sort all authorized matching rows before pagination; workbook uses the same ordering. |
 | `page` | Integer >= 1, default 1, max 2147483647 | List only; export includes all pages. |
 | `page_size` | Integer 1–100, default 25 | List only. |
 
-People parameters do not widen the caller’s access. Malformed values return 422; inaccessible UUIDs return zero matches. Date bounds independently support open-ended ranges. The end date is converted to the exclusive next UTC midnight, and malformed or reversed ranges return 422. Dates apply to the same RLS-scoped rows in the list, count and Excel export. Filters combine with AND; order is updated_at descending, then ID descending. Export returns a workbook with headers even for zero matches, and rejects more than 50,000 matching rows (422). Example: `GET /api/v1/tickets?q=printer&status=open&priority=awaiting_triage`.
+People parameters do not widen the caller’s access. Malformed values return 422; inaccessible UUIDs return zero matches. Date bounds independently support open-ended ranges. The end date is converted to the exclusive next UTC midnight, and malformed or reversed ranges return 422. Dates apply to the same RLS-scoped rows in the list, count and Excel export. Filters combine with AND. The default order remains updated_at descending; title order is case-insensitive, priority follows low/normal/high with awaiting triage always last, and status follows open/in progress/closed. All orders use ID descending for ties. Invalid sort values return 422. Export returns a workbook with headers even for zero matches, and rejects more than 50,000 matching rows (422). Example: `GET /api/v1/tickets?q=printer&status=open&priority=awaiting_triage`.
+
+The browser synchronizes its applied query, selected filters, sort and page with a shareable URL; see [saved queue links](web/README.md#saved-queue-links). This does not create a new API endpoint or change authentication. The list and export use the same allowlisted filter and sort values.
 
 Ticket summaries include `id, title, impact, status, priority, category_id, team_id, requester_id, assignee_id, created_at, updated_at, version, due_at, is_overdue`. List wraps summaries in `items, total, page, page_size`. Detail adds `description, resolution, resolution_history, public_history, reopen_deadline, follow_up_of_id`.
 

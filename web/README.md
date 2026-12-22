@@ -9,7 +9,7 @@ pnpm dev
 
 If pnpm is not installed, replace pnpm in those commands with npx --yes pnpm@11.5.2.
 
-Start the FastAPI development launcher on port 8001 using the [API setup](../api/README.md). Open http://127.0.0.1:3000 in Chrome or Safari and paste one of the local tokens into My Tickets. Use Switch account to clear that token and view the other account. Tokens are kept in memory until you switch accounts or reload.
+Start the FastAPI development launcher on port 8001 using the [API setup](../api/README.md). Open http://127.0.0.1:3000 in Chrome or Safari and paste one of the local tokens into My Tickets. Use Switch account to clear that token and view the other account. Tokens are kept in memory until you switch accounts or reload. If a saved queue URL contains search or filter parameters, sign in again after reloading to restore those choices.
 
 The default ticket table uses standard HTML. With a valid local Kendo license, run pnpm dev:kendo to view the Meridian grid. The Kendo commands run license activation before starting or building. Keep license files and keys outside Git.
 
@@ -29,3 +29,26 @@ in Swagger, sign in as Jo to start and resolve it again, then switch to Leo.
 Select **Reopen ticket** and check that the details show Open and preserve the
 earlier notes under **Resolution history**. A closed ticket shows the reopening
 deadline in your local time. The server enforces the deadline.
+
+
+## Saved queue links
+
+Search text, status, priority, team, category, requester, assignee, overdue,
+updated date range, sort and page are synchronized with the browser address bar.
+For example, `/?sort=priority_desc&q=printer&status=open&page=2`.
+The URL contains only queue parameters, not a login token, and default sort
+and page are omitted. Search text and filter IDs are visible in links and browser
+history, so do not put confidential search text in a link you share. The recipient
+must sign in independently and sees only tickets permitted by database RLS.
+
+Refreshing the browser or opening a copied link restores the applied state after
+sign-in. Clear search and Clear filters remove their respective query parameters;
+the sort remains intact. Switch account resets the whole queue URL. Invalid URL
+values are ignored and a stale page is brought back within the available range.
+Typing replaces the current history entry instead of adding one per search.
+
+Run the dependency-free URL tests with Node 26:
+
+```sh
+node --test tests/ticket-query.test.mjs
+```

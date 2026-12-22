@@ -22,7 +22,7 @@ Handlers in [api/app/ticket_comments.py](api/app/ticket_comments.py).
 | GET `/api/v1/tickets/{ticket_id}/comments?page=1` | `list_ticket_comments()` | Authorized public conversation, newest first, 25 per page with has_next. |
 | POST `/api/v1/tickets/{ticket_id}/comments` | `add_ticket_comment()` | Post a reply with JSON request_id (UUID) and body (1–5000 characters); 201 new, 200 identical retry. |
 
-Public replies return id, author_name, author_role, body and created_at. No author or visibility fields are accepted as input. All roles are scoped to the parent ticket; hidden tickets return 404, closed ticket posting or conflicting retry returns 409. Closed-ticket history is readable. Replies do not update ticket version or SLA. Staff-only notes use the separate routes below; attachments remain planned.
+Public replies return id, author_name, author_role, body and created_at. No author or visibility fields are accepted as input. All roles are scoped to the parent ticket; hidden tickets return 404, closed ticket posting or conflicting retry returns 409. Closed-ticket history is readable. Replies do not update ticket version or SLA. Staff-only notes use the separate routes below; attachments use the separate local evidence endpoints.
 
 ## Internal ticket notes (migration 0020; locally verified)
 
@@ -86,6 +86,18 @@ Ticket summaries include `id, title, impact, status, priority, category_id, team
 | Resolve | `version`, `resolution` (1–5000 characters). |
 | Priority | `version`, `priority` (low, normal, high). Awaiting triage is a list filter, not a valid priority write. |
 
+## Ticket attachments (migration 0021; local acceptance confirmed)
+
+Handlers in [api/app/ticket_attachments.py](api/app/ticket_attachments.py).
+
+| Method and path | Handler | Purpose |
+|---|---|---|
+| GET `/api/v1/tickets/{ticket_id}/attachments?page=1` | `list_attachments()` | Scoped metadata, 25 per page, newest first; id, uploader_name, file_name, content_type, size_bytes, created_at. |
+| POST `/api/v1/tickets/{ticket_id}/attachments?request_id=UUID&file_name=NAME` | `upload_attachment()` | Raw binary body (application/octet-stream); PNG, JPEG or PDF up to 5 MiB; 201 new or 200 equivalent retry. |
+| GET `/api/v1/tickets/{ticket_id}/attachments/{attachment_id}/download` | `download_attachment()` | Recheck scoped parent and attachment, verify stored bytes, return non-cacheable forced download. |
+
+All roles may upload to their visible working tickets and download from visible working or closed tickets. Hidden records return 404; new upload to a closed ticket or conflicting retry returns 409; empty or invalid name 422, oversized 413, unsupported or mismatched format 415. This is synthetic local testing only, not production Azure Blob or malware screening.
+
 ## Audit and deadlines
 
 | Method and path | Python handler | Purpose / access |
@@ -130,4 +142,4 @@ The separate [deadline worker](api/app/reminder_worker.py) calls database functi
 | 422 | Invalid request/query or export above limit. |
 | 503 | Database/service unavailable or required migration missing. |
 
-Future endpoints for evidence, admin CRUD, notification preferences and analytics are not listed as implemented.
+Future production evidence completion, admin CRUD, notification preferences and analytics endpoints are not listed as implemented.

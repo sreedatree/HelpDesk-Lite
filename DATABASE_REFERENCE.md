@@ -1,6 +1,6 @@
 # Database reference
 
-Current schema through migration `0020_internal_ticket_notes` (local upgrade and direct SQL security checks confirmed); migration 0019 previously verified. Migration 0017 grants restricted access to team names; migration 0018 adds a scoped function to read participant display names without granting direct user-name access. Migration 0018 adds no tables or columns. Subsequent updated-date filtering, sorting, and URL persistence use the existing schema and require no migrations. Migration 0019 adds public replies; migration 0020 adds isolated staff notes. This reference describes **12 application tables and the Alembic migration tracker**, not proposed future tables. PostgreSQL is the source of truth; the [migrations](api/migrations/versions/) define the schema and the [RLS lab](docs/rls.md) demonstrates access.
+Current migration definitions through `0021_ticket_attachments` (local application and rollback-only SQL security checks confirmed by student; 0020 previously verified); migration 0019 previously verified. Migration 0017 grants restricted access to team names; migration 0018 adds a scoped function to read participant display names without granting direct user-name access. Migration 0018 adds no tables or columns. Subsequent updated-date filtering, sorting, and URL persistence use the existing schema and require no migrations. Migration 0019 adds public replies; migration 0020 adds isolated staff notes. This reference describes **13 application tables and the Alembic migration tracker**, not proposed future tables. PostgreSQL is the source of truth; the [migrations](api/migrations/versions/) define the schema and the [RLS lab](docs/rls.md) demonstrates access.
 
 **PK** = primary key; **FK** = foreign key; **nullable** = SQL NULL is permitted. All columns are NOT NULL unless explicitly described as nullable or optional. UUID is a unique identifier type; TIMESTAMPTZ is PostgreSQL's timezone-aware timestamp; JSONB stores structured JSON in a queryable binary representation.
 
@@ -179,6 +179,25 @@ Staff-only append-only notes, kept physically separate from public replies to pr
 
 The RLS policy requires an active matching staff role and a visible non-archived parent. The app role can select only public-to-staff response columns; direct mutations are denied. `add_internal_ticket_note(uuid, uuid, text)` repeats the role/scope checks, uses the migration 0019 parent lock, blocks new writes to Closed tickets, and preserves identical retries. Neither public replies nor ticket lifecycle timestamps/version are changed. No notes are copied into search, Excel, public details, notifications or audit payloads.
 
+### `ticket_attachments` (migration 0021)
+
+Public ticket evidence metadata. Local file bytes are stored separately under a generated UUID object key, never under the original filename.
+
+| Column | PostgreSQL type | What it does |
+|---|---|---|
+| `id` | UUID | PK; generated ID and private object key. |
+| `ticket_id` | UUID | FK to tickets.id; parent access controls visibility. |
+| `uploaded_by` | UUID | FK to users.id; server-derived identity. |
+| `uploader_name` | TEXT | Snapshot of uploader display name. |
+| `request_id` | UUID | Retry key unique per ticket and uploader. |
+| `file_name` | TEXT | Original display filename, 1–180 characters; no path separators or controls. |
+| `content_type` | TEXT | Screened PNG, JPEG or PDF MIME type. |
+| `size_bytes` | BIGINT | Byte length, 1–5,242,880. |
+| `sha256` | TEXT | 64-character hex digest for integrity verification and retry comparison. |
+| `created_at` | TIMESTAMPTZ | Server timestamp. |
+
+RLS scopes reads to an active account and visible non-archived ticket. The restricted runtime role cannot directly insert, update or delete evidence. An owner-controlled writer locks the parent, checks role, scope and working status, and handles equivalent retries. The API writes bytes before metadata commit, and verifies size and digest again on download. Production quarantine and scanning state are not implemented yet.
+
 ### `alembic_version`
 
 Alembic-generated migration metadata, not an application entity.
@@ -200,6 +219,7 @@ Alembic-generated migration metadata, not an application entity.
 | `run_scheduled_deadline_escalations()` | Records qualifying overdue cycles, including unassigned tickets. |
 | `publish_ticket_history()` | Publishes public resolution history on resolution inserts and reopening history on matching audit inserts. |
 | `capture_audit_actor_name()` | Snapshots the actor's display name for new audit entries. |
+| `add_ticket_attachment(uuid, uuid, text, text, bigint, text)` | Records scoped attachment metadata, rejects closed-ticket writes and conflicting retry keys. |
 | `list_ticket_people_options()` | Returns distinct requester and assignee IDs and display names from tickets visible to an active caller. Uses a restricted security-definer function with function-local RLS scope and explicit role/ownership checks; direct user-name SELECT remains denied. |
 
 ## Access and indexing

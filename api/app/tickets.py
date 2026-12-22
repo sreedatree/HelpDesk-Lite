@@ -1,9 +1,10 @@
-from datetime import datetime
+from datetime import date, datetime, time, timedelta, timezone
+import re
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
 from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.exc import OperationalError, ProgrammingError, TimeoutError
@@ -20,6 +21,17 @@ TicketSearch = Annotated[str | None, Query(
     pattern=r"^[^\x00]*$",
     description="Case-insensitive text in the title or description, or an exact ticket UUID",
 )]
+def parse_calendar_date(value: object) -> date:
+    # Pydantic's default date parser also accepts numeric Unix timestamps.
+    # The filter contract accepts only ISO calendar dates.
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        raise ValueError("Use a calendar date in YYYY-MM-DD format.")
+    return date.fromisoformat(value)
+
+
+CalendarDate = Annotated[date, BeforeValidator(parse_calendar_date)]
+UpdatedFrom = Annotated[CalendarDate | None, Query(description="First updated date (YYYY-MM-DD, UTC, inclusive)")]
+UpdatedTo = Annotated[CalendarDate | None, Query(description="Last updated date (YYYY-MM-DD, UTC, inclusive)")]
 TICKET_LIST_ORDER = "updated_at DESC, id DESC"
 MAX_EXPORT_ROWS = 50_000
 
@@ -159,6 +171,8 @@ def ticket_list_filters(
     category_id: UUID | None = None,
     requester_id: UUID | None = None,
     assignee_id: AssigneeFilter | None = None,
+    updated_from: date | None = None,
+    updated_to: date | None = None,
 ):
     conditions = []
     filters = {}
@@ -186,6 +200,17 @@ def ticket_list_filters(
     elif assignee_id is not None:
         conditions.append("assignee_id = :assignee_id")
         filters["assignee_id"] = assignee_id
+    if updated_from is not None and updated_to is not None and updated_from > updated_to:
+        raise HTTPException(422, "Start date must be on or before the end date.")
+    if updated_to == date.max:
+        raise HTTPException(422, "End date must be before 9999-12-31.")
+    if updated_from is not None:
+        conditions.append("updated_at >= :updated_from")
+        filters["updated_from"] = datetime.combine(updated_from, time.min, tzinfo=timezone.utc)
+    if updated_to is not None:
+        # Next midnight is exclusive: include every instant on the selected end date.
+        conditions.append("updated_at < :updated_until")
+        filters["updated_until"] = datetime.combine(updated_to + timedelta(days=1), time.min, tzinfo=timezone.utc)
     search = q.strip() if q else ""
     if search:
         # A complete ticket ID uses the primary key. Other input is
@@ -220,14 +245,16 @@ def read_ticket_page(
     category_id: UUID | None = None,
     requester_id: UUID | None = None,
     assignee_id: AssigneeFilter | None = None,
+    updated_from: date | None = None,
+    updated_to: date | None = None,
 ) -> TicketPage:
+    predicate, filters = ticket_list_filters(status, overdue_only, q, priority, team_id, category_id, requester_id, assignee_id, updated_from, updated_to)
     with engine.connect().execution_options(isolation_level="REPEATABLE READ") as connection:
         with connection.begin():
             connection.execute(text("SET TRANSACTION READ ONLY"))
             set_ticket_identity(connection, account)
             # Both queries run as the application role under the same RLS
             # policies and transaction snapshot.
-            predicate, filters = ticket_list_filters(status, overdue_only, q, priority, team_id, category_id, requester_id, assignee_id)
             total = connection.execute(
                 text(f"SELECT count(*) FROM public.tickets {predicate}"),
                 filters,
@@ -260,13 +287,15 @@ def list_tickets(
     category_id: UUID | None = None,
     requester_id: UUID | None = None,
     assignee_id: AssigneeFilter | None = None,
+    updated_from: UpdatedFrom = None,
+    updated_to: UpdatedTo = None,
 ) -> TicketPage:
     engine = request.app.state.database
     if engine is None:
         raise HTTPException(503, "Ticket storage is unavailable.")
 
     try:
-        return read_ticket_page(engine, account, status, page, page_size, overdue_only=overdue_only, q=q, priority=priority, team_id=team_id, category_id=category_id, requester_id=requester_id, assignee_id=assignee_id)
+        return read_ticket_page(engine, account, status, page, page_size, overdue_only=overdue_only, q=q, priority=priority, team_id=team_id, category_id=category_id, requester_id=requester_id, assignee_id=assignee_id, updated_from=updated_from, updated_to=updated_to)
     except (OperationalError, TimeoutError) as error:
         raise HTTPException(503, "Ticket storage is unavailable.") from error
 
@@ -331,12 +360,14 @@ def export_tickets(
     category_id: UUID | None = None,
     requester_id: UUID | None = None,
     assignee_id: AssigneeFilter | None = None,
+    updated_from: UpdatedFrom = None,
+    updated_to: UpdatedTo = None,
 ) -> Response:
     engine = request.app.state.database
     if engine is None:
         raise HTTPException(503, "Ticket storage is unavailable.")
 
-    predicate, filters = ticket_list_filters(status, overdue_only, q, priority, team_id, category_id, requester_id, assignee_id)
+    predicate, filters = ticket_list_filters(status, overdue_only, q, priority, team_id, category_id, requester_id, assignee_id, updated_from, updated_to)
     try:
         with engine.connect().execution_options(isolation_level="REPEATABLE READ") as connection:
             with connection.begin():

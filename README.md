@@ -37,9 +37,9 @@ This is the original 18-story backlog with implementation status. **Complete** m
 | 2 | Report an issue | Complete | Validated submission, server routing/ownership, idempotent retry. |
 | 3 | See my authorized queue | Complete | Scoped list/details tested for seeded roles; hidden ticket returns 404. |
 | 4 | Claim and resolve work as an agent | Complete | Claim, start, priority and public resolution tested. |
-| 5 | Narrow a long list | In progress | Status, priority and overdue tested; team filter tested; category filter tested; people filters tested. Date range, sort and URL persistence remain. |
+| 5 | Narrow a long list | In progress | Status, priority and overdue tested; team filter tested; category filter tested; people filters tested. Updated-date range tested. Sort and URL persistence remain. |
 | 6 | Search from every screen | In progress | Queue search and exact ID tested; live typing tested; wider navigation and private-note checks remain. |
-| 7 | Export my results | In progress | XLSX parity, literal text and priority filtering tested; team filter tested; category filter tested; people filters tested; later filters remain. |
+| 7 | Export my results | In progress | XLSX parity, literal text and priority filtering tested; team filter tested; category filter tested; people filters tested; updated-date range tested; sorting remains. |
 | 8 | Discuss a ticket | Planned | Public comments and staff-only notes with server/database protections. |
 | 9 | Attach evidence | Planned | Private storage, upload limits, file validation and authorized downloads. |
 | 10 | Avoid overwriting another edit | In progress | Versioned writes and conflict handling implemented; review draft preservation and two-browser workflow. |
@@ -61,7 +61,7 @@ The phases are delivery milestones. The ordering follows implementation dependen
 | 1. Requirements and architecture | Complete | User stories, permissions, ERD/design, API sketches and wireframes. |
 | 2. Local full-stack foundation | Complete for local development | Next.js + FastAPI + PostgreSQL, seed accounts, migrations, health checks, RLS tests. Containerized setup and CI are tracked in phase 7. |
 | 3. Core ticket lifecycle | Complete | Create, read, route, claim, start, triage, resolve, reopen/follow-up; all three roles demonstrate allowed operations. |
-| 4. Search, filters, export and audit | **Current phase** | Scoped search and XLSX, audit history, search-as-you-type and initial chips tested. Team filter parity verified. Category filter verified. Requester and assignee filter parity and access verified. Next: date range, sorting and URL persistence. |
+| 4. Search, filters, export and audit | **Current phase** | Scoped search and XLSX, audit history, search-as-you-type and initial chips tested. Team filter parity verified. Category filter verified. Requester and assignee filter parity and access verified. Updated-date range verified. Next: sorting and URL persistence. |
 | 5. Collaboration and evidence | Planned | Public replies, staff-only comments, private Azure Blob storage, file validation and download authorization. |
 | 6. Production identity and administration | Planned | Entra ID, account mapping, admin CRUD, role changes, team assignment/reassignment, archive/restore, operational counts and audit. |
 | 7. Quality and delivery automation | Planned | CI, lint/dependency scans, fresh migrations, Docker Compose/Azurite, Chromium regression tests, responsive/accessibility review, pooled connection isolation. |

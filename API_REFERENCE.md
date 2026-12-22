@@ -42,11 +42,13 @@ All ticket handlers below are in [`api/app/tickets.py`](api/app/tickets.py). All
 | `category_id` | Optional UUID | Matches the ticket category; omitted includes any authorized category. Unknown or out-of-scope UUID returns zero matches; malformed UUID returns 422. |
 | `requester_id` | Optional UUID | Match tickets submitted by that user. |
 | `assignee_id` | Optional UUID or `unassigned` | Match tickets assigned to the user, or tickets with SQL NULL assignee. |
+| `updated_from` | Optional ISO date (YYYY-MM-DD) | Last updated on or after this UTC calendar date. |
+| `updated_to` | Optional ISO date (YYYY-MM-DD) | Last updated through this UTC calendar date, inclusive (must be before 9999-12-31). |
 | `overdue_only` | Boolean, default false | True returns working tickets at or beyond the deadline. |
 | `page` | Integer >= 1, default 1, max 2147483647 | List only; export includes all pages. |
 | `page_size` | Integer 1–100, default 25 | List only. |
 
-People parameters do not widen the caller’s access. Malformed values return 422; inaccessible UUIDs return zero matches. Filters combine with AND; order is updated_at descending, then ID descending. Export returns a workbook with headers even for zero matches, and rejects more than 50,000 matching rows (422). Example: `GET /api/v1/tickets?q=printer&status=open&priority=awaiting_triage`.
+People parameters do not widen the caller’s access. Malformed values return 422; inaccessible UUIDs return zero matches. Date bounds independently support open-ended ranges. The end date is converted to the exclusive next UTC midnight, and malformed or reversed ranges return 422. Dates apply to the same RLS-scoped rows in the list, count and Excel export. Filters combine with AND; order is updated_at descending, then ID descending. Export returns a workbook with headers even for zero matches, and rejects more than 50,000 matching rows (422). Example: `GET /api/v1/tickets?q=printer&status=open&priority=awaiting_triage`.
 
 Ticket summaries include `id, title, impact, status, priority, category_id, team_id, requester_id, assignee_id, created_at, updated_at, version, due_at, is_overdue`. List wraps summaries in `items, total, page, page_size`. Detail adds `description, resolution, resolution_history, public_history, reopen_deadline, follow_up_of_id`.
 

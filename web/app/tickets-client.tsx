@@ -27,7 +27,7 @@ type FilterOption = { id: string; name: string };
 const pageSize = 25;
 const searchDelayMs = 250;
 
-function ticketFilters(search: string, status: Status | "", overdueOnly: boolean, priority: PriorityFilter | "", teamId: string, categoryId: string, requesterId: string, assigneeId: string) {
+function ticketFilters(search: string, status: Status | "", overdueOnly: boolean, priority: PriorityFilter | "", teamId: string, categoryId: string, requesterId: string, assigneeId: string, updatedFrom: string, updatedTo: string) {
   const query = new URLSearchParams();
   if (search) query.set("q", search);
   if (status) query.set("status", status);
@@ -36,6 +36,8 @@ function ticketFilters(search: string, status: Status | "", overdueOnly: boolean
   if (categoryId) query.set("category_id", categoryId);
   if (requesterId) query.set("requester_id", requesterId);
   if (assigneeId) query.set("assignee_id", assigneeId);
+  if (updatedFrom) query.set("updated_from", updatedFrom);
+  if (updatedTo) query.set("updated_to", updatedTo);
   if (overdueOnly) query.set("overdue_only", "true");
   return query;
 }
@@ -69,10 +71,17 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   const [requesterOptions, setRequesterOptions] = useState<FilterOption[]>([]);
   const [assigneeOptions, setAssigneeOptions] = useState<FilterOption[]>([]);
   const [filterOptionsError, setFilterOptionsError] = useState("");
+  const [updatedFrom, setUpdatedFrom] = useState("");
+  const [updatedTo, setUpdatedTo] = useState("");
+  const [dateDraftFrom, setDateDraftFrom] = useState("");
+  const [dateDraftTo, setDateDraftTo] = useState("");
+  const [showDates, setShowDates] = useState(false);
+  const dateRangeInvalid = Boolean(dateDraftFrom && dateDraftTo && dateDraftFrom > dateDraftTo);
+  const hasDateRange = Boolean(updatedFrom || updatedTo);
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [page, setPage] = useState(1);
   const searchPending = searchDraft.trim() !== search;
-  const hasFilters = Boolean(search || status || priority || teamId || categoryId || requesterId || assigneeId || overdueOnly);
+  const hasFilters = Boolean(search || status || priority || teamId || categoryId || requesterId || assigneeId || hasDateRange || overdueOnly);
   const [refresh, setRefresh] = useState(0);
   const [result, setResult] = useState<TicketPage | null>(null);
   const [error, setError] = useState("");
@@ -107,7 +116,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   useEffect(() => {
     if (!token) return;
     const abort = new AbortController();
-    const query = ticketFilters(search, status, overdueOnly, priority, teamId, categoryId, requesterId, assigneeId);
+    const query = ticketFilters(search, status, overdueOnly, priority, teamId, categoryId, requesterId, assigneeId, updatedFrom, updatedTo);
     query.set("page", String(page));
     query.set("page_size", String(pageSize));
 
@@ -142,7 +151,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
 
     void load();
     return () => abort.abort();
-  }, [token, search, status, overdueOnly, priority, teamId, categoryId, requesterId, assigneeId, page, refresh]);
+  }, [token, search, status, overdueOnly, priority, teamId, categoryId, requesterId, assigneeId, updatedFrom, updatedTo, page, refresh]);
 
   // Filter choices cover the whole authorized queue, independent of the
   // current search, filters or page. Reload on account/queue refresh only.
@@ -203,7 +212,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     setExportError("");
 
     try {
-      const query = ticketFilters(search, status, overdueOnly, priority, teamId, categoryId, requesterId, assigneeId);
+      const query = ticketFilters(search, status, overdueOnly, priority, teamId, categoryId, requesterId, assigneeId, updatedFrom, updatedTo);
       const response = await fetch(`/api/local/tickets/export.xlsx?${query}`, {
         headers: { Authorization: `Bearer ${token}` },
         signal: controller.signal,
@@ -262,6 +271,25 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     setPage(1);
   }
 
+  function resetDateRange() {
+    setUpdatedFrom("");
+    setUpdatedTo("");
+    setDateDraftFrom("");
+    setDateDraftTo("");
+    setShowDates(false);
+  }
+
+  function applyDateRange(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (dateRangeInvalid) return;
+    if (updatedFrom !== dateDraftFrom || updatedTo !== dateDraftTo) {
+      prepareFilterChange();
+      setUpdatedFrom(dateDraftFrom);
+      setUpdatedTo(dateDraftTo);
+    }
+    setShowDates(false);
+  }
+
   function connect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft.trim()) return;
@@ -275,6 +303,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     setCategoryId("");
     setRequesterId("");
     setAssigneeId("");
+    resetDateRange();
     setOverdueOnly(false);
     setTeamOptions([]);
     setCategoryOptions([]);
@@ -304,6 +333,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     setCategoryId("");
     setRequesterId("");
     setAssigneeId("");
+    resetDateRange();
     setOverdueOnly(false);
     setRefresh(value => value + 1);
   }
@@ -336,6 +366,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
               setCategoryId("");
               setRequesterId("");
               setAssigneeId("");
+              resetDateRange();
               setTeamOptions([]);
               setCategoryOptions([]);
               setRequesterOptions([]);
@@ -428,14 +459,44 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
                     <option value={assigneeId}>Assignee: Unavailable</option>}
                   {assigneeOptions.map(person => <option key={person.id} value={person.id}>Assignee: {person.name}</option>)}
                 </select>
+                <button className="filter-chip" type="button" data-active={hasDateRange}
+                  aria-expanded={showDates} aria-controls="updated-date-range"
+                  onClick={() => {
+                    setDateDraftFrom(updatedFrom);
+                    setDateDraftTo(updatedTo);
+                    setShowDates(value => !value);
+                  }}>
+                  {hasDateRange ? updatedFrom && updatedTo ? `Updated: ${updatedFrom} to ${updatedTo}`
+                    : updatedFrom ? `Updated from ${updatedFrom}` : `Updated through ${updatedTo}` : "Date range"}
+                </button>
                 <button className="filter-chip" type="button" data-active={overdueOnly} aria-pressed={overdueOnly}
                   onClick={() => { prepareFilterChange(); setOverdueOnly(value => !value); }}>Overdue only</button>
-                {(status || priority || teamId || categoryId || requesterId || assigneeId || overdueOnly) && <button className="clear-filters" type="button" onClick={() => {
-                  prepareFilterChange(); setStatus(""); setPriority(""); setTeamId(""); setCategoryId(""); setRequesterId(""); setAssigneeId(""); setOverdueOnly(false);
+                {(status || priority || teamId || categoryId || requesterId || assigneeId || hasDateRange || overdueOnly) && <button className="clear-filters" type="button" onClick={() => {
+                  prepareFilterChange(); setStatus(""); setPriority(""); setTeamId(""); setCategoryId(""); setRequesterId(""); setAssigneeId(""); resetDateRange(); setOverdueOnly(false);
                 }}>Clear filters</button>}
               </div>
               <button type="button" onClick={() => { if (searchPending) prepareFilterChange(); else clearResults(); setRefresh(value => value + 1); }}>Refresh</button>
             </div>
+            {showDates && <form id="updated-date-range" className="date-range" aria-label="Updated date range"
+              onSubmit={applyDateRange}>
+              <p>Last updated (UTC). Either date can be left blank.</p>
+              <div className="date-range-controls">
+                <label>From
+                  <input type="date" value={dateDraftFrom} min="0001-01-01" max="9999-12-31"
+                    onChange={event => setDateDraftFrom(event.target.value)} />
+                </label>
+                <label>Through
+                  <input type="date" value={dateDraftTo} min="0001-01-01" max="9999-12-30"
+                    onChange={event => setDateDraftTo(event.target.value)} />
+                </label>
+                <button className="primary" type="submit" disabled={dateRangeInvalid}>Apply dates</button>
+                <button type="button" onClick={() => {
+                  if (hasDateRange) prepareFilterChange();
+                  resetDateRange();
+                }}>Clear dates</button>
+              </div>
+              {dateRangeInvalid && <p role="alert">Start date must be on or before the end date.</p>}
+            </form>}
             {filterOptionsError && <p className="notice" role="status">{filterOptionsError}</p>}
             {searchPending && <p className="notice search-progress" role="status">Updating search results…</p>}
             {result && !error && !searchPending && <div className="ticket-count" role="status">
@@ -449,24 +510,24 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
                     {useKendo ? <Grid data={result.items.map(ticket => ({
                       ...ticket,
                       priorityLabel: ticket.priority ? priorities[ticket.priority] : "Awaiting triage",
-                      updatedLabel: new Date(ticket.updated_at).toLocaleString(),
+                      updatedLabel: new Date(ticket.updated_at).toLocaleString(undefined, { timeZone: "UTC" }),
                     }))} dataItemKey="id">
                       <GridColumn field="title" title="Ticket" cells={{ data: ({ dataItem, tdProps }: GridCustomCellProps) =>
                         <td {...tdProps}>{titleButton(dataItem as Ticket)}</td> }} />
                       <GridColumn field="status" title="Status" cells={{ data: StatusCell }} />
                       <GridColumn field="priorityLabel" title="Priority" />
-                      <GridColumn field="updatedLabel" title="Updated" />
+                      <GridColumn field="updatedLabel" title="Updated (UTC)" />
                     </Grid> : (
                       <table className="ticket-table">
                         <thead><tr>
                           <th scope="col">Ticket</th><th scope="col">Status</th>
-                          <th scope="col">Priority</th><th scope="col">Updated</th>
+                          <th scope="col">Priority</th><th scope="col">Updated (UTC)</th>
                         </tr></thead>
                         <tbody>{result.items.map(ticket => <tr key={ticket.id}>
                           <th scope="row">{titleButton(ticket)}</th>
                           <td><TicketStatus status={ticket.status} is_overdue={ticket.is_overdue} /></td>
                           <td>{ticket.priority ? priorities[ticket.priority] : "Awaiting triage"}</td>
-                          <td>{new Date(ticket.updated_at).toLocaleString()}</td>
+                          <td>{new Date(ticket.updated_at).toLocaleString(undefined, { timeZone: "UTC" })}</td>
                         </tr>)}</tbody>
                       </table>
                     )}

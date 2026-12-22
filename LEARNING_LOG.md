@@ -403,3 +403,17 @@ After correcting migration 0018, I reapplied it using the database owner credent
 ### Next checkpoint
 
 Implement date range filtering, decide which ticket date field(s) to expose and make date boundaries consistent for the queue and Excel. Then add sorting and URL persistence. Category and People filters and both dependency manifests are ready to commit.
+
+
+## December 22, 2026 | Updated-date range filtering
+
+- Added optional `updated_from` and `updated_to` ISO calendar-date parameters to the ticket list and XLSX export APIs. The range targets `tickets.updated_at`, not creation or due dates.
+- The shared filter builder binds timezone-aware UTC datetimes: start is inclusive (`>=` at midnight) and end is exclusive (`<` the next midnight). This includes the entire selected final day without rounding away fractional seconds. Either boundary can be omitted.
+- Invalid calendar dates, non-date timestamps, reversed ranges and an end date beyond the representable next midnight return HTTP 422. SQL compares the existing timestamp column directly; there is no schema change or migration, and RLS still controls which rows are visible.
+- Extended the local Next.js proxy allowlist and shared query builder. The Date range chip opens a keyboard-accessible native date form. Applying a range resets pagination; Clear dates removes only date bounds; Clear filters, account switches and new ticket submission reset them. The grid now labels and displays Updated in UTC to match the Excel workbook.
+- Automated verification: 98 backend tests passed, including date validation, open-ended ranges, same-day and leap-day boundaries, and count/list/export predicate parity with combined filters. TypeScript and the Next.js production build passed.
+- Live acceptance pending: restart FastAPI and Next.js, sign in as Ari, compare same-day and open-ended ranges with visible Updated (UTC) values, combine with status/team/people and search, verify Excel IDs and count, test reversed dates and reset, then switch to Maya or Leo to verify scope. No new migration required. Next after acceptance: sorting followed by URL persistence.
+
+### Date range live acceptance confirmed
+
+The student confirmed the browser testing checklist passed on December 22, 2026. Updated-date filtering is accepted, including combined filters, date validation, Excel parity and role scope. Next checkpoint: server-side sorting and then URL persistence.

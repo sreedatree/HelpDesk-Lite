@@ -52,3 +52,7 @@ Run the dependency-free URL tests with Node 26:
 ```sh
 node --test tests/ticket-query.test.mjs
 ```
+
+## Admin assignment
+
+With migration 0022 and the Kim fixture applied, sign in as Ari. The admin queue shows an Assignment column with an Assign/Reassign shortcut to ticket details. Select an active agent and save; the grid and audit history refresh. A cross-team assignment grants direct ticket access without moving the routed team or resetting the SLA. Requesters and agents cannot assign tickets, and closed tickets have no assignment action. See the [API acceptance instructions](../api/README.md#test-admin-assignment-migration-0022).

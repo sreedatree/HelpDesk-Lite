@@ -98,6 +98,17 @@ Handlers in [api/app/ticket_attachments.py](api/app/ticket_attachments.py).
 
 All roles may upload to their visible working tickets and download from visible working or closed tickets. Hidden records return 404; new upload to a closed ticket or conflicting retry returns 409; empty or invalid name 422, oversized 413, unsupported or mismatched format 415. This is synthetic local testing only, not production Azure Blob or malware screening.
 
+## Admin assignment (migration 0022; local acceptance confirmed)
+
+Handlers in [api/app/ticket_assignment.py](api/app/ticket_assignment.py).
+
+| Method and path | Handler | Purpose |
+|---|---|---|
+| GET `/api/v1/tickets/assignment-agents` | `list_assignment_agents()` | Admin-only active agents, sorted by name; returns `id` (UUID), `name` (string), not account or contact details. |
+| POST `/api/v1/tickets/{ticket_id}/assign` | `assign_ticket()` | Admin-only version-checked assignment to an active agent. Body: `version` (positive integer), `assignee_id` (UUID). Returns updated TicketDetail (200). |
+
+Open and In progress tickets may be assigned across teams. Routing, priority, status and SLA are unchanged. A real reassignment increments version and records old/new assignee IDs and names in the same transaction. Selecting the current agent with the current version returns the existing detail without a duplicate event. Non-admins receive 403; missing/archived ticket 404; closed or stale ticket 409; invalid or inactive assignee 422; missing migration 503. No unassignment or notification delivery in this slice.
+
 ## Audit and deadlines
 
 | Method and path | Python handler | Purpose / access |

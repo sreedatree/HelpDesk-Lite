@@ -1,6 +1,6 @@
 # Database reference
 
-Current migration definitions through `0021_ticket_attachments` (local application and rollback-only SQL security checks confirmed by student; 0020 previously verified); migration 0019 previously verified. Migration 0017 grants restricted access to team names; migration 0018 adds a scoped function to read participant display names without granting direct user-name access. Migration 0018 adds no tables or columns. Subsequent updated-date filtering, sorting, and URL persistence use the existing schema and require no migrations. Migration 0019 adds public replies; migration 0020 adds isolated staff notes. This reference describes **13 application tables and the Alembic migration tracker**, not proposed future tables. PostgreSQL is the source of truth; the [migrations](api/migrations/versions/) define the schema and the [RLS lab](docs/rls.md) demonstrates access.
+Current migration definitions through `0022_admin_ticket_assignment` (0022 local acceptance confirmed by student; 0021 previously confirmed); migration 0019 previously verified. Migration 0017 grants restricted access to team names; migration 0018 adds a scoped function to read participant display names without granting direct user-name access. Migration 0018 adds no tables or columns. Subsequent updated-date filtering, sorting, and URL persistence use the existing schema and require no migrations. Migration 0019 adds public replies; migration 0020 adds isolated staff notes. This reference describes **13 application tables and the Alembic migration tracker**, not proposed future tables. PostgreSQL is the source of truth; the [migrations](api/migrations/versions/) define the schema and the [RLS lab](docs/rls.md) demonstrates access.
 
 **PK** = primary key; **FK** = foreign key; **nullable** = SQL NULL is permitted. All columns are NOT NULL unless explicitly described as nullable or optional. UUID is a unique identifier type; TIMESTAMPTZ is PostgreSQL's timezone-aware timestamp; JSONB stores structured JSON in a queryable binary representation.
 
@@ -221,6 +221,10 @@ Alembic-generated migration metadata, not an application entity.
 | `capture_audit_actor_name()` | Snapshots the actor's display name for new audit entries. |
 | `add_ticket_attachment(uuid, uuid, text, text, bigint, text)` | Records scoped attachment metadata, rejects closed-ticket writes and conflicting retry keys. |
 | `list_ticket_people_options()` | Returns distinct requester and assignee IDs and display names from tickets visible to an active caller. Uses a restricted security-definer function with function-local RLS scope and explicit role/ownership checks; direct user-name SELECT remains denied. |
+| `list_assignment_agents()` | Returns only active agent UUIDs and names to a verified active admin. |
+| `admin_assign_ticket(uuid, integer, uuid)` | Locks the ticket and active accounts, checks version and working status, updates assignee/version/timestamp and writes the assignment audit atomically. Same-agent requests at the current version do not write. |
+
+Migration 0022 adds no tables or columns. It adds two narrowly granted security-definer functions and owner-only ticket/audit policies; there is no new direct application-role user-directory or assignment write grant. Audit actions `ticket_assigned` and `ticket_reassigned` capture old/new assignee IDs and names in the existing JSONB `changed_fields`. The existing SLA and routing fields are unchanged.
 
 ## Access and indexing
 

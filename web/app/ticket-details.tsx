@@ -34,10 +34,12 @@ type Details = {
   resolution_history: { cycle_no: number; closed_at: string; public_summary: string }[];
 };
 
-type TicketAction = "claim" | "start" | "resolve" | "reopen" | "priority";
+type AssignmentAgent = { id: string; name: string };
+type TicketAction = "assign" | "claim" | "start" | "resolve" | "reopen" | "priority";
 type Priority = keyof typeof priorityLabels;
 
 const actionMessages: Record<TicketAction, string> = {
+  assign: "Ticket assignment saved.",
   claim: "Ticket assigned to you.",
   start: "Ticket moved to In progress.",
   resolve: "Ticket resolved and closed.",
@@ -64,6 +66,10 @@ export default function TicketDetails({
   const [action, setAction] = useState<TicketAction | null>(null);
   const [actionMessage, setActionMessage] = useState("");
   const [resolution, setResolution] = useState("");
+  const [agents, setAgents] = useState<AssignmentAgent[] | null>(null);
+  const [agentError, setAgentError] = useState("");
+  const [agentRefresh, setAgentRefresh] = useState(0);
+  const [selectedAssignee, setSelectedAssignee] = useState("");
   const [priority, setPriority] = useState<Priority | "">("");
   const [showFollowup, setShowFollowup] = useState(false);
   const followupButton = useRef<HTMLButtonElement>(null);
@@ -113,8 +119,33 @@ export default function TicketDetails({
     return () => abort.abort();
   }, [id, token, attempt]);
 
+  useEffect(() => {
+    if (viewer?.role !== "admin") return;
+    const controller = new AbortController();
+    async function loadAgents() {
+      setAgents(null);
+      setAgentError("");
+      try {
+        const response = await fetch("/api/local/tickets/assignment-agents", {
+          headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: controller.signal,
+        });
+        if (!response.ok) {
+          const payload = await response.json().catch(() => null);
+          throw new Error(typeof payload?.detail === "string" ? payload.detail : "Couldn’t load agents.");
+        }
+        const data: AssignmentAgent[] = await response.json();
+        if (!controller.signal.aborted) setAgents(data);
+      } catch (error) {
+        if (!controller.signal.aborted) setAgentError(error instanceof Error ? error.message : "Couldn’t load agents.");
+      }
+    }
+    void loadAgents();
+    return () => controller.abort();
+  }, [viewer?.role, token, agentRefresh]);
+
   async function updateTicket(nextAction: TicketAction) {
     if (!ticket || pendingAction.current) return;
+    if (nextAction === "assign" && (!selectedAssignee || selectedAssignee === ticket.assignee_id || viewer?.role !== "admin")) return;
     const abort = new AbortController();
     pendingAction.current = abort;
     setAction(nextAction);
@@ -124,6 +155,7 @@ export default function TicketDetails({
       const body = { version: ticket.version,
         ...(nextAction === "resolve" ? { resolution: resolution.trim() } : {}),
         ...(nextAction === "priority" ? { priority } : {}),
+        ...(nextAction === "assign" ? { assignee_id: selectedAssignee } : {}),
       };
       const response = await fetch(nextAction === "priority" ? ticketUrl : `${ticketUrl}/${nextAction}`, {
         method: nextAction === "priority" ? "PATCH" : "POST",
@@ -138,9 +170,11 @@ export default function TicketDetails({
         setTicket(updated);
         if (nextAction === "resolve") setResolution("");
         if (nextAction === "priority") setPriority("");
+        if (nextAction === "assign") setSelectedAssignee("");
         setActionMessage(actionMessages[nextAction]);
         onChanged();
       } else if (response.status === 409 || response.status === 404) {
+        if (nextAction === "assign") { setSelectedAssignee(""); setAgentRefresh(value => value + 1); }
         setTicket(null);
         const payload = await response.json().catch(() => null);
         if (abort.signal.aborted) return;
@@ -149,6 +183,13 @@ export default function TicketDetails({
           : "The ticket changed. Review its updated details before trying again.");
         setAttempt(value => value + 1);
         onChanged();
+      } else if (nextAction === "assign" && response.status === 422) {
+        const payload = await response.json().catch(() => null);
+        if (!abort.signal.aborted) {
+          setActionMessage(typeof payload?.detail === "string" ? payload.detail : "Choose an active support agent.");
+          setSelectedAssignee("");
+          setAgentRefresh(value => value + 1);
+        }
       } else {
         setActionMessage(response.status === 401 ? "Your local sign-in expired. Switch accounts to sign in again." :
           response.status === 403 ? "You don’t have permission to change this ticket." :
@@ -200,7 +241,8 @@ export default function TicketDetails({
             <time dateTime={ticket.due_at}>{new Date(ticket.due_at).toLocaleString()}</time>
           </dd></div>}
           <div><dt>Assignment</dt><dd>{ticket.assignee_id === null ? "Unassigned" :
-            ticket.assignee_id === viewer?.id ? "Assigned to you" : "Assigned"}</dd></div>
+            ticket.assignee_id === viewer?.id ? "Assigned to you" :
+              viewer?.role === "admin" ? agents?.find(agent => agent.id === ticket.assignee_id)?.name ?? "Assigned" : "Assigned"}</dd></div>
           <div><dt>Impact</dt><dd>{impactLabels[ticket.impact]}</dd></div>
           <div><dt>Ticket ID</dt><dd>{ticket.id}</dd></div>
           {ticket.follow_up_of_id && <div><dt>Original ticket</dt><dd>
@@ -211,6 +253,30 @@ export default function TicketDetails({
           <div><dt>Created</dt><dd>{new Date(ticket.created_at).toLocaleString()}</dd></div>
           <div><dt>Updated</dt><dd>{new Date(ticket.updated_at).toLocaleString()}</dd></div>
         </dl>
+        {viewer?.role === "admin" && ticket.status !== "closed" &&
+          <section className="ticket-comments" aria-labelledby="assignment-heading">
+            <div className="heading">
+              <h3 id="assignment-heading">Assign support agent</h3>
+              <button type="button" disabled={action !== null || (!agents && !agentError)}
+                onClick={() => { setSelectedAssignee(""); setAgentRefresh(value => value + 1); }}>Refresh agents</button>
+            </div>
+            {agentError ? <p role="alert">{agentError}</p> : agents === null ? <p role="status">Loading agents…</p> :
+              agents.length === 0 ? <p>No active support agents are available.</p> :
+                <form className="form-row" onSubmit={event => { event.preventDefault(); void updateTicket("assign"); }}>
+                  <label htmlFor="ticket-assignee">Support agent</label>
+                  <select id="ticket-assignee" value={selectedAssignee} disabled={action !== null}
+                    onChange={event => setSelectedAssignee(event.target.value)}>
+                    <option value="">Choose an agent</option>
+                    {agents.map(agent => <option key={agent.id} value={agent.id}
+                      disabled={agent.id === ticket.assignee_id}>{agent.name}{agent.id === ticket.assignee_id ? " (current)" : ""}</option>)}
+                  </select>
+                  <button className="primary" type="submit" disabled={action !== null || !selectedAssignee ||
+                    selectedAssignee === ticket.assignee_id || !agents.some(agent => agent.id === selectedAssignee)}>
+                    {action === "assign" ? "Saving…" : ticket.assignee_id ? "Reassign ticket" : "Assign ticket"}
+                  </button>
+                </form>}
+            <p>Assignment keeps the ticket’s routing team, status and resolution target unchanged.</p>
+          </section>}
         {(viewer?.role === "agent" || viewer?.role === "admin") && ticket.status !== "closed" &&
           <form className="form-row" onSubmit={event => {
             event.preventDefault();

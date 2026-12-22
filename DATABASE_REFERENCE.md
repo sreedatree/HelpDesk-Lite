@@ -1,0 +1,224 @@
+# Database reference
+
+Current schema through migration `0020_internal_ticket_notes` (local upgrade and direct SQL security checks confirmed); migration 0019 previously verified. Migration 0017 grants restricted access to team names; migration 0018 adds a scoped function to read participant display names without granting direct user-name access. Migration 0018 adds no tables or columns. Subsequent updated-date filtering, sorting, and URL persistence use the existing schema and require no migrations. Migration 0019 adds public replies; migration 0020 adds isolated staff notes. This reference describes **12 application tables and the Alembic migration tracker**, not proposed future tables. PostgreSQL is the source of truth; the [migrations](api/migrations/versions/) define the schema and the [RLS lab](docs/rls.md) demonstrates access.
+
+**PK** = primary key; **FK** = foreign key; **nullable** = SQL NULL is permitted. All columns are NOT NULL unless explicitly described as nullable or optional. UUID is a unique identifier type; TIMESTAMPTZ is PostgreSQL's timezone-aware timestamp; JSONB stores structured JSON in a queryable binary representation.
+
+### `users`
+
+Stores the accounts that request support, work tickets, or administer the app.
+
+| Column | PostgreSQL type | What it does |
+|---|---|---|
+| `id` | UUID | PK. The app uses this ID to identify a user and link their tickets. |
+| `tenant_id` | UUID | Identifies the Microsoft Entra organization. |
+| `entra_oid` | UUID | Identifies the account within that organization. The pair `(tenant_id, entra_oid)` is unique. |
+| `display_name` | TEXT | Name shown in the app. |
+| `verified_email` | TEXT | Verified email, when available. Nullable. |
+| `role` | TEXT | `requester`, `agent`, or `admin`. Defaults to `requester`. |
+| `is_active` | BOOLEAN | Whether the account is active. Defaults to true. |
+
+### `teams`
+
+Defines support queues such as Hardware and Network.
+
+| Column | PostgreSQL type | What it does |
+|---|---|---|
+| `id` | UUID | PK for the team. |
+| `name` | TEXT | Unique team name. |
+| `is_active` | BOOLEAN | Whether the team is active and eligible for new routing. Defaults to true. |
+
+### `team_members`
+
+Connects agents to teams. The two columns together form the PK, so the same agent–team pair can appear only once.
+
+| Column | PostgreSQL type | What it does |
+|---|---|---|
+| `team_id` | UUID | FK to `teams.id`. |
+| `user_id` | UUID | FK to `users.id`. |
+
+### `categories`
+
+Stores the issue types a requester can select and determines which team receives a new ticket.
+
+| Column | PostgreSQL type | What it does |
+|---|---|---|
+| `id` | UUID | PK for the category. |
+| `name` | TEXT | Unique label shown in the form, such as Networking. |
+| `team_id` | UUID | FK to `teams.id`. Supplies the default routing team for a new ticket. |
+| `is_active` | BOOLEAN | Whether requesters can still choose the category. Defaults to true. |
+
+### `tickets`
+
+Stores the original request, its support queue, and the current state of the work.
+
+| Column | PostgreSQL type | What it does |
+|---|---|---|
+| `id` | UUID | PK. PostgreSQL generates the ticket ID by default. |
+| `requester_id` | UUID | FK to `users.id`. Identifies who submitted the ticket. |
+| `assignee_id` | UUID | FK to `users.id`. Identifies the assigned agent. Nullable while unassigned. |
+| `category_id` | UUID | FK to `categories.id`. Records which category the requester selected. |
+| `team_id` | UUID | FK to `teams.id`. Records the ticket’s queue even if the category’s default changes later. |
+| `follow_up_of_id` | UUID | Optional FK to `tickets.id` for a new ticket linked to an earlier closed ticket. |
+| `request_id` | UUID | Submission ID from the form. Unique per requester, so a retry can find the original ticket. |
+| `title` | TEXT | Short description shown in the list. |
+| `description` | TEXT | Full report shown in ticket details. |
+| `impact` | TEXT | The requester’s report of how much the issue affects their work. |
+| `status` | TEXT | Current state. Defaults to `open`. The schema also allows `in_progress` and `closed`. |
+| `priority` | TEXT | Staff priority. Nullable while awaiting triage. |
+| `version` | INTEGER | Edit counter starting at 1. An update with an old version can be rejected. |
+| `cycle_no` | INTEGER | Resolution cycle number starting at 1. Increases when a ticket is reopened. |
+| `created_at` | TIMESTAMPTZ | When the ticket was created. |
+| `updated_at` | TIMESTAMPTZ | When the ticket was last updated. Used to order the queue. |
+| `cycle_started_at` | TIMESTAMPTZ | Start of the current resolution cycle. |
+| `closed_at` | TIMESTAMPTZ | When the ticket was closed. Nullable while open or in progress. |
+| `deleted_at` | TIMESTAMPTZ | Archive timestamp. Nullable for tickets in normal results. |
+| `sla_started_at` | TIMESTAMPTZ | When the service-level clock started for the current cycle. Nullable until triage. |
+| `due_at` | TIMESTAMPTZ | Resolution target calculated from the clock start and the current priority. Nullable until triage. |
+| `original_submission` | JSONB | Snapshot of title, description, category ID, and impact at creation. Used to compare a retry against the original request. |
+
+### `audit_log`
+
+Records changes such as claiming a ticket and starting work. The API saves the audit entry in the same transaction as the ticket update.
+
+| Column | PostgreSQL type | What it does |
+|---|---|---|
+| `id` | UUID | PK. Generated by PostgreSQL by default. |
+| `actor_id` | UUID | FK to `users.id`. Who made the change. |
+| `ticket_id` | UUID | FK to `tickets.id`. Which ticket changed. |
+| `action` | TEXT | Event name, such as `ticket_claimed` or `ticket_started`. |
+| `changed_fields` | JSONB | Structured before-and-after values. |
+| `occurred_at` | TIMESTAMPTZ | When the event was recorded. |
+| `actor_name` | TEXT | Display-name snapshot captured on insert (older rows backfilled in migration 0016). |
+
+### `resolutions`
+
+Stores the public resolution and closure details for each completed ticket cycle. The pair `(ticket_id, cycle_no)` is unique, so reopening can start a new cycle while leaving the earlier resolution intact.
+
+| Column | PostgreSQL type | What it does |
+|---|---|---|
+| `id` | UUID | PK for the resolution. Generated by PostgreSQL by default. |
+| `ticket_id` | UUID | FK to `tickets.id`. Which ticket was closed. |
+| `cycle_no` | INTEGER | Which resolution cycle ended. |
+| `closed_by` | UUID | FK to `users.id`. Who closed the ticket. |
+| `assignee_id` | UUID | Optional FK to `users.id`. The assigned agent at closure. |
+| `team_id` | UUID | FK to `teams.id`. The ticket's team at closure. |
+| `category_id` | UUID | FK to `categories.id`. The category at closure. |
+| `cycle_started_at` | TIMESTAMPTZ | When that cycle began. |
+| `due_at` | TIMESTAMPTZ | The resolution target at closure, if one was set. |
+| `closed_at` | TIMESTAMPTZ | When the ticket was closed for this cycle. |
+| `public_summary` | TEXT | The resolution note the requester can read. |
+
+### `deadline_reminders`
+
+Records delivery of a resolution reminder to an assigned agent. The composite PK prevents duplicate reminders for a ticket cycle. [Migration 0012](api/migrations/versions/0012_deadline_reminders.py).
+
+| Column | PostgreSQL type | What it does |
+|---|---|---|
+| `ticket_id` | UUID | Composite PK; FK to `tickets.id`. |
+| `cycle_no` | INTEGER | Composite PK; positive resolution-cycle number. |
+| `recipient_id` | UUID | FK to `users.id`; agent receiving the reminder. |
+| `due_at` | TIMESTAMPTZ | Deadline captured at reminder creation. |
+| `created_at` | TIMESTAMPTZ | Time recorded; defaults to statement timestamp. |
+
+### `deadline_escalations`
+
+Records an overdue ticket cycle for admin review. A closure removes the active escalation from the queue but preserves the record. [Migration 0014](api/migrations/versions/0014_deadline_escalations.py).
+
+| Column | PostgreSQL type | What it does |
+|---|---|---|
+| `ticket_id` | UUID | Composite PK; FK to `tickets.id`. |
+| `cycle_no` | INTEGER | Composite PK; positive resolution-cycle number. |
+| `due_at` | TIMESTAMPTZ | Missed deadline at escalation. |
+| `created_at` | TIMESTAMPTZ | Time the escalation was recorded; defaults to statement timestamp. |
+
+### `ticket_history_events`
+
+Public history of resolution and reopening actions. [Migration 0015](api/migrations/versions/0015_public_ticket_history.py).
+
+| Column | PostgreSQL type | What it does |
+|---|---|---|
+| `id` | UUID | PK, generated by PostgreSQL. |
+| `ticket_id` | UUID | FK to `tickets.id`. |
+| `kind` | TEXT | Either `resolved` or `reopened`. |
+| `actor_name` | TEXT | Display-name snapshot at the time of the event (older events backfilled). |
+| `occurred_at` | TIMESTAMPTZ | When the action occurred. |
+| `resolution_id` | UUID | Optional, unique FK to `resolutions.id`; required for resolved events and absent for reopened events. |
+
+### `ticket_comments`
+
+Append-only public replies attached to a ticket. The author and role labels are captured when posted. Private staff notes use a separate table below.
+
+| Column | PostgreSQL type | What it does |
+|---|---|---|
+| `id` | UUID | PK, server-generated. |
+| `ticket_id` | UUID | FK to tickets.id. |
+| `author_id` | UUID | FK to users.id, derived from authenticated identity. |
+| `author_name` | TEXT | Snapshot of the author's display name. |
+| `author_role` | TEXT | Role snapshot: requester, agent or admin. |
+| `request_id` | UUID | Retry key, unique with ticket_id and author_id. |
+| `body` | TEXT | Nonblank public reply, 1–5000 characters. |
+| `created_at` | TIMESTAMPTZ | Server-generated timestamp. |
+
+The recent-comments index orders by ticket_id, created_at descending, and ID descending. RLS grants only scoped reads of the public fields to helpdesk_app. The owner-controlled `add_public_ticket_comment(uuid, uuid, text)` function verifies the actual active account, locks the authorized parent ticket, checks working state and retry key, derives author metadata, and inserts a reply. No direct app-role INSERT, UPDATE or DELETE grant. Ticket state and version are not modified.
+
+### `ticket_internal_notes`
+
+Staff-only append-only notes, kept physically separate from public replies to prevent accidental inclusion in requester-facing queries.
+
+| Column | PostgreSQL type | What it does |
+|---|---|---|
+| `id` | UUID | PK, generated by the database. |
+| `ticket_id` | UUID | FK to tickets.id; parent access determines note scope. |
+| `author_id` | UUID | FK to users.id; derived from verified identity. |
+| `author_name` | TEXT | Snapshot of the staff author's display name. |
+| `author_role` | TEXT | Agent or admin only; captured when added. |
+| `request_id` | UUID | Safe retry key; unique per ticket and author. |
+| `body` | TEXT | Nonblank staff-only text, 1–5000 characters. |
+| `created_at` | TIMESTAMPTZ | Database-generated timestamp. |
+
+The RLS policy requires an active matching staff role and a visible non-archived parent. The app role can select only public-to-staff response columns; direct mutations are denied. `add_internal_ticket_note(uuid, uuid, text)` repeats the role/scope checks, uses the migration 0019 parent lock, blocks new writes to Closed tickets, and preserves identical retries. Neither public replies nor ticket lifecycle timestamps/version are changed. No notes are copied into search, Excel, public details, notifications or audit payloads.
+
+### `alembic_version`
+
+Alembic-generated migration metadata, not an application entity.
+
+| Column | PostgreSQL type | What it does |
+|---|---|---|
+| `version_num` | VARCHAR(32) | PK; revision currently applied to this database. |
+
+## Database functions
+
+| Function | Purpose |
+|---|---|
+| `capture_ticket_submission()` | Captures the original JSONB submission before insert for safe retry comparison. |
+| `check_agent_ticket_transition()` | Enforces permitted staff transitions and version increments. |
+| `check_ticket_cycle_change()` | Protects resolution cycle changes and reopening rules. |
+| `check_ticket_followup()` | Ensures the linked original is an eligible closed ticket owned by the requester. |
+| `set_ticket_priority_deadline()` | Sets the SLA start and calculates deadlines when priority changes. |
+| `run_scheduled_deadline_reminders()` | Creates qualifying assigned-agent reminders once per cycle. |
+| `run_scheduled_deadline_escalations()` | Records qualifying overdue cycles, including unassigned tickets. |
+| `publish_ticket_history()` | Publishes public resolution history on resolution inserts and reopening history on matching audit inserts. |
+| `capture_audit_actor_name()` | Snapshots the actor's display name for new audit entries. |
+| `list_ticket_people_options()` | Returns distinct requester and assignee IDs and display names from tickets visible to an active caller. Uses a restricted security-definer function with function-local RLS scope and explicit role/ownership checks; direct user-name SELECT remains denied. |
+
+## Access and indexing
+
+The API uses restricted `helpdesk_app` credentials; migrations use `helpdesk_owner`. The API sets transaction-local identity and role. RLS protects ticket rows, team memberships, accounts and protected workflow records. Audit reads are admin-only; public history follows ticket visibility. The ticket queue excludes archived rows. See [permission matrix](docs/permissions.md) and [RLS checks](docs/rls.md).
+
+The base schema indexes team membership by user/team, and active ticket rows by requester, routing team or assignee, then updated time and ID. Later migrations index workflow history and reminders. Unique constraints also protect identity, retry keys and per-cycle records.
+
+## Inspect the live database
+
+From a private psql session in the local database:
+
+```sql
+SELECT table_name, column_name, data_type, is_nullable
+FROM information_schema.columns
+WHERE table_schema = 'public'
+ORDER BY table_name, ordinal_position;
+
+SELECT version_num FROM alembic_version;
+```
+
+Use a database account allowed to inspect the schema, without exposing its password. The table definition command `\d+ public.tickets` includes indexes and constraints. These queries are read-only. This document is based on the migrations, not a new inspection of the live database.

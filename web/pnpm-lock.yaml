@@ -1,0 +1,1693 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      '@progress/kendo-data-query':
+        specifier: 1.7.4
+        version: 1.7.4
+      '@progress/kendo-licensing':
+        specifier: 1.13.1
+        version: 1.13.1
+      '@progress/kendo-react-grid':
+        specifier: 15.1.0
+        version: 15.1.0(24f0ff13c271e178195726b62e44aa26)
+      '@progress/kendo-svg-icons':
+        specifier: 5.5.0
+        version: 5.5.0
+      '@progress/kendo-theme-meridian':
+        specifier: 14.5.0
+        version: 14.5.0
+      next:
+        specifier: 16.4.5
+        version: 16.4.5(@types/node@20.19.43)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      react:
+        specifier: 19.2.4
+        version: 19.2.4
+      react-dom:
+        specifier: 19.2.4
+        version: 19.2.4(react@19.2.4)
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+    devDependencies:
+      '@types/node':
+        specifier: ^20
+        version: 20.19.43
+      '@types/react':
+        specifier: ^19.3
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19
+        version: 19.3.0(@types/react@19.3.4)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
+packages:
+
+  '@babel/runtime@7.29.20':
+    resolution: {integrity: sha512-Q7uQeXR2XfuvErVZpkPQR71QDIuQ7jNCDgERD8JWLWyREcNj3MGHnt8DMstJPlCnwx5SwNcDsg7ZB/5GqcW+LQ==}
+    engines: {node: '>=6.9.0'}
+
+  '@emnapi/runtime@1.11.3':
+    resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
+
+  '@img/colour@1.1.0':
+    resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
+    engines: {node: '>=18'}
+
+  '@img/sharp-darwin-arm64@0.35.6':
+    resolution: {integrity: sha512-KYADSb7k/uEBsH4qROTt7d3Kyw/6EhJ7U3cfAnS3lNLahelMWpLkCNkkYQEcC0fvo2B5v4zbRS+iNvcARKS57A==}
+    engines: {node: '>=20.9.0'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@img/sharp-darwin-x64@0.35.6':
+    resolution: {integrity: sha512-JmPryNzWaIMVgJp0wtGH9Cnzg2y9iZBCh0ZpydpjX81GrrJ6TV5fdZ2iqY/41dzXZNi7zUfNCrOEO/gyxb9WzA==}
+    engines: {node: '>=20.9.0'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@img/sharp-freebsd-wasm32@0.35.6':
+    resolution: {integrity: sha512-LJKJXPzEEodPm/sxojGM3Hyw+ZRLEyiGWb7kbFSKp45Myu5z6Nz8AtXvPxRPYLqrovf57fVx2vMJjp8QpyK1kw==}
+    engines: {node: '>=20.9.0'}
+    os: [freebsd]
+
+  '@img/sharp-libvips-darwin-arm64@1.3.5':
+    resolution: {integrity: sha512-MJiGpG6czDeMzK6UdnrrCLYJEouGtLtsqiZZK8MOk0i+GPuKQ+lcpt7Hdi28h5Q0PLGpgTSm1AdWtAxSn6CD+A==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@img/sharp-libvips-darwin-x64@1.3.5':
+    resolution: {integrity: sha512-jFJxbGYWkY2heVwjNBMGq0C3p/iXO185mnTXXHmMsSU++/gUJRKRaeyEkNXAMq4/G5S+0wgI9cgJi6uPI+N1xw==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@img/sharp-libvips-linux-arm64@1.3.5':
+    resolution: {integrity: sha512-uobFASVW42cKPBb+Vzk/ISzq9POzJ2BurZFvZqamTctzBxcAHc8mOBg3m+kxywHoDaOFziZeTg6uCcMv3s3vkA==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@img/sharp-libvips-linux-arm@1.3.5':
+    resolution: {integrity: sha512-rxz62CIW3nu8nVQtjNzLsxU3I590vF3KyD5WIlGAxkFRAF8SRgCxuwJDxMUDFoRXDohHFuBO9l3KNOBY4FfPzQ==}
+    cpu: [arm]
+    os: [linux]
+    libc: [glibc]
+
+  '@img/sharp-libvips-linux-ppc64@1.3.5':
+    resolution: {integrity: sha512-GGNQrxW1GlzSrAYU1s0e6Uf8w24xefGnqxdeC5nebMq/3vG5zhn1nejvUOEmCP97K2W8OnE3jkz+mJiYZonR9g==}
+    cpu: [ppc64]
+    os: [linux]
+    libc: [glibc]
+
+  '@img/sharp-libvips-linux-riscv64@1.3.5':
+    resolution: {integrity: sha512-GPkVkpYZ0SUIntq4rVW5rdw9MDYCMHnRk4rk7jUb9kyBHaK4hZIyzaco5c4scbcOrihrx00ju2moYIVwaQb76g==}
+    cpu: [riscv64]
+    os: [linux]
+    libc: [glibc]
+
+  '@img/sharp-libvips-linux-s390x@1.3.5':
+    resolution: {integrity: sha512-euEyiYAiYzQsQaMiD2ozdHIhv6z7zpQAQ/+DF4U+rK+WX5O/HOtoUG4gzE9RDG3SnH14fjmb0doIETOmSXIXnQ==}
+    cpu: [s390x]
+    os: [linux]
+    libc: [glibc]
+
+  '@img/sharp-libvips-linux-x64@1.3.5':
+    resolution: {integrity: sha512-3VGDsRGFGVidz6AIeLWYxNlo6yZizVkEr0O3dgex6rsNHtCm6jgIj6bseSfOamn8Nq/Hcw6JZ9TxTT5ASjy+Sg==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@img/sharp-libvips-linuxmusl-arm64@1.3.5':
+    resolution: {integrity: sha512-9HL8D3phclHet2O7tYDc2iCvXWwK53K2Aq8vAhyRP0sGlaaPkNrjPSIHB0Zv70OV/k2XEOfM/R/TOQZf5YqTuA==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@img/sharp-libvips-linuxmusl-x64@1.3.5':
+    resolution: {integrity: sha512-jqKulDPZucLJvnGhItA8h48eIiV8NbN5pPhYfv2KOYAA7JhuKSLIyrkhXcSoOpeTGpp6M9ALEPWR3WSD1lWTFg==}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@img/sharp-linux-arm64@0.35.6':
+    resolution: {integrity: sha512-XcdFuf3VFqBnbe6GzK2HJVrm4qxZFjvVt7MUO3+kIY2vVVt92/6RgnFlyYPr2jIMMYh2L0u3y6Cu51W+vlDeXg==}
+    engines: {node: '>=20.9.0'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@img/sharp-linux-arm@0.35.6':
+    resolution: {integrity: sha512-Bt+upJ9wz8U77LRFAX+Js8m4YV77rSJzQaproiujWp+iuGixrb5K7fiB45r4z6Ggr2bNKtwOTAAYz/QwfLtGjw==}
+    engines: {node: '>=20.9.0'}
+    cpu: [arm]
+    os: [linux]
+    libc: [glibc]
+
+  '@img/sharp-linux-ppc64@0.35.6':
+    resolution: {integrity: sha512-kjOL3DyNNtMZp/yMMNjak5F0LrAB0tdkI23mq5vLBqKBbT/z4+Xm3BIt588j/1OIuj2/zT37B6HuuL65KLDUJQ==}
+    engines: {node: '>=20.9.0'}
+    cpu: [ppc64]
+    os: [linux]
+    libc: [glibc]
+
+  '@img/sharp-linux-riscv64@0.35.6':
+    resolution: {integrity: sha512-Py3xmzx9Kdfon125Y8mhUxty+8HT002EZvXpO/5ChlBUssL7/wTsdioqe90ssgcKUacBIY6XPWDCNy3ga3vO7g==}
+    engines: {node: '>=20.9.0'}
+    cpu: [riscv64]
+    os: [linux]
+    libc: [glibc]
+
+  '@img/sharp-linux-s390x@0.35.6':
+    resolution: {integrity: sha512-zaUowlVkx7BNhLh4FwTiR3rPK24BzgdS31V2FBdYZPVPqCjevlWj+UyoEvAjUEsaVAIBBWvJ3ykExLgMAIz/rQ==}
+    engines: {node: '>=20.9.0'}
+    cpu: [s390x]
+    os: [linux]
+    libc: [glibc]
+
+  '@img/sharp-linux-x64@0.35.6':
+    resolution: {integrity: sha512-z3/TzV7HWy04uyYKJwZPoUIbiKeFhDZCfDbnSs8QidcXNT+EIWm5TqveYCRqcpN3prdZsG4rp58ImdPZXmeKQQ==}
+    engines: {node: '>=20.9.0'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@img/sharp-linuxmusl-arm64@0.35.6':
+    resolution: {integrity: sha512-1Zm1Fls7MArY5PYUDb9NXjm12oKCmhMoT0gd2u+gIzzXURtEe00Z7iBOYmgHmeSOk2vnQt1mQ73wvnRoWLT5Ag==}
+    engines: {node: '>=20.9.0'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@img/sharp-linuxmusl-x64@0.35.6':
+    resolution: {integrity: sha512-PW4giS1EckJ9xRssMaqByoapbipIlHqeisneFxzyMfe6DzWm7l0n7P/6pYXisNKVG0YCLpGi2O7SHlap0qn7Fg==}
+    engines: {node: '>=20.9.0'}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@img/sharp-wasm32@0.35.6':
+    resolution: {integrity: sha512-rHnklXQRJbyqcbSXK6mKSep9M9XM70xtiYQfwmlgzlWDgXutzvDXRL8Si2lYleuypW1VENqZoupsiKJEaS0kjg==}
+    engines: {node: '>=20.9.0'}
+
+  '@img/sharp-webcontainers-wasm32@0.35.6':
+    resolution: {integrity: sha512-N7Bw58M1wpNGLdW7i0PQ79Mrp9btFePJEee68kD1ucxBcMbEwbQHGrzClqDZ1S7eNDK5LuSqs661VwW9LilAlA==}
+    engines: {node: '>=20.9.0'}
+    cpu: [wasm32]
+
+  '@img/sharp-win32-arm64@0.35.6':
+    resolution: {integrity: sha512-KpzGhqW+gri4DQI2qWNSWFluXyX6Ads+9I+zAvfTzBJGPV77M8fx7pNSrt/U9LiYpgQwLFxINl0QpKckYD5h3A==}
+    engines: {node: '>=20.9.0'}
+    cpu: [arm64]
+    os: [win32]
+
+  '@img/sharp-win32-ia32@0.35.6':
+    resolution: {integrity: sha512-c/6yly6sQDY0C4f95WJ798K6pkzVETMrxCoWeaZAS7G/GKdQAgJXZZ410KhTle0xsmVYn1APJgiuSERRIgX4FQ==}
+    engines: {node: ^20.9.0}
+    cpu: [ia32]
+    os: [win32]
+
+  '@img/sharp-win32-x64@0.35.6':
+    resolution: {integrity: sha512-EUgDbmorr4LYwGXHxhioVad3HkCu3kFVuuDzIQqEKrk6XwOCxXEIgqQchMdZpzfb1rnWLa/jDlC2ZLU5hz6zNQ==}
+    engines: {node: '>=20.9.0'}
+    cpu: [x64]
+    os: [win32]
+
+  '@isaacs/nonrecursive-glob-match@1.1.0':
+    resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
+
+  '@next/env@16.4.5':
+    resolution: {integrity: sha512-JwSPwpdkZL5VMl2jA/q+JI8MZdweAL3xmw5/tb9y/TLtmS0YXZnmYDzSihwk8xTj1OL+WM53gTqaj96yuLp6Xw==}
+
+  '@next/swc-darwin-arm64@16.4.5':
+    resolution: {integrity: sha512-W5TniBzWKASbNNwHZ/S/f1MxQUXU/LdjklVMWA0Ujbfl7SZnUzFls45hO0i/sF7Bx1jJBWp7WWmoQajXtX/O8A==}
+    engines: {node: '>= 10'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@next/swc-darwin-x64@16.4.5':
+    resolution: {integrity: sha512-uWq4qkHapBDS1oFltWS4YxTb9pLHAtLNcpbuK6SmRsebLYZqpBML/j/C0op+50JYGTpZgVL/DWNt/6oWlamrrw==}
+    engines: {node: '>= 10'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@next/swc-linux-arm64-gnu@16.4.5':
+    resolution: {integrity: sha512-FdRcyOx5u5P51mlAqLB9EXdd8jZO5fsdHtk4BAQSkqOywCsbTNN/rmw+jO7pnmjNdAtu2AG46NzbCL2FPDrrgw==}
+    engines: {node: '>= 10'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@next/swc-linux-arm64-musl@16.4.5':
+    resolution: {integrity: sha512-cyvmmgtRXR8aGVT86wi9Py53IlfyCx7P2fZxuAXAoTummDnhKtUyjrMeXfapqp4qgD+gT5RqyGD/VfA16jEK7Q==}
+    engines: {node: '>= 10'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@next/swc-linux-x64-gnu@16.4.5':
+    resolution: {integrity: sha512-hPc+Fl+N22DAvqZHq559NmamXboOX5Lu8I5Wl0DezfrhTk1Zz21NQeYoZDmNI/NjTcrdsVxM72Fzn2lI+Q+vAw==}
+    engines: {node: '>= 10'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@next/swc-linux-x64-musl@16.4.5':
+    resolution: {integrity: sha512-gbACYE8IP/jlprNTpiWXHb8N9CofOzpnEwH2SrIz1dUbiJf1FbDssDupCAPeP1Taxe8mgG20sGZamJI7KFOdZw==}
+    engines: {node: '>= 10'}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@next/swc-win32-arm64-msvc@16.4.5':
+    resolution: {integrity: sha512-+8gj++ZMo8H20Xh2ijjNqyFk5LPLw0AC4Fs4Tq/G94rjjQXhOjN4jgSWsWKPFsyY26hfIeemJIwKtMxOsp5GBA==}
+    engines: {node: '>= 10'}
+    cpu: [arm64]
+    os: [win32]
+
+  '@next/swc-win32-x64-msvc@16.4.5':
+    resolution: {integrity: sha512-qNZj66pYXnaWLiF9R9GUbfBdrCv7kC6TaZfIwB2KH5WPc/8pEM3nVOj8hpQhWJU8S94rlH5MPDcX15+RrgUhiw==}
+    engines: {node: '>= 10'}
+    cpu: [x64]
+    os: [win32]
+
+  '@progress/kendo-common@1.1.5':
+    resolution: {integrity: sha512-fDH8QLy3xefO3LIQPFnONcm+w941DjzrvNE2pA8HOude+Zqp+9qnhtBvXKrg5AaRaJcGkIosKx0EgeLP3njTWQ==}
+
+  '@progress/kendo-csv@1.0.0':
+    resolution: {integrity: sha512-Z23QE0AbX9I5upvKzbDT71XQmQ9rEKIOBgWpTblBnjTtBd7n+gLOQ954drd+NHJ5xw8R+xAhtDTEBd8JtKzq7A==}
+
+  '@progress/kendo-data-query@1.7.4':
+    resolution: {integrity: sha512-naaQ2wJ8kj6e9C7OJerUxDK+dRC3A5z4bt52ZQmYmdJldlQL89zFKYQXHRFsPdfnok11bO82XCtj4PZ4jjp9AA==}
+
+  '@progress/kendo-date-math@1.5.20':
+    resolution: {integrity: sha512-LcCkSdqv5//+AhOhFhMRGprkSbfCIIwHmyhqo/kvNLqY+ryTZcfQqVxVG6nICtoN00Hr6+X4aynCw2SxKOGApA==}
+    engines: {node: '>=20.0.0', npm: '>=10.0.0'}
+
+  '@progress/kendo-dateinputs-common@0.4.14':
+    resolution: {integrity: sha512-1z8liLwBb9Mlomr31tl46l9D+Alg6lPjZ8ai24JdUPov7tUmY37TeW1M57yjDuBH/REwpNbpp6tiRhbpOCTzSw==}
+    engines: {node: '>=20.0.0', npm: '>=10.0.0'}
+
+  '@progress/kendo-draggable-common@0.2.3':
+    resolution: {integrity: sha512-e1FraFsT7zwevswzZlQYL//K+fzmRUvkr/4emp51dzkARLDtGd95BtPNSoXYRG5xYHeueKBS75hzVwQI6Dm3Dg==}
+
+  '@progress/kendo-drawing@1.25.8':
+    resolution: {integrity: sha512-Wllx7FYN9RL3SPyHRTFfSQSn5rxisXH/aCkAdou86QlMv0nst6hcioNUnK+DZU6Wym6BZ0LvBJ5AzBhL2JjBWw==}
+    peerDependencies:
+      '@progress/kendo-common': ^1.1.1
+
+  '@progress/kendo-file-saver@1.1.3':
+    resolution: {integrity: sha512-pQDPgEzIQJP2N9bqsoXtVWMizx0/1FEy0qCvRIWr3TzKxpHyab8mzayhKtNjKe9NLipzHjX+h2zztO+jMat9sw==}
+
+  '@progress/kendo-inputs-common@3.1.4':
+    resolution: {integrity: sha512-AdFY2wrlGDmtxJHP1yrJ5DmpQSD8SmoGg3VkZC3RJCkyINKmBPNO9l2m960FwSeY4U3pj9GDg0/Rq5KY3COULA==}
+    engines: {node: '>=20.0.0', npm: '>=10.0.0'}
+    peerDependencies:
+      '@progress/kendo-drawing': ^1.21.2
+
+  '@progress/kendo-intl@3.2.1':
+    resolution: {integrity: sha512-xNV/tlyd+YE+XgBci7RV55YRyB84Lp91MmVbolSKL4FmjEQsE18H86CKM9bFJc5juyTOuqmJCKUGa9x0be473Q==}
+
+  '@progress/kendo-licensing@1.13.1':
+    resolution: {integrity: sha512-ATkq2pRYwmwBiI8eMTicJGOkyq4KTnGPMHQaOA6wAYSgw//SnzOxysH1S+bZn+Lb0UcS8J+oegK9osKmGI3PFA==}
+    engines: {node: 14 || 16 || 18 || 20 || >=22}
+    hasBin: true
+
+  '@progress/kendo-popup-common@1.10.0':
+    resolution: {integrity: sha512-bk1tRGTpsHbX4qhOKNTr00Am0SZK5Mj0N16mRdgEqb7gRiLVqtliHu6PJKNDmPbLadhTTzX+YG+fjBm+z4fOhQ==}
+
+  '@progress/kendo-react-animation@15.1.0':
+    resolution: {integrity: sha512-ALwf7k5rT0fAV8nlqlhTaM6DWjhS2msbsQTTx03mwbvRTgg20Qy9GvR6yZtYmPcg+1Vu7+bjD6VLSP9cvkGagw==}
+    peerDependencies:
+      '@progress/kendo-licensing': ^1.7.2
+      '@progress/kendo-react-common': 15.1.0
+      '@progress/kendo-svg-icons': ^4.9.0 || ^5.0.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+      react-transition-group: ^4.4.2
+    peerDependenciesMeta:
+      '@progress/kendo-svg-icons':
+        optional: true
+
+  '@progress/kendo-react-buttons@15.1.0':
+    resolution: {integrity: sha512-l7dM8wsAq/vVYecAq8TtFmnvPL7uqboAXLhWBYUJa1XP6g85Ke9c9mEtCWxGsU9EtwvC6B6++3MjhPLJ0MtY/A==}
+    peerDependencies:
+      '@progress/kendo-licensing': ^1.7.2
+      '@progress/kendo-react-common': 15.1.0
+      '@progress/kendo-react-intl': 15.1.0
+      '@progress/kendo-react-popup': 15.1.0
+      '@progress/kendo-smartpaste-common': 1.0.0
+      '@progress/kendo-svg-icons': ^4.9.0 || ^5.0.0
+      '@progress/kendo-webspeech-common': ^1.0.1
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@progress/kendo-svg-icons':
+        optional: true
+
+  '@progress/kendo-react-common@15.1.0':
+    resolution: {integrity: sha512-Fewv5GLSYbdHlLAtjHGiPo1Yz789Y4JL+6InEBa72rO38I1v9IIoDlbijRaDzmjKLUoKmQpDRmbQSgGoakrBwA==}
+    peerDependencies:
+      '@progress/kendo-licensing': ^1.7.2
+      '@progress/kendo-svg-icons': ^4.9.0 || ^5.0.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@progress/kendo-svg-icons':
+        optional: true
+
+  '@progress/kendo-react-conversational-ui@15.1.0':
+    resolution: {integrity: sha512-NVB2jmP+KK+UrsE7EDWmC6FBF/B4g5Bt3LUQcPqiXFZVXt2FgyBVq7UVR2c15vcFBCqeCFBPX/yG84anztnH/g==}
+    peerDependencies:
+      '@progress/kendo-licensing': ^1.7.2
+      '@progress/kendo-react-animation': 15.1.0
+      '@progress/kendo-react-buttons': 15.1.0
+      '@progress/kendo-react-common': 15.1.0
+      '@progress/kendo-react-inputs': 15.1.0
+      '@progress/kendo-react-intl': 15.1.0
+      '@progress/kendo-react-layout': 15.1.0
+      '@progress/kendo-react-notification': 15.1.0
+      '@progress/kendo-react-popup': 15.1.0
+      '@progress/kendo-react-upload': 15.1.0
+      '@progress/kendo-svg-icons': ^4.9.0 || ^5.0.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@progress/kendo-svg-icons':
+        optional: true
+
+  '@progress/kendo-react-data-tools@15.1.0':
+    resolution: {integrity: sha512-BtRolakjsFM1NR7/tFu4WzQbInmvwVHraAtYAgwHxjgGVQJFsBWd1NaD74jiJnRy+8UIm1EZt4Z9UKn9WLc72g==}
+    peerDependencies:
+      '@progress/kendo-data-query': ^1.7.2
+      '@progress/kendo-drawing': ^1.21.2
+      '@progress/kendo-licensing': ^1.7.2
+      '@progress/kendo-react-animation': 15.1.0
+      '@progress/kendo-react-buttons': 15.1.0
+      '@progress/kendo-react-common': 15.1.0
+      '@progress/kendo-react-dateinputs': 15.1.0
+      '@progress/kendo-react-dropdowns': 15.1.0
+      '@progress/kendo-react-inputs': 15.1.0
+      '@progress/kendo-react-intl': 15.1.0
+      '@progress/kendo-react-popup': 15.1.0
+      '@progress/kendo-svg-icons': ^4.9.0 || ^5.0.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@progress/kendo-svg-icons':
+        optional: true
+
+  '@progress/kendo-react-dateinputs@15.1.0':
+    resolution: {integrity: sha512-50RDuqpqvLnLpb+6M8ZHJuY/vevXJdahvCXLaWnvZVdEpddgsgENnL9B1ZoBMY82gYmu52g9njCFrcHZhkbg3A==}
+    peerDependencies:
+      '@progress/kendo-date-math': ^1.4.0
+      '@progress/kendo-dateinputs-common': ^0.4.7
+      '@progress/kendo-licensing': ^1.7.2
+      '@progress/kendo-react-buttons': 15.1.0
+      '@progress/kendo-react-common': 15.1.0
+      '@progress/kendo-react-intl': 15.1.0
+      '@progress/kendo-react-labels': 15.1.0
+      '@progress/kendo-react-layout': 15.1.0
+      '@progress/kendo-react-popup': 15.1.0
+      '@progress/kendo-svg-icons': ^4.9.0 || ^5.0.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@progress/kendo-svg-icons':
+        optional: true
+
+  '@progress/kendo-react-dialogs@15.1.0':
+    resolution: {integrity: sha512-GumZ4cD/2UuducQZ/Dlp1gAHUo/kevbkaZLqKetzMXxc+kIuoLWpTPWdp4uYonhkR2JNtApp+L/AzAqWs/hm2w==}
+    peerDependencies:
+      '@progress/kendo-licensing': ^1.7.2
+      '@progress/kendo-react-buttons': 15.1.0
+      '@progress/kendo-react-common': 15.1.0
+      '@progress/kendo-react-intl': 15.1.0
+      '@progress/kendo-svg-icons': ^4.9.0 || ^5.0.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@progress/kendo-svg-icons':
+        optional: true
+
+  '@progress/kendo-react-dropdowns@15.1.0':
+    resolution: {integrity: sha512-/ZPTDjz/LjCwU/61znqaG47GYYxgZGCD/caPi2e0wT2pDg6bk2icq2icDc0VCP4g390WxV6MUIeNBgxxtQrswA==}
+    peerDependencies:
+      '@progress/kendo-licensing': ^1.7.2
+      '@progress/kendo-react-buttons': 15.1.0
+      '@progress/kendo-react-common': 15.1.0
+      '@progress/kendo-react-inputs': 15.1.0
+      '@progress/kendo-react-intl': 15.1.0
+      '@progress/kendo-react-labels': 15.1.0
+      '@progress/kendo-react-layout': 15.1.0
+      '@progress/kendo-react-popup': 15.1.0
+      '@progress/kendo-react-treeview': 15.1.0
+      '@progress/kendo-svg-icons': ^4.9.0 || ^5.0.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@progress/kendo-svg-icons':
+        optional: true
+
+  '@progress/kendo-react-form@15.1.0':
+    resolution: {integrity: sha512-/esnvGqNuYW4RJNgFlbV+SHZ2wy1lqbeVs3dreyOxdIfSLzNvqppRsce+1Y2vGQw4HLO+dD5jTKhr0YFsESJ+Q==}
+    peerDependencies:
+      '@progress/kendo-licensing': ^1.7.2
+      '@progress/kendo-react-common': 15.1.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+
+  '@progress/kendo-react-grid@15.1.0':
+    resolution: {integrity: sha512-QotacwPvS+TcPZNb9WBeVKsb+FFvARNvnbRHMALtXb+S6d+2LwqREWkoXWzBFu4tIdEFN1wgyHW7y856lvYwag==}
+    peerDependencies:
+      '@progress/kendo-csv': ^1.0.0
+      '@progress/kendo-data-query': ^1.7.2
+      '@progress/kendo-drawing': ^1.21.2
+      '@progress/kendo-file-saver': ^1.1.1
+      '@progress/kendo-licensing': ^1.7.2
+      '@progress/kendo-react-animation': 15.1.0
+      '@progress/kendo-react-buttons': 15.1.0
+      '@progress/kendo-react-common': 15.1.0
+      '@progress/kendo-react-conversational-ui': 15.1.0
+      '@progress/kendo-react-data-tools': 15.1.0
+      '@progress/kendo-react-dateinputs': 15.1.0
+      '@progress/kendo-react-dialogs': 15.1.0
+      '@progress/kendo-react-dropdowns': 15.1.0
+      '@progress/kendo-react-form': 15.1.0
+      '@progress/kendo-react-indicators': 15.1.0
+      '@progress/kendo-react-inputs': 15.1.0
+      '@progress/kendo-react-intl': 15.1.0
+      '@progress/kendo-react-labels': 15.1.0
+      '@progress/kendo-react-layout': 15.1.0
+      '@progress/kendo-react-popup': 15.1.0
+      '@progress/kendo-svg-icons': ^4.9.0 || ^5.0.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@progress/kendo-svg-icons':
+        optional: true
+
+  '@progress/kendo-react-indicators@15.1.0':
+    resolution: {integrity: sha512-694dlJoOdTkcryk+nh0I6xCvUHs/bXZ4C5d3SnKPmelxXPvqlJT32f4RLWosW2dggaUVS4Bs/vTtkJPWaDVy6A==}
+    peerDependencies:
+      '@progress/kendo-licensing': ^1.7.2
+      '@progress/kendo-react-common': 15.1.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+
+  '@progress/kendo-react-inputs@15.1.0':
+    resolution: {integrity: sha512-7VBb5H7nb8Haw69BbVkqHd7zxfv+W4WeZEc5aOq/SOXQu52JImMXzeuYn3kJLva8+0Yw4MjfR0JAcaR1gKQLPA==}
+    peerDependencies:
+      '@progress/kendo-drawing': ^1.21.2
+      '@progress/kendo-inputs-common': ^3.1.0
+      '@progress/kendo-licensing': ^1.7.2
+      '@progress/kendo-react-animation': 15.1.0
+      '@progress/kendo-react-buttons': 15.1.0
+      '@progress/kendo-react-common': 15.1.0
+      '@progress/kendo-react-dialogs': 15.1.0
+      '@progress/kendo-react-intl': 15.1.0
+      '@progress/kendo-react-labels': 15.1.0
+      '@progress/kendo-react-layout': 15.1.0
+      '@progress/kendo-react-popup': 15.1.0
+      '@progress/kendo-svg-icons': ^4.9.0 || ^5.0.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@progress/kendo-svg-icons':
+        optional: true
+
+  '@progress/kendo-react-intl@15.1.0':
+    resolution: {integrity: sha512-psKcyvA2xeMQblP98waa5lUgBS5mRmrqYxjWuAFzwEt2vi+/C+uffKZV95ZenYFGPBrfifYUYYelCFr8wTl4DA==}
+    peerDependencies:
+      '@progress/kendo-intl': ^3.2.1
+      '@progress/kendo-licensing': ^1.7.2
+      '@progress/kendo-react-common': 15.1.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+
+  '@progress/kendo-react-labels@15.1.0':
+    resolution: {integrity: sha512-MnpfWjS7aN09TtfXH6z1eyHfkJL+b6rawqOFBCo6A+a2ycRxIuLqELEqlFFh9lLSDUiCd0bcdL1wOsFmG+P66w==}
+    peerDependencies:
+      '@progress/kendo-licensing': ^1.7.2
+      '@progress/kendo-react-common': 15.1.0
+      '@progress/kendo-react-intl': 15.1.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+
+  '@progress/kendo-react-layout@15.1.0':
+    resolution: {integrity: sha512-CA1EFv/loEkMwfJtSN1T3yCMeX28dfdtO7iZWuVJeqQEAyq7XjcZeXb4fu2ZIOytIb7VyFYloB4cUc/LUiQ9Og==}
+    peerDependencies:
+      '@progress/kendo-licensing': ^1.7.2
+      '@progress/kendo-react-animation': 15.1.0
+      '@progress/kendo-react-buttons': 15.1.0
+      '@progress/kendo-react-common': 15.1.0
+      '@progress/kendo-react-intl': 15.1.0
+      '@progress/kendo-react-popup': 15.1.0
+      '@progress/kendo-react-progressbars': 15.1.0
+      '@progress/kendo-svg-icons': ^4.9.0 || ^5.0.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@progress/kendo-svg-icons':
+        optional: true
+
+  '@progress/kendo-react-notification@15.1.0':
+    resolution: {integrity: sha512-cZ3sF3n6PzE3lqBCwvFDmHHI2Ai5MawR++VFfxgOflsOeviC4OYAIn+6dhK3WAETwNmmSwMjDwQ8JoshL25dlQ==}
+    peerDependencies:
+      '@progress/kendo-licensing': ^1.7.2
+      '@progress/kendo-react-common': 15.1.0
+      '@progress/kendo-svg-icons': ^4.9.0 || ^5.0.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@progress/kendo-svg-icons':
+        optional: true
+
+  '@progress/kendo-react-popup@15.1.0':
+    resolution: {integrity: sha512-IB5mpT1XDc0cebuae1Fxc25/BvwPUsOcjgFo2nimu4m2Mj8x0gYh9qf2sxgbwzoe43iXBiZOYhw1pcHIBz7dnA==}
+    peerDependencies:
+      '@progress/kendo-licensing': ^1.7.2
+      '@progress/kendo-popup-common': ^1.9.5
+      '@progress/kendo-react-common': 15.1.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+
+  '@progress/kendo-react-progressbars@15.1.0':
+    resolution: {integrity: sha512-53/UB2cTEh6BXGVbvUDL3FUSvK2R/0En57SC7j7Y26g3cF4Dww6WOQWEeyuJH85xx1FMmNmIT22AGpkRqbx2ZQ==}
+    peerDependencies:
+      '@progress/kendo-licensing': ^1.7.2
+      '@progress/kendo-react-animation': 15.1.0
+      '@progress/kendo-react-common': 15.1.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+
+  '@progress/kendo-react-treeview@15.1.0':
+    resolution: {integrity: sha512-sM6IWAhNFNRD3cqKI2UnjUkyzvrdtpf/OwZrIMQSU8wkTGS+tp9vsQ3djJ+op4+2JXlHiOxiEddoqXWx2EjiJg==}
+    peerDependencies:
+      '@progress/kendo-licensing': ^1.7.2
+      '@progress/kendo-react-animation': 15.1.0
+      '@progress/kendo-react-common': 15.1.0
+      '@progress/kendo-svg-icons': ^4.9.0 || ^5.0.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@progress/kendo-svg-icons':
+        optional: true
+
+  '@progress/kendo-react-upload@15.1.0':
+    resolution: {integrity: sha512-lKPHGt2b733i96YNSFD7Lx/T0R4NxvhNv/+91RzRfD7AntqTQ0uo9rpLrfwt1zB7hrBAcjLbmb8IN5/EaQShxg==}
+    peerDependencies:
+      '@progress/kendo-licensing': ^1.7.2
+      '@progress/kendo-react-buttons': 15.1.0
+      '@progress/kendo-react-common': 15.1.0
+      '@progress/kendo-react-intl': 15.1.0
+      '@progress/kendo-react-progressbars': 15.1.0
+      '@progress/kendo-svg-icons': ^4.9.0 || ^5.0.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@progress/kendo-svg-icons':
+        optional: true
+
+  '@progress/kendo-smartpaste-common@1.0.0':
+    resolution: {integrity: sha512-XH27wyfkQ7ez/h8bUt1GGgBEA8iMICvqsvch8+pEwZR2SaWUkV0PjeLFXT1ZNSVolEfmzQCKZJbFeYTPkKLBWA==}
+
+  '@progress/kendo-svg-icons@4.12.0':
+    resolution: {integrity: sha512-86HXEuYoa3RZvTcdwNsdK1aVX5LLtOywOkEuYgSJ7jC9blo3fuo5gvvDKlFLF4TpogFrezPpH2AXD/pQW468zw==}
+
+  '@progress/kendo-svg-icons@5.5.0':
+    resolution: {integrity: sha512-kXIYEm5InJLuIJgJVqjWlpQ4K6Qb+yub6bffvCgJqIhC4TNgpfcD/K0hgW5MB9aRNAAH/u/p0ZsZwCAWpU3nkA==}
+
+  '@progress/kendo-theme-core@14.5.0':
+    resolution: {integrity: sha512-G+7WUeZBfuIL0vwPMrubYyshg2hqddVrYUMgRI+adDOMlehGeX4JNHQ1Mv12oHhXMYtFM49BBl0+JGMcYFUbpg==}
+
+  '@progress/kendo-theme-meridian@14.5.0':
+    resolution: {integrity: sha512-5/NiBqHQDSs4CDtNKIdcRu5RszhINozKM3rHl051dOBs9SCmEYy9GRFPklh4wMLIX8+jdvt/hCzu1OGrzplVOg==}
+
+  '@progress/kendo-theme-utils@14.5.0':
+    resolution: {integrity: sha512-htBbq3jIM40AtUu1hrhx2Dvh5F6YZT4cFgAeC3GK+ePXGul5m472r5BQQHbDCkSgN9zVdE9wQCNQAsGmhiYm1g==}
+
+  '@progress/kendo-webspeech-common@1.0.1':
+    resolution: {integrity: sha512-c5IHS5vakAtxbaVfd26rM1dZnt9JfUOqWFq7gK8mU3HaZ9rqoH+DEIn72bbiRs+Ju5e81d7H1Q/nMx8u09pwRg==}
+
+  '@progress/pako-esm@1.0.2':
+    resolution: {integrity: sha512-JbS5uAAoLeV/e97/gJgguOI1vYgsiqvQy5eGvJHRUILzQNlJ2KFhTDkunCzAk+RoCHVeyAV49ro0SE6GjGHPNA==}
+
+  '@swc/helpers@0.5.23':
+    resolution: {integrity: sha512-5lSsMOTXURePglDfvuAQUqkGek9Hg2kksOYay2m0+XR++b2NWYL/4sWyuvVBIs8oKnJaxkdi9whaL/sqN13afw==}
+
+  '@types/node@20.19.43':
+    resolution: {integrity: sha512-6oYBAi5ikg4Pl+kGsoYtawUMBT2zZMCvPNF7pVLnHZfd1zf38DRiWn/gT01RYCdUqkv7Fhr+C9ot4/tb+2sVvA==}
+
+  '@types/react-dom@19.3.0':
+    resolution: {integrity: sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==}
+    peerDependencies:
+      '@types/react': ^19.3.0
+
+  '@types/react@19.3.4':
+    resolution: {integrity: sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA==}
+
+  ansi-regex@5.0.1:
+    resolution: {integrity: sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ==}
+    engines: {node: '>=8'}
+
+  ansi-styles@4.3.0:
+    resolution: {integrity: sha512-zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg==}
+    engines: {node: '>=8'}
+
+  balanced-match@4.0.4:
+    resolution: {integrity: sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA==}
+    engines: {node: 18 || 20 || >=22}
+
+  baseline-browser-mapping@2.11.44:
+    resolution: {integrity: sha512-PLpJYAY52EQ4M5wQLvf3P4xUN5YkMKgvSj4blxNwUphH7AqgHzXSscLg1xGVHJp0Q7bWAONvTQ8NjUo3R5ERIw==}
+    engines: {node: '>=6.0.0'}
+    hasBin: true
+
+  brace-expansion@5.1.5:
+    resolution: {integrity: sha512-+yXzsV+RwvCAGqV8W0WILg2cuoFtwpbbgup8JMlffopXf4sr/IJIewUK3tzaoO7oapMGKT4OEBFOh6bvxIy3rA==}
+    engines: {node: 20 || >=22}
+
+  buffer-equal-constant-time@1.0.1:
+    resolution: {integrity: sha512-zRpUiDwd/xk6ADqPMATG8vc9VPrkck7T07OIx0gnjmJAnHnTVXNQG3vfvWNuiZIkwu9KrKdA1iJKfsfTVxE6NA==}
+
+  caniuse-lite@1.0.30001834:
+    resolution: {integrity: sha512-m7Jffh8Vc/0K0JdR3aX6Z7iwvq1uzJpGUCTdaiQwBCv2XY7RTB1+m4n102UYldosdAgKCDoilszszKnFxIetPA==}
+
+  client-only@0.0.1:
+    resolution: {integrity: sha512-IV3Ou0jSMzZrd3pZ48nLkT9DA7Ag1pnPzaiQhpW7c3RbcqqzvzzVu+L8gfqMp/8IM2MQtSiqaCxrrcfu8I8rMA==}
+
+  cliui@8.0.1:
+    resolution: {integrity: sha512-BSeNnyus75C4//NQ9gQt1/csTXyo/8Sb+afLAkzAptFuMsod9HFokGNudZpi/oQV73hnVK+sR+5PVRMd+Dr7YQ==}
+    engines: {node: '>=12'}
+
+  color-convert@2.0.1:
+    resolution: {integrity: sha512-RRECPsj7iu/xb5oKYcsFHSppFNnsj/52OVTRKb4zP5onXwVF3zVmmToNcOfGC+CRDpfK/U584fMg38ZHCaElKQ==}
+    engines: {node: '>=7.0.0'}
+
+  color-name@1.1.4:
+    resolution: {integrity: sha512-dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA==}
+
+  csstype@3.2.4:
+    resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
+
+  detect-libc@2.1.2:
+    resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
+    engines: {node: '>=8'}
+
+  dom-helpers@5.2.1:
+    resolution: {integrity: sha512-nRCa7CK3VTrM2NmGkIy4cbK7IZlgBE/PYMn55rrXefr5xXDP0LdtfPnblFDoVdcAfslJ7or6iqAUnx0CCGIWQA==}
+
+  ecdsa-sig-formatter@1.0.11:
+    resolution: {integrity: sha512-nagl3RYrbNv6kQkeJIpt6NJZy8twLB/2vtz6yN9Z4vRKHN4/QZJIEbqohALSgwKdnksuY3k5Addp5lg8sVoVcQ==}
+
+  emoji-regex@8.0.0:
+    resolution: {integrity: sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==}
+
+  escalade@3.2.0:
+    resolution: {integrity: sha512-WUj2qlxaQtO4g6Pq5c29GTcWGDyd8itL8zTlipgECz3JesAiiOKotd8JU6otB3PACgG6xkJUyVhboMS+bje/jA==}
+    engines: {node: '>=6'}
+
+  get-caller-file@2.0.5:
+    resolution: {integrity: sha512-DyFP3BM/3YHTQOCUL/w0OZHR0lpKeGrxotcHWcqNEdnltqFwXVfhEBQ94eIo34AfQpo0rGki4cyIiftY06h2Fg==}
+    engines: {node: 6.* || 8.* || >= 10.*}
+
+  glob@14.0.9:
+    resolution: {integrity: sha512-b/6Wnp44YaDWEjgsUduPeOq2X/1/ZvhRpSOwKI5+QpCtLKGpCydMXuQDcmiqFOVosTOoI+g7vXwZrmpz9bU9Lw==}
+    engines: {node: 18 || 20 || >=22}
+
+  is-fullwidth-code-point@3.0.0:
+    resolution: {integrity: sha512-zymm5+u+sCsSWyD9qNaejV3DFvhCKclKdizYaJUuHA83RLjb7nSuGnddCHGv0hk+KY7BMAlsWeK4Ueg6EV6XQg==}
+    engines: {node: '>=8'}
+
+  js-tokens@4.0.0:
+    resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
+
+  jsonwebtoken@9.0.3:
+    resolution: {integrity: sha512-MT/xP0CrubFRNLNKvxJ2BYfy53Zkm++5bX9dtuPbqAeQpTVe0MQTFhao8+Cp//EmJp244xt6Drw/GVEGCUj40g==}
+    engines: {node: '>=12', npm: '>=6'}
+
+  jwa@2.0.1:
+    resolution: {integrity: sha512-hRF04fqJIP8Abbkq5NKGN0Bbr3JxlQ+qhZufXVr0DvujKy93ZCbXZMHDL4EOtodSbCWxOqR8MS1tXA5hwqCXDg==}
+
+  jws@4.0.1:
+    resolution: {integrity: sha512-EKI/M/yqPncGUUh44xz0PxSidXFr/+r0pA70+gIYhjv+et7yxM+s29Y+VGDkovRofQem0fs7Uvf4+YmAdyRduA==}
+
+  lodash.includes@4.3.0:
+    resolution: {integrity: sha512-W3Bx6mdkRTGtlJISOvVD/lbqjTlPPUDTMnlXZFnVwi9NKJ6tiAk6LVdlhZMm17VZisqhKcgzpO5Wz91PCt5b0w==}
+
+  lodash.isboolean@3.0.3:
+    resolution: {integrity: sha512-Bz5mupy2SVbPHURB98VAcw+aHh4vRV5IPNhILUCsOzRmsTmSQ17jIuqopAentWoehktxGd9e/hbIXq980/1QJg==}
+
+  lodash.isinteger@4.0.4:
+    resolution: {integrity: sha512-DBwtEWN2caHQ9/imiNeEA5ys1JoRtRfY3d7V9wkqtbycnAmTvRRmbHKDV4a0EYc678/dia0jrte4tjYwVBaZUA==}
+
+  lodash.isnumber@3.0.3:
+    resolution: {integrity: sha512-QYqzpfwO3/CWf3XP+Z+tkQsfaLL/EnUlXWVkIk5FUPc4sBdTehEqZONuyRt2P67PXAk+NXmTBcc97zw9t1FQrw==}
+
+  lodash.isplainobject@4.0.6:
+    resolution: {integrity: sha512-oSXzaWypCMHkPC3NvBEaPHf0KsA5mvPrOPgQWDsbg8n7orZ290M0BmC/jgRZ4vcJ6DTAhjrsSYgdsW/F+MFOBA==}
+
+  lodash.isstring@4.0.1:
+    resolution: {integrity: sha512-0wJxfxH1wgO3GrbuP+dTTk7op+6L41QCXbGINEmD+ny/G/eCqGzxyCsh7159S+mgDDcoarnBw6PC1PS5+wUGgw==}
+
+  lodash.once@4.1.1:
+    resolution: {integrity: sha512-Sb487aTOCr9drQVL8pIxOzVhafOjZN9UU54hiN8PU3uAiSV7lx1yYNpbNmex2PK6dSJoNTSJUUswT651yww3Mg==}
+
+  loose-envify@1.4.0:
+    resolution: {integrity: sha512-lyuxPGr/Wfhrlem2CL/UcnUc1zcqKAImBDzukY7Y5F/yQiNdko6+fRLevlw1HgMySw7f611UIY408EtxRSoK3Q==}
+    hasBin: true
+
+  lru-cache@11.6.0:
+    resolution: {integrity: sha512-YkzBl7mf6lJnQyG73hQg/cP4ScPVne3glI5MWlBRdHawpugolNHSQE6hQQ98JhSLldiMpC0JC38DUgZsKqXrDQ==}
+    engines: {node: 20 || >=22}
+
+  minimatch@11.0.13:
+    resolution: {integrity: sha512-TWcAlkmh2ownNpGJH476QHAIPg4OOf/tp1RsGS6xsvdc9xmrhRvImOZamqTrcW6z22e/DAuMnGwGPS0loIE88w==}
+    engines: {node: 20 || >=22}
+
+  minipass@7.1.3:
+    resolution: {integrity: sha512-tEBHqDnIoM/1rXME1zgka9g6Q2lcoCkxHLuc7ODJ5BxbP5d4c2Z5cGgtXAku59200Cx7diuHTOYfSBD8n6mm8A==}
+    engines: {node: '>=16 || 14 >=14.17'}
+
+  ms@2.1.3:
+    resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
+
+  nanoid@3.3.20:
+    resolution: {integrity: sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ==}
+    engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
+    hasBin: true
+
+  next@16.4.5:
+    resolution: {integrity: sha512-rmdfsWosjTUO+6R0S3KokoIk6Kj0sWDRTe86tZHdqaWH/oXq/udX3/4xb+YQi7aWbyEFoglDU54kaifLCdXbBw==}
+    engines: {node: '>=20.9.0'}
+    hasBin: true
+    peerDependencies:
+      '@opentelemetry/api': ^1.1.0
+      '@playwright/test': ^1.51.1
+      babel-plugin-react-compiler: '*'
+      react: ^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0
+      react-dom: ^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0
+      sass: ^1.3.0
+    peerDependenciesMeta:
+      '@opentelemetry/api':
+        optional: true
+      '@playwright/test':
+        optional: true
+      babel-plugin-react-compiler:
+        optional: true
+      sass:
+        optional: true
+
+  object-assign@4.1.1:
+    resolution: {integrity: sha512-rJgTQnkUnH1sFw8yT6VSU3zD3sWmu6sZhIseY8VX+GRu3P6F7Fu+JNDoXfklElbLJSnc3FUQHVe4cU5hj+BcUg==}
+    engines: {node: '>=0.10.0'}
+
+  path-scurry@3.0.3:
+    resolution: {integrity: sha512-Ie3c3F+7WJOUCr0r8V8uEunY5Sj4PGFDoBZvFw7JmHJs/+H5GZK+GsIM8tHMcZy7c27Zj+U1NOcVzqlC7tBJpg==}
+    engines: {node: 18 || 20 || >=22}
+
+  picocolors@1.1.1:
+    resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
+
+  postcss@8.5.23:
+    resolution: {integrity: sha512-g50586zr4bZmwFiTlflMu8E0bDTb5I5gertgwAKmsdUlTQIhZtunzUlD1WSzwcVWPoAVpsrA6vlfCD7oXvRwgg==}
+    engines: {node: ^10 || ^12 || >=14}
+
+  prop-types@15.8.1:
+    resolution: {integrity: sha512-oj87CgZICdulUohogVAR7AjlC0327U4el4L6eAvOqCeudMDVU0NThNaV+b9Df4dXgSP1gXMTnPdhfe/2qDH5cg==}
+
+  react-dom@19.2.4:
+    resolution: {integrity: sha512-AXJdLo8kgMbimY95O2aKQqsz2iWi9jMgKJhRBAxECE4IFxfcazB2LmzloIoibJI3C12IlY20+KFaLv+71bUJeQ==}
+    peerDependencies:
+      react: ^19.2.4
+
+  react-is@16.13.1:
+    resolution: {integrity: sha512-24e6ynE2H+OKt4kqsOvNd8kBpV65zoxbA4BVsEOB3ARVWQki/DHzaUoC5KuON/BiccDaCCTZBuOcfZs70kR8bQ==}
+
+  react-transition-group@4.4.5:
+    resolution: {integrity: sha512-pZcd1MCJoiKiBR2NRxeCRg13uCXbydPnmB4EOeRrY7480qNWO8IIgQG6zlDkm6uRMsURXPuKq0GWtiM59a5Q6g==}
+    peerDependencies:
+      react: '>=16.6.0'
+      react-dom: '>=16.6.0'
+
+  react@19.2.4:
+    resolution: {integrity: sha512-9nfp2hYpCwOjAN+8TZFGhtWEwgvWHXqESH8qT89AT/lWklpLON22Lc8pEtnpsZz7VmawabSU0gCjnj8aC0euHQ==}
+    engines: {node: '>=0.10.0'}
+
+  require-directory@2.1.1:
+    resolution: {integrity: sha512-fGxEI7+wsG9xrvdjsrlmL22OMTTiHRwAMroiEeMgq8gzoLC/PQr7RsRDSTLUg/bZAZtF+TVIkHc6/4RIKrui+Q==}
+    engines: {node: '>=0.10.0'}
+
+  safe-buffer@5.2.1:
+    resolution: {integrity: sha512-rp3So07KcdmmKbGvgaNxQSJr7bGVSVk5S9Eq1F+ppbRo70+YeaDxkw5Dd8NPN+GD6bjnYm2VuPuCXmpuYvmCXQ==}
+
+  scheduler@0.27.0:
+    resolution: {integrity: sha512-eNv+WrVbKu1f3vbYJT/xtiF5syA5HPIMtf9IgY/nKg0sWqzAUEvqY/xm7OcZc/qafLx/iO9FgOmeSAp4v5ti/Q==}
+
+  semver@7.8.6:
+    resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
+    engines: {node: '>=10'}
+    hasBin: true
+
+  server-only@0.0.1:
+    resolution: {integrity: sha512-qepMx2JxAa5jjfzxG79yPPq+8BuFToHd1hm7kI+Z4zAq1ftQiP7HcxMhDDItrbtwVeLg/cY2JnKnrcFkmiswNA==}
+
+  sharp@0.35.6:
+    resolution: {integrity: sha512-6MTx2/BiKtKIqmYG49Rovjaw9pSk/CM8w4Dy6gMCPFKw+ZpK/icwIJQnEGlkIzCR+HS4arUBzxNM6sE9CgNyeA==}
+    engines: {node: '>=20.9.0'}
+    peerDependencies:
+      '@types/node': '*'
+    peerDependenciesMeta:
+      '@types/node':
+        optional: true
+
+  source-map-js@1.3.0:
+    resolution: {integrity: sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==}
+    engines: {node: '>=6.0.0'}
+
+  string-width@4.2.3:
+    resolution: {integrity: sha512-wKyQRQpjJ0sIp62ErSZdGsjMJWsap5oRNihHhu6G7JVO/9jIB6UyevL+tXuOqrng8j/cxKTWyWUwvSTriiZz/g==}
+    engines: {node: '>=8'}
+
+  strip-ansi@6.0.1:
+    resolution: {integrity: sha512-Y38VPSHcqkFrCpFnQ9vuSXmquuv5oXOKpGeT6aGrr3o3Gc9AlVa6JBfUSOCnbxGGZF+/0ooI7KrPuUSztUdU5A==}
+    engines: {node: '>=8'}
+
+  styled-jsx@5.1.6:
+    resolution: {integrity: sha512-qSVyDTeMotdvQYoHWLNGwRFJHC+i+ZvdBRYosOFgC+Wg1vx4frN2/RG/NA7SYqqvKNLf39P2LSRA2pu6n0XYZA==}
+    engines: {node: '>= 12.0.0'}
+    peerDependencies:
+      '@babel/core': '*'
+      babel-plugin-macros: '*'
+      react: '>= 16.8.0 || 17.x.x || ^18.0.0-0 || ^19.0.0-0'
+    peerDependenciesMeta:
+      '@babel/core':
+        optional: true
+      babel-plugin-macros:
+        optional: true
+
+  tslib@1.14.1:
+    resolution: {integrity: sha512-Xni35NKzjgMrwevysHTCArtLDpPvye8zV/0E4EyYn43P7/7qvQwPh9BGkHewbMulVntbigmcT7rdX3BNo9wRJg==}
+
+  tslib@2.8.1:
+    resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
+
+  tslib@2.9.1:
+    resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
+
+  typescript@5.9.3:
+    resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
+    engines: {node: '>=14.17'}
+    hasBin: true
+
+  undici-types@6.21.0:
+    resolution: {integrity: sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==}
+
+  wrap-ansi@7.0.0:
+    resolution: {integrity: sha512-YVGIj2kamLSTxw6NsZjoBxfSwsn0ycdesmc4p+Q21c5zPuZ1pl+NfxVdxPtdHvmNVOQ6XSYG4AUtyt/Fi7D16Q==}
+    engines: {node: '>=10'}
+
+  y18n@5.0.8:
+    resolution: {integrity: sha512-0pfFzegeDWJHJIAmTLRP2DwHjdF5s7jo9tuztdQxAhINCdvS+3nGINqPd00AphqJR/0LhANUS6/+7SCb98YOfA==}
+    engines: {node: '>=10'}
+
+  yargs-parser@21.1.1:
+    resolution: {integrity: sha512-tVpsJW7DdjecAiFpbIB1e3qxIQsE6NoPc5/eTdrbbIC4h0LVsWhnoa3g+m2HclBIujHzsxZ4VJVA+GUuc2/LBw==}
+    engines: {node: '>=12'}
+
+  yargs@17.7.3:
+    resolution: {integrity: sha512-GZtjxm/J/4TSxuL3FNYjCmLktBTnIw/rVmKSIyKeYAZpmJB2ig9VauCC5xsa82GNKVKDAqpOn3KVzNt0zmrU0g==}
+    engines: {node: '>=12'}
+
+snapshots:
+
+  '@babel/runtime@7.29.20': {}
+
+  '@emnapi/runtime@1.11.3':
+    dependencies:
+      tslib: 2.9.1
+    optional: true
+
+  '@img/colour@1.1.0':
+    optional: true
+
+  '@img/sharp-darwin-arm64@0.35.6':
+    optionalDependencies:
+      '@img/sharp-libvips-darwin-arm64': 1.3.5
+    optional: true
+
+  '@img/sharp-darwin-x64@0.35.6':
+    optionalDependencies:
+      '@img/sharp-libvips-darwin-x64': 1.3.5
+    optional: true
+
+  '@img/sharp-freebsd-wasm32@0.35.6':
+    dependencies:
+      '@img/sharp-wasm32': 0.35.6
+    optional: true
+
+  '@img/sharp-libvips-darwin-arm64@1.3.5':
+    optional: true
+
+  '@img/sharp-libvips-darwin-x64@1.3.5':
+    optional: true
+
+  '@img/sharp-libvips-linux-arm64@1.3.5':
+    optional: true
+
+  '@img/sharp-libvips-linux-arm@1.3.5':
+    optional: true
+
+  '@img/sharp-libvips-linux-ppc64@1.3.5':
+    optional: true
+
+  '@img/sharp-libvips-linux-riscv64@1.3.5':
+    optional: true
+
+  '@img/sharp-libvips-linux-s390x@1.3.5':
+    optional: true
+
+  '@img/sharp-libvips-linux-x64@1.3.5':
+    optional: true
+
+  '@img/sharp-libvips-linuxmusl-arm64@1.3.5':
+    optional: true
+
+  '@img/sharp-libvips-linuxmusl-x64@1.3.5':
+    optional: true
+
+  '@img/sharp-linux-arm64@0.35.6':
+    optionalDependencies:
+      '@img/sharp-libvips-linux-arm64': 1.3.5
+    optional: true
+
+  '@img/sharp-linux-arm@0.35.6':
+    optionalDependencies:
+      '@img/sharp-libvips-linux-arm': 1.3.5
+    optional: true
+
+  '@img/sharp-linux-ppc64@0.35.6':
+    optionalDependencies:
+      '@img/sharp-libvips-linux-ppc64': 1.3.5
+    optional: true
+
+  '@img/sharp-linux-riscv64@0.35.6':
+    optionalDependencies:
+      '@img/sharp-libvips-linux-riscv64': 1.3.5
+    optional: true
+
+  '@img/sharp-linux-s390x@0.35.6':
+    optionalDependencies:
+      '@img/sharp-libvips-linux-s390x': 1.3.5
+    optional: true
+
+  '@img/sharp-linux-x64@0.35.6':
+    optionalDependencies:
+      '@img/sharp-libvips-linux-x64': 1.3.5
+    optional: true
+
+  '@img/sharp-linuxmusl-arm64@0.35.6':
+    optionalDependencies:
+      '@img/sharp-libvips-linuxmusl-arm64': 1.3.5
+    optional: true
+
+  '@img/sharp-linuxmusl-x64@0.35.6':
+    optionalDependencies:
+      '@img/sharp-libvips-linuxmusl-x64': 1.3.5
+    optional: true
+
+  '@img/sharp-wasm32@0.35.6':
+    dependencies:
+      '@emnapi/runtime': 1.11.3
+    optional: true
+
+  '@img/sharp-webcontainers-wasm32@0.35.6':
+    dependencies:
+      '@img/sharp-wasm32': 0.35.6
+    optional: true
+
+  '@img/sharp-win32-arm64@0.35.6':
+    optional: true
+
+  '@img/sharp-win32-ia32@0.35.6':
+    optional: true
+
+  '@img/sharp-win32-x64@0.35.6':
+    optional: true
+
+  '@isaacs/nonrecursive-glob-match@1.1.0': {}
+
+  '@next/env@16.4.5': {}
+
+  '@next/swc-darwin-arm64@16.4.5':
+    optional: true
+
+  '@next/swc-darwin-x64@16.4.5':
+    optional: true
+
+  '@next/swc-linux-arm64-gnu@16.4.5':
+    optional: true
+
+  '@next/swc-linux-arm64-musl@16.4.5':
+    optional: true
+
+  '@next/swc-linux-x64-gnu@16.4.5':
+    optional: true
+
+  '@next/swc-linux-x64-musl@16.4.5':
+    optional: true
+
+  '@next/swc-win32-arm64-msvc@16.4.5':
+    optional: true
+
+  '@next/swc-win32-x64-msvc@16.4.5':
+    optional: true
+
+  '@progress/kendo-common@1.1.5':
+    dependencies:
+      tslib: 1.14.1
+
+  '@progress/kendo-csv@1.0.0': {}
+
+  '@progress/kendo-data-query@1.7.4':
+    dependencies:
+      tslib: 2.9.1
+
+  '@progress/kendo-date-math@1.5.20':
+    dependencies:
+      tslib: 2.8.1
+
+  '@progress/kendo-dateinputs-common@0.4.14':
+    dependencies:
+      '@progress/kendo-date-math': 1.5.20
+      tslib: 2.9.1
+
+  '@progress/kendo-draggable-common@0.2.3':
+    dependencies:
+      tslib: 1.14.1
+
+  '@progress/kendo-drawing@1.25.8(@progress/kendo-common@1.1.5)':
+    dependencies:
+      '@progress/kendo-common': 1.1.5
+      '@progress/pako-esm': 1.0.2
+
+  '@progress/kendo-file-saver@1.1.3': {}
+
+  '@progress/kendo-inputs-common@3.1.4(@progress/kendo-drawing@1.25.8(@progress/kendo-common@1.1.5))':
+    dependencies:
+      '@progress/kendo-drawing': 1.25.8(@progress/kendo-common@1.1.5)
+      tslib: 2.9.1
+
+  '@progress/kendo-intl@3.2.1': {}
+
+  '@progress/kendo-licensing@1.13.1':
+    dependencies:
+      glob: 14.0.9
+      jsonwebtoken: 9.0.3
+      yargs: 17.7.3
+
+  '@progress/kendo-popup-common@1.10.0': {}
+
+  '@progress/kendo-react-animation@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react-transition-group@4.4.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4)':
+    dependencies:
+      '@progress/kendo-licensing': 1.13.1
+      '@progress/kendo-react-common': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+      react-transition-group: 4.4.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+    optionalDependencies:
+      '@progress/kendo-svg-icons': 5.5.0
+
+  '@progress/kendo-react-buttons@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-intl@15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-popup@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-popup-common@1.10.0)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-smartpaste-common@1.0.0)(@progress/kendo-svg-icons@5.5.0)(@progress/kendo-webspeech-common@1.0.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+    dependencies:
+      '@progress/kendo-licensing': 1.13.1
+      '@progress/kendo-react-common': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-intl': 15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-popup': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-popup-common@1.10.0)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-smartpaste-common': 1.0.0
+      '@progress/kendo-webspeech-common': 1.0.1
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+    optionalDependencies:
+      '@progress/kendo-svg-icons': 5.5.0
+
+  '@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+    dependencies:
+      '@progress/kendo-draggable-common': 0.2.3
+      '@progress/kendo-licensing': 1.13.1
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+    optionalDependencies:
+      '@progress/kendo-svg-icons': 5.5.0
+
+  '@progress/kendo-react-conversational-ui@15.1.0(c10622d3e24bd6ef6c6ab6fd6adb2478)':
+    dependencies:
+      '@progress/kendo-licensing': 1.13.1
+      '@progress/kendo-react-animation': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react-transition-group@4.4.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-buttons': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-intl@15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-popup@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-popup-common@1.10.0)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-smartpaste-common@1.0.0)(@progress/kendo-svg-icons@5.5.0)(@progress/kendo-webspeech-common@1.0.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-common': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-inputs': 15.1.0(d24f20eaa218bac60cc65ec75a4c2cd7)
+      '@progress/kendo-react-intl': 15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-layout': 15.1.0(0a57fbaba4b85c0936a136da1a21ce7c)
+      '@progress/kendo-react-notification': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-popup': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-popup-common@1.10.0)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-upload': 15.1.0(e71e2e6de973611a421d05900633cf55)
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+    optionalDependencies:
+      '@progress/kendo-svg-icons': 5.5.0
+
+  '@progress/kendo-react-data-tools@15.1.0(a006966b592ef8cd9a3d5e7b3b53684b)':
+    dependencies:
+      '@progress/kendo-data-query': 1.7.4
+      '@progress/kendo-drawing': 1.25.8(@progress/kendo-common@1.1.5)
+      '@progress/kendo-licensing': 1.13.1
+      '@progress/kendo-react-animation': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react-transition-group@4.4.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-buttons': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-intl@15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-popup@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-popup-common@1.10.0)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-smartpaste-common@1.0.0)(@progress/kendo-svg-icons@5.5.0)(@progress/kendo-webspeech-common@1.0.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-common': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-dateinputs': 15.1.0(59656087d10a822519c69aeb9458048f)
+      '@progress/kendo-react-dropdowns': 15.1.0(d903df006d4af3b209a3667f9dbb33cc)
+      '@progress/kendo-react-inputs': 15.1.0(d24f20eaa218bac60cc65ec75a4c2cd7)
+      '@progress/kendo-react-intl': 15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-popup': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-popup-common@1.10.0)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+    optionalDependencies:
+      '@progress/kendo-svg-icons': 5.5.0
+
+  '@progress/kendo-react-dateinputs@15.1.0(59656087d10a822519c69aeb9458048f)':
+    dependencies:
+      '@progress/kendo-date-math': 1.5.20
+      '@progress/kendo-dateinputs-common': 0.4.14
+      '@progress/kendo-licensing': 1.13.1
+      '@progress/kendo-react-buttons': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-intl@15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-popup@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-popup-common@1.10.0)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-smartpaste-common@1.0.0)(@progress/kendo-svg-icons@5.5.0)(@progress/kendo-webspeech-common@1.0.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-common': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-intl': 15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-labels': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-intl@15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-layout': 15.1.0(0a57fbaba4b85c0936a136da1a21ce7c)
+      '@progress/kendo-react-popup': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-popup-common@1.10.0)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+    optionalDependencies:
+      '@progress/kendo-svg-icons': 5.5.0
+
+  '@progress/kendo-react-dialogs@15.1.0(2ff12403832c1f71276750c7e136419c)':
+    dependencies:
+      '@progress/kendo-licensing': 1.13.1
+      '@progress/kendo-react-buttons': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-intl@15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-popup@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-popup-common@1.10.0)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-smartpaste-common@1.0.0)(@progress/kendo-svg-icons@5.5.0)(@progress/kendo-webspeech-common@1.0.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-common': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-intl': 15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+    optionalDependencies:
+      '@progress/kendo-svg-icons': 5.5.0
+
+  '@progress/kendo-react-dropdowns@15.1.0(d903df006d4af3b209a3667f9dbb33cc)':
+    dependencies:
+      '@progress/kendo-licensing': 1.13.1
+      '@progress/kendo-react-buttons': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-intl@15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-popup@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-popup-common@1.10.0)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-smartpaste-common@1.0.0)(@progress/kendo-svg-icons@5.5.0)(@progress/kendo-webspeech-common@1.0.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-common': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-inputs': 15.1.0(d24f20eaa218bac60cc65ec75a4c2cd7)
+      '@progress/kendo-react-intl': 15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-labels': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-intl@15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-layout': 15.1.0(0a57fbaba4b85c0936a136da1a21ce7c)
+      '@progress/kendo-react-popup': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-popup-common@1.10.0)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-treeview': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-animation@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react-transition-group@4.4.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4))(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+    optionalDependencies:
+      '@progress/kendo-svg-icons': 5.5.0
+
+  '@progress/kendo-react-form@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+    dependencies:
+      '@progress/kendo-licensing': 1.13.1
+      '@progress/kendo-react-common': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+
+  '@progress/kendo-react-grid@15.1.0(24f0ff13c271e178195726b62e44aa26)':
+    dependencies:
+      '@progress/kendo-csv': 1.0.0
+      '@progress/kendo-data-query': 1.7.4
+      '@progress/kendo-drawing': 1.25.8(@progress/kendo-common@1.1.5)
+      '@progress/kendo-file-saver': 1.1.3
+      '@progress/kendo-licensing': 1.13.1
+      '@progress/kendo-react-animation': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react-transition-group@4.4.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-buttons': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-intl@15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-popup@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-popup-common@1.10.0)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-smartpaste-common@1.0.0)(@progress/kendo-svg-icons@5.5.0)(@progress/kendo-webspeech-common@1.0.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-common': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-conversational-ui': 15.1.0(c10622d3e24bd6ef6c6ab6fd6adb2478)
+      '@progress/kendo-react-data-tools': 15.1.0(a006966b592ef8cd9a3d5e7b3b53684b)
+      '@progress/kendo-react-dateinputs': 15.1.0(59656087d10a822519c69aeb9458048f)
+      '@progress/kendo-react-dialogs': 15.1.0(2ff12403832c1f71276750c7e136419c)
+      '@progress/kendo-react-dropdowns': 15.1.0(d903df006d4af3b209a3667f9dbb33cc)
+      '@progress/kendo-react-form': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-indicators': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-inputs': 15.1.0(d24f20eaa218bac60cc65ec75a4c2cd7)
+      '@progress/kendo-react-intl': 15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-labels': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-intl@15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-layout': 15.1.0(0a57fbaba4b85c0936a136da1a21ce7c)
+      '@progress/kendo-react-popup': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-popup-common@1.10.0)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+    optionalDependencies:
+      '@progress/kendo-svg-icons': 5.5.0
+
+  '@progress/kendo-react-indicators@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+    dependencies:
+      '@progress/kendo-licensing': 1.13.1
+      '@progress/kendo-react-common': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+
+  '@progress/kendo-react-inputs@15.1.0(d24f20eaa218bac60cc65ec75a4c2cd7)':
+    dependencies:
+      '@progress/kendo-drawing': 1.25.8(@progress/kendo-common@1.1.5)
+      '@progress/kendo-inputs-common': 3.1.4(@progress/kendo-drawing@1.25.8(@progress/kendo-common@1.1.5))
+      '@progress/kendo-licensing': 1.13.1
+      '@progress/kendo-react-animation': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react-transition-group@4.4.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-buttons': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-intl@15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-popup@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-popup-common@1.10.0)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-smartpaste-common@1.0.0)(@progress/kendo-svg-icons@5.5.0)(@progress/kendo-webspeech-common@1.0.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-common': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-dialogs': 15.1.0(2ff12403832c1f71276750c7e136419c)
+      '@progress/kendo-react-intl': 15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-labels': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-intl@15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-layout': 15.1.0(0a57fbaba4b85c0936a136da1a21ce7c)
+      '@progress/kendo-react-popup': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-popup-common@1.10.0)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+    optionalDependencies:
+      '@progress/kendo-svg-icons': 5.5.0
+
+  '@progress/kendo-react-intl@15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+    dependencies:
+      '@progress/kendo-intl': 3.2.1
+      '@progress/kendo-licensing': 1.13.1
+      '@progress/kendo-react-common': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+
+  '@progress/kendo-react-labels@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-intl@15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+    dependencies:
+      '@progress/kendo-licensing': 1.13.1
+      '@progress/kendo-react-common': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-intl': 15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+
+  '@progress/kendo-react-layout@15.1.0(0a57fbaba4b85c0936a136da1a21ce7c)':
+    dependencies:
+      '@progress/kendo-licensing': 1.13.1
+      '@progress/kendo-react-animation': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react-transition-group@4.4.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-buttons': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-intl@15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-popup@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-popup-common@1.10.0)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-smartpaste-common@1.0.0)(@progress/kendo-svg-icons@5.5.0)(@progress/kendo-webspeech-common@1.0.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-common': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-intl': 15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-popup': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-popup-common@1.10.0)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-progressbars': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-animation@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react-transition-group@4.4.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4))(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+    optionalDependencies:
+      '@progress/kendo-svg-icons': 5.5.0
+
+  '@progress/kendo-react-notification@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+    dependencies:
+      '@progress/kendo-licensing': 1.13.1
+      '@progress/kendo-react-common': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+    optionalDependencies:
+      '@progress/kendo-svg-icons': 5.5.0
+
+  '@progress/kendo-react-popup@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-popup-common@1.10.0)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+    dependencies:
+      '@progress/kendo-licensing': 1.13.1
+      '@progress/kendo-popup-common': 1.10.0
+      '@progress/kendo-react-common': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+
+  '@progress/kendo-react-progressbars@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-animation@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react-transition-group@4.4.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4))(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+    dependencies:
+      '@progress/kendo-licensing': 1.13.1
+      '@progress/kendo-react-animation': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react-transition-group@4.4.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-common': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+
+  '@progress/kendo-react-treeview@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-animation@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react-transition-group@4.4.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4))(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+    dependencies:
+      '@progress/kendo-licensing': 1.13.1
+      '@progress/kendo-react-animation': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react-transition-group@4.4.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-common': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+    optionalDependencies:
+      '@progress/kendo-svg-icons': 5.5.0
+
+  '@progress/kendo-react-upload@15.1.0(e71e2e6de973611a421d05900633cf55)':
+    dependencies:
+      '@progress/kendo-licensing': 1.13.1
+      '@progress/kendo-react-buttons': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-intl@15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-react-popup@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-popup-common@1.10.0)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-smartpaste-common@1.0.0)(@progress/kendo-svg-icons@5.5.0)(@progress/kendo-webspeech-common@1.0.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-common': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-intl': 15.1.0(@progress/kendo-intl@3.2.1)(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@progress/kendo-react-progressbars': 15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-animation@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react-transition-group@4.4.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4))(@progress/kendo-react-common@15.1.0(@progress/kendo-licensing@1.13.1)(@progress/kendo-svg-icons@5.5.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+    optionalDependencies:
+      '@progress/kendo-svg-icons': 5.5.0
+
+  '@progress/kendo-smartpaste-common@1.0.0': {}
+
+  '@progress/kendo-svg-icons@4.12.0': {}
+
+  '@progress/kendo-svg-icons@5.5.0': {}
+
+  '@progress/kendo-theme-core@14.5.0': {}
+
+  '@progress/kendo-theme-meridian@14.5.0':
+    dependencies:
+      '@progress/kendo-svg-icons': 4.12.0
+      '@progress/kendo-theme-core': 14.5.0
+      '@progress/kendo-theme-utils': 14.5.0
+
+  '@progress/kendo-theme-utils@14.5.0':
+    dependencies:
+      '@progress/kendo-theme-core': 14.5.0
+
+  '@progress/kendo-webspeech-common@1.0.1': {}
+
+  '@progress/pako-esm@1.0.2': {}
+
+  '@swc/helpers@0.5.23':
+    dependencies:
+      tslib: 2.9.1
+
+  '@types/node@20.19.43':
+    dependencies:
+      undici-types: 6.21.0
+
+  '@types/react-dom@19.3.0(@types/react@19.3.4)':
+    dependencies:
+      '@types/react': 19.3.4
+
+  '@types/react@19.3.4':
+    dependencies:
+      csstype: 3.2.4
+
+  ansi-regex@5.0.1: {}
+
+  ansi-styles@4.3.0:
+    dependencies:
+      color-convert: 2.0.1
+
+  balanced-match@4.0.4: {}
+
+  baseline-browser-mapping@2.11.44: {}
+
+  brace-expansion@5.1.5:
+    dependencies:
+      balanced-match: 4.0.4
+
+  buffer-equal-constant-time@1.0.1: {}
+
+  caniuse-lite@1.0.30001834: {}
+
+  client-only@0.0.1: {}
+
+  cliui@8.0.1:
+    dependencies:
+      string-width: 4.2.3
+      strip-ansi: 6.0.1
+      wrap-ansi: 7.0.0
+
+  color-convert@2.0.1:
+    dependencies:
+      color-name: 1.1.4
+
+  color-name@1.1.4: {}
+
+  csstype@3.2.4: {}
+
+  detect-libc@2.1.2:
+    optional: true
+
+  dom-helpers@5.2.1:
+    dependencies:
+      '@babel/runtime': 7.29.20
+      csstype: 3.2.4
+
+  ecdsa-sig-formatter@1.0.11:
+    dependencies:
+      safe-buffer: 5.2.1
+
+  emoji-regex@8.0.0: {}
+
+  escalade@3.2.0: {}
+
+  get-caller-file@2.0.5: {}
+
+  glob@14.0.9:
+    dependencies:
+      minimatch: 11.0.13
+      minipass: 7.1.3
+      path-scurry: 3.0.3
+
+  is-fullwidth-code-point@3.0.0: {}
+
+  js-tokens@4.0.0: {}
+
+  jsonwebtoken@9.0.3:
+    dependencies:
+      jws: 4.0.1
+      lodash.includes: 4.3.0
+      lodash.isboolean: 3.0.3
+      lodash.isinteger: 4.0.4
+      lodash.isnumber: 3.0.3
+      lodash.isplainobject: 4.0.6
+      lodash.isstring: 4.0.1
+      lodash.once: 4.1.1
+      ms: 2.1.3
+      semver: 7.8.6
+
+  jwa@2.0.1:
+    dependencies:
+      buffer-equal-constant-time: 1.0.1
+      ecdsa-sig-formatter: 1.0.11
+      safe-buffer: 5.2.1
+
+  jws@4.0.1:
+    dependencies:
+      jwa: 2.0.1
+      safe-buffer: 5.2.1
+
+  lodash.includes@4.3.0: {}
+
+  lodash.isboolean@3.0.3: {}
+
+  lodash.isinteger@4.0.4: {}
+
+  lodash.isnumber@3.0.3: {}
+
+  lodash.isplainobject@4.0.6: {}
+
+  lodash.isstring@4.0.1: {}
+
+  lodash.once@4.1.1: {}
+
+  loose-envify@1.4.0:
+    dependencies:
+      js-tokens: 4.0.0
+
+  lru-cache@11.6.0: {}
+
+  minimatch@11.0.13:
+    dependencies:
+      '@isaacs/nonrecursive-glob-match': 1.1.0
+      brace-expansion: 5.1.5
+
+  minipass@7.1.3: {}
+
+  ms@2.1.3: {}
+
+  nanoid@3.3.20: {}
+
+  next@16.4.5(@types/node@20.19.43)(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
+    dependencies:
+      '@next/env': 16.4.5
+      '@swc/helpers': 0.5.23
+      baseline-browser-mapping: 2.11.44
+      caniuse-lite: 1.0.30001834
+      postcss: 8.5.23
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+      styled-jsx: 5.1.6(react@19.2.4)
+    optionalDependencies:
+      '@next/swc-darwin-arm64': 16.4.5
+      '@next/swc-darwin-x64': 16.4.5
+      '@next/swc-linux-arm64-gnu': 16.4.5
+      '@next/swc-linux-arm64-musl': 16.4.5
+      '@next/swc-linux-x64-gnu': 16.4.5
+      '@next/swc-linux-x64-musl': 16.4.5
+      '@next/swc-win32-arm64-msvc': 16.4.5
+      '@next/swc-win32-x64-msvc': 16.4.5
+      sharp: 0.35.6(@types/node@20.19.43)
+    transitivePeerDependencies:
+      - '@babel/core'
+      - '@types/node'
+      - babel-plugin-macros
+
+  object-assign@4.1.1: {}
+
+  path-scurry@3.0.3:
+    dependencies:
+      lru-cache: 11.6.0
+      minipass: 7.1.3
+
+  picocolors@1.1.1: {}
+
+  postcss@8.5.23:
+    dependencies:
+      nanoid: 3.3.20
+      picocolors: 1.1.1
+      source-map-js: 1.3.0
+
+  prop-types@15.8.1:
+    dependencies:
+      loose-envify: 1.4.0
+      object-assign: 4.1.1
+      react-is: 16.13.1
+
+  react-dom@19.2.4(react@19.2.4):
+    dependencies:
+      react: 19.2.4
+      scheduler: 0.27.0
+
+  react-is@16.13.1: {}
+
+  react-transition-group@4.4.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
+    dependencies:
+      '@babel/runtime': 7.29.20
+      dom-helpers: 5.2.1
+      loose-envify: 1.4.0
+      prop-types: 15.8.1
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+
+  react@19.2.4: {}
+
+  require-directory@2.1.1: {}
+
+  safe-buffer@5.2.1: {}
+
+  scheduler@0.27.0: {}
+
+  semver@7.8.6: {}
+
+  server-only@0.0.1: {}
+
+  sharp@0.35.6(@types/node@20.19.43):
+    dependencies:
+      '@img/colour': 1.1.0
+      detect-libc: 2.1.2
+      semver: 7.8.6
+    optionalDependencies:
+      '@img/sharp-darwin-arm64': 0.35.6
+      '@img/sharp-darwin-x64': 0.35.6
+      '@img/sharp-freebsd-wasm32': 0.35.6
+      '@img/sharp-libvips-darwin-arm64': 1.3.5
+      '@img/sharp-libvips-darwin-x64': 1.3.5
+      '@img/sharp-libvips-linux-arm': 1.3.5
+      '@img/sharp-libvips-linux-arm64': 1.3.5
+      '@img/sharp-libvips-linux-ppc64': 1.3.5
+      '@img/sharp-libvips-linux-riscv64': 1.3.5
+      '@img/sharp-libvips-linux-s390x': 1.3.5
+      '@img/sharp-libvips-linux-x64': 1.3.5
+      '@img/sharp-libvips-linuxmusl-arm64': 1.3.5
+      '@img/sharp-libvips-linuxmusl-x64': 1.3.5
+      '@img/sharp-linux-arm': 0.35.6
+      '@img/sharp-linux-arm64': 0.35.6
+      '@img/sharp-linux-ppc64': 0.35.6
+      '@img/sharp-linux-riscv64': 0.35.6
+      '@img/sharp-linux-s390x': 0.35.6
+      '@img/sharp-linux-x64': 0.35.6
+      '@img/sharp-linuxmusl-arm64': 0.35.6
+      '@img/sharp-linuxmusl-x64': 0.35.6
+      '@img/sharp-webcontainers-wasm32': 0.35.6
+      '@img/sharp-win32-arm64': 0.35.6
+      '@img/sharp-win32-ia32': 0.35.6
+      '@img/sharp-win32-x64': 0.35.6
+      '@types/node': 20.19.43
+    optional: true
+
+  source-map-js@1.3.0: {}
+
+  string-width@4.2.3:
+    dependencies:
+      emoji-regex: 8.0.0
+      is-fullwidth-code-point: 3.0.0
+      strip-ansi: 6.0.1
+
+  strip-ansi@6.0.1:
+    dependencies:
+      ansi-regex: 5.0.1
+
+  styled-jsx@5.1.6(react@19.2.4):
+    dependencies:
+      client-only: 0.0.1
+      react: 19.2.4
+
+  tslib@1.14.1: {}
+
+  tslib@2.8.1: {}
+
+  tslib@2.9.1: {}
+
+  typescript@5.9.3: {}
+
+  undici-types@6.21.0: {}
+
+  wrap-ansi@7.0.0:
+    dependencies:
+      ansi-styles: 4.3.0
+      string-width: 4.2.3
+      strip-ansi: 6.0.1
+
+  y18n@5.0.8: {}
+
+  yargs-parser@21.1.1: {}
+
+  yargs@17.7.3:
+    dependencies:
+      cliui: 8.0.1
+      escalade: 3.2.0
+      get-caller-file: 2.0.5
+      require-directory: 2.1.1
+      string-width: 4.2.3
+      y18n: 5.0.8
+      yargs-parser: 21.1.1

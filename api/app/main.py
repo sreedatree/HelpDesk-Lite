@@ -1,0 +1,81 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from os import getenv
+from typing import Literal
+
+from fastapi import APIRouter, FastAPI, Request, Response, status
+from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.categories import router as categories_router
+from app.database import build_engine, check_database
+from app.deadline_escalations import router as escalations_router
+from app.deadline_reminders import router as reminders_router
+from app.identity import router as identity_router
+from app.ticket_audit import router as audit_router
+from app.ticket_comments import router as comments_router
+from app.ticket_internal_notes import router as internal_notes_router
+from app.tickets import router as tickets_router
+
+
+class HealthResponse(BaseModel):
+    status: Literal["ok"]
+
+
+class ReadinessResponse(BaseModel):
+    status: Literal["ready", "unavailable"]
+
+
+@asynccontextmanager
+async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+    database_url = getenv("DATABASE_URL")
+    engine = build_engine(database_url) if database_url else None
+    application.state.database = engine
+    try:
+        yield
+    finally:
+        if engine is not None:
+            engine.dispose()
+
+
+service_router = APIRouter(tags=["Service"])
+
+
+@service_router.get("/health", response_model=HealthResponse)
+def health() -> HealthResponse:
+    return HealthResponse(status="ok")
+
+
+@service_router.get(
+    "/ready",
+    response_model=ReadinessResponse,
+    responses={503: {"model": ReadinessResponse}},
+)
+def readiness(request: Request, response: Response) -> ReadinessResponse:
+    engine = request.app.state.database
+    if engine is not None:
+        try:
+            check_database(engine)
+            return ReadinessResponse(status="ready")
+        except SQLAlchemyError:
+            pass
+
+    response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    return ReadinessResponse(status="unavailable")
+
+
+def create_app() -> FastAPI:
+    application = FastAPI(title="HelpDesk Lite API", lifespan=lifespan)
+    application.include_router(service_router)
+    application.include_router(tickets_router)
+    application.include_router(audit_router)
+    application.include_router(comments_router)
+    application.include_router(internal_notes_router)
+    application.include_router(categories_router)
+    application.include_router(identity_router)
+    application.include_router(reminders_router)
+    application.include_router(escalations_router)
+    return application
+
+
+app = create_app()

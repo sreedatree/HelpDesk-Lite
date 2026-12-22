@@ -458,3 +458,18 @@ Phase 5 will begin with public ticket comments/replies. Then implement staff-onl
 ### Public replies live acceptance confirmed (December 22, 2026)
 
 The student confirmed migration 0019 was applied, the rollback-only PostgreSQL security test completed with its success notice and ROLLBACK without errors, and all eight browser acceptance checks passed. This included authorized Maya/Jo/Ari replies, Leo's denied access, server-generated reply attribution, persistence after refresh, blank-input rejection and closed-ticket read-only behavior. The direct SQL lab verified reply retry semantics, role scope, forged/missing identity denial and restricted table privileges; fixtures were rolled back. This is student-reported live acceptance, separate from the automated API and TypeScript tests. Next: staff-only internal notes, with separate read/write authorization and explicit non-disclosure in requester outputs, search, Excel and notifications.
+
+
+## December 22, 2026 | Staff-only internal notes
+
+- Migration 0020 creates ticket_internal_notes as a separate append-only table. Keeping public replies and internal notes in separate tables reduces accidental cross-visibility. The read policy independently verifies active staff identity and parent scope; the writer rechecks both and reuses the transaction-local parent lock from migration 0019. No direct table mutation grants. Request keys, metadata and closed-ticket behavior match public replies.
+- Added separate GET/POST internal-notes endpoints; requester access fails with 403 before database access, scoped staff receive 404 for hidden parents. Successful responses use no-store. Shared composer has an unmistakably labeled amber staff-only panel, separate draft and endpoint. Requester views do not mount the internal component.
+- Internal note content is not copied into ticket details, public replies, queue search, XLSX, audit payloads or notifications. Existing lifecycle version/status/SLA remain unchanged.
+- Automated verification: 156 API tests passed, including requester denial, endpoint separation, pagination, retry/error behavior and query/schema non-disclosure checks; six frontend URL tests and TypeScript passed; offline Alembic generation succeeded. Live migration and rollback-only PostgreSQL security lab tests/rls/internal_notes.sql remain pending, followed by browser and Swagger acceptance. Updated requirements, README, database and API references.
+
+
+### Internal notes troubleshooting and live acceptance (December 22, 2026)
+
+Initially, Jo and Ari could see the internal notes panel but not the composer because the running FastAPI process had not loaded the new endpoints. After restarting, the composer appeared but Add internal note was disabled and the API reported that migration 0020 was required. Applying the migration and refreshing the notes resolved the problem. This demonstrates the distinction between frontend code, the running API version and the live database schema.
+
+The student subsequently confirmed the rollback-only SQL lab and eight browser/Swagger acceptance checks were successful. This included authorized staff note posting, requester non-disclosure, requester GET/POST denial, search and workbook exclusion, closed-ticket read-only behavior and persistence. These are student-reported live checks, separate from the automated tests. Next: ticket attachments, private Azure Blob storage, validation and access-controlled download.

@@ -225,3 +225,17 @@ Under Settings → Appearance, offer System (default), Light and Dark themes, co
 - Maya and Jo exchange replies on a Maya Hardware ticket. Ari can read and post; Leo cannot read or post there. Jo cannot access unrelated Leo Network tickets solely because she is an agent.
 - The author label, role and timestamp are server-generated. Reject blank/oversized text and attempts to forge author or internal visibility. Repeating the same submission returns the existing reply; changing the body with the same key returns 409.
 - Resolve the ticket and verify the conversation is preserved and new replies rejected. Reopening restores the composer. Test direct PostgreSQL permissions and HTTP authorization in addition to browser behavior.
+
+
+## Decision 12 | Staff-only internal notes (Phase 5; accepted locally)
+
+- Agents may read and add notes on tickets in their team or directly assigned to them; admins may do so on all non-archived tickets. Requesters cannot read or add internal notes, even on their own tickets. Unauthorized staff receive 404 for hidden tickets; requesters receive 403 from note endpoints.
+- Display an unmistakably labeled staff-only conversation and composer separately from public replies. Append plain text 1–5000 characters, with server-derived author name, role and timestamp and a retry UUID. Closed conversations are readable by authorized staff but reject new notes; reopening restores posting permissions.
+- Persist notes independently of public replies. Enforce scope in the database and API, restrict app-role mutations to the checked writer, and avoid caching successful note responses. Notes must not appear in public ticket details, public replies, search results, Excel exports or notifications. Posting does not change ticket SLA, version or status.
+
+### Acceptance checks
+
+- Jo adds a note to a Maya Hardware ticket; Ari can read and add private notes. Jo cannot read or post on unrelated Network tickets; direct assignment permits cross-team access.
+- Maya sees the public conversation but no note composer, note text or count. Direct GET/POST to internal-notes returns 403; direct restricted-role SQL returns zero notes and denies note writes.
+- Search for a unique string occurring only in a private note: no matching tickets or Excel rows. Verify public replies and ticket details contain no private text.
+- Reuse the same staff submission UUID for identical text and verify one row; changed text returns 409. Closed tickets retain private history without permitting new notes. No active notifications are generated.

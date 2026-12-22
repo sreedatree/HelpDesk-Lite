@@ -3,6 +3,7 @@
 from argparse import ArgumentParser
 from getpass import getpass
 from os import environ, getenv
+from pathlib import Path
 from sys import stdin
 from secrets import compare_digest, token_urlsafe
 from typing import Annotated
@@ -15,6 +16,7 @@ from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.exc import OperationalError, TimeoutError
 import uvicorn
 
+from app.attachment_storage import LocalAttachmentStorage
 from app.database import build_engine, check_database
 from app.identity import Account, require_account
 from app.main import create_app
@@ -45,6 +47,7 @@ def load_local_account(engine: Engine, account_id: UUID) -> Account:
 
 def create_local_app(tokens: dict[str, str]) -> FastAPI:
     application = create_app()
+    application.state.attachment_storage = LocalAttachmentStorage(Path(__file__).resolve().parents[1] / "uploads")
     bearer = HTTPBearer(auto_error=False, description="Paste the generated local token for Maya, Leo, Jo, or Ari.")
 
     def local_account(

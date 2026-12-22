@@ -1,6 +1,6 @@
-# Sprint 1 | Campus IT ticket requirements
+# HelpDesk Lite | Campus IT ticket requirements
 
-Draft for review. Start with [story 2](backlog.md), then test visibility with story 3.
+Living product requirements. The original sprint decisions are retained below; later decisions extend them. For implementation status and verification, see the [README](../README.md) and [learning log](../LEARNING_LOG.md).
 
 ## Report a broken printer
 
@@ -198,3 +198,30 @@ Under Settings → Appearance, offer System (default), Light and Dark themes, co
 - In System mode, changing the device theme updates the app. An explicit theme remains unchanged. Both themes keep keyboard focus and status labels visible.
 - At 375 and 1280 pixels wide, users can search, filter, open and submit tickets without page-level horizontal scrolling. Resizing preserves the current filter and unsaved draft.
 - Keyboard users can open the drawer, navigate it and press Escape to return focus to its trigger. Reduced motion disables nonessential transitions.
+
+## Decision 10 | Queue search, filters, sort and saved links (accepted locally)
+
+- Search by case-insensitive literal title/description text or exact complete ticket UUID. Apply text changes after a short debounce; clearing text restores the filtered queue automatically.
+- Combine status, priority (including Awaiting triage), overdue, team, category, requester, assignee (including Unassigned), and last-updated date bounds with AND. The date range uses UTC and includes the entire end date. People/team/category options come only from authorized tickets, not the global directory.
+- Show total matching tickets above the grid and pagination counts below. Sort across all authorized matching rows before pagination. Support both directions for updated time, title, priority and status. Default newest updated first; awaiting triage sorts last in either priority direction, and ID breaks ties.
+- Excel includes all matching pages in the same order and no out-of-scope records. Search and filters reset to page one on change.
+- Applied search, filters, sort and page are saved in the URL. Refresh or a copied link restores them after independent sign-in. Never serialize authentication tokens. Switching accounts clears the URL; invalid values fall back to defaults. Search text itself is visible in the URL.
+
+### Acceptance checks
+
+- Combine filters, validate same-day and open-ended date ranges, compare count and grid IDs with the workbook, and verify requester/agent/admin scope.
+- Refresh and open a copied URL with the same account; verify settings and results. Open as a different account; its own permissions govern results. Clear filters and switch accounts and verify reset behavior.
+
+## Decision 11 | Public ticket replies (Phase 5; accepted locally)
+
+- Requesters can read and reply to their own tickets; agents can read and reply within team or direct-assignment scope; admins can read and reply on all non-archived tickets. New replies require Open or In progress status. Closed conversations remain readable; reopening permits new replies.
+- A reply is append-only plain text, 1–5,000 characters after trimming; reject blank and forbidden fields. Identity, display name, role, timestamp and reply ID come from the server/database. Display newest replies first, with pagination and refresh.
+- A submission request UUID allows safe retry of identical text on the same ticket by the same author; a changed body with that key conflicts. Sending a reply does not change ticket lifecycle version, status, SLA, or last-updated timestamp.
+- Recheck authorization and working state under the parent ticket lock before writing. Prevent direct app-role mutation of comment rows. Hidden or archived tickets return 404; new replies to visible closed tickets return 409. Keep text as plain text, not executable markup.
+- Staff-only notes, notifications for replies, and attachments are subsequent work, not part of this public-only slice. Do not add private text to public search or Excel.
+
+### Acceptance checks
+
+- Maya and Jo exchange replies on a Maya Hardware ticket. Ari can read and post; Leo cannot read or post there. Jo cannot access unrelated Leo Network tickets solely because she is an agent.
+- The author label, role and timestamp are server-generated. Reject blank/oversized text and attempts to forge author or internal visibility. Repeating the same submission returns the existing reply; changing the body with the same key returns 409.
+- Resolve the ticket and verify the conversation is preserved and new replies rejected. Reopening restores the composer. Test direct PostgreSQL permissions and HTTP authorization in addition to browser behavior.

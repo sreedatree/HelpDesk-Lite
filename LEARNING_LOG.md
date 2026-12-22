@@ -446,3 +446,15 @@ The student confirmed that the final browser test checklist passed, including th
 Final regression check: 115 API tests passed, all six Node URL tests passed, TypeScript passed, and Alembic still has the single head `0018_ticket_people_filters`. Date filtering, sorting and URL persistence did not require any new database tables or migrations. The API and database references and primary README now reflect this checkpoint.
 
 Phase 5 will begin with public ticket comments/replies. Then implement staff-only notes with explicit authorization at both API and database boundaries, and attachments using private storage with file validation and authorized downloads. Private-note exclusion from search, Excel and notifications and cross-account isolation remain acceptance checks for the next phase. Wider application navigation, production sign-in, deployment, CI and remaining roadmap stories are still pending.
+
+
+## December 22, 2026 | Phase 5: public ticket replies
+
+- Added migration 0019 with the ticket_comments table, author snapshot, public body and retry key. RLS restricts reads to authenticated accounts with parent ticket access. The restricted app role has no direct mutation privileges; an owner-controlled function rechecks actual role and scope, locks the parent against concurrent state changes, rejects new replies on closed tickets and handles identical retries. Replies do not bump ticket version or change SLA/update time.
+- Added GET and POST comments routes, paginated newest-first public replies, server-generated identity and timestamps, and plain-text ticket-detail composer with retry protection. Staff-only notes and attachments remain separate work.
+- Updated the living requirements with accepted queue behavior and public-reply requirements; updated README, API and database references. Automated verification: 134 API tests, TypeScript and offline Alembic SQL generation passed. A disposable PostgreSQL cluster could not initialize because the sandbox denied shared memory; the existing local server requires owner/app credentials. Apply migration 0019 locally and run tests/rls/public_comments.sql (rollback-only fixtures) before recording live acceptance.
+
+
+### Public replies live acceptance confirmed (December 22, 2026)
+
+The student confirmed migration 0019 was applied, the rollback-only PostgreSQL security test completed with its success notice and ROLLBACK without errors, and all eight browser acceptance checks passed. This included authorized Maya/Jo/Ari replies, Leo's denied access, server-generated reply attribution, persistence after refresh, blank-input rejection and closed-ticket read-only behavior. The direct SQL lab verified reply retry semantics, role scope, forged/missing identity denial and restricted table privileges; fixtures were rolled back. This is student-reported live acceptance, separate from the automated API and TypeScript tests. Next: staff-only internal notes, with separate read/write authorization and explicit non-disclosure in requester outputs, search, Excel and notifications.

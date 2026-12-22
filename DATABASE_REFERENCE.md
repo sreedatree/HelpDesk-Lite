@@ -1,6 +1,6 @@
 # Database reference
 
-Current schema through migration `0018_ticket_people_filters`. Migration 0017 grants restricted access to team names; migration 0018 adds a scoped function to read participant display names without granting direct user-name access. Migration 0018 adds no tables or columns. Subsequent updated-date filtering, sorting, and URL persistence use the existing schema and require no migrations. This reference describes **10 application tables and the Alembic migration tracker**, not proposed future tables. PostgreSQL is the source of truth; the [migrations](api/migrations/versions/) define the schema and the [RLS lab](docs/rls.md) demonstrates access.
+Current schema through migration `0019_public_ticket_comments` (local upgrade and direct SQL security checks confirmed). Migration 0017 grants restricted access to team names; migration 0018 adds a scoped function to read participant display names without granting direct user-name access. Migration 0018 adds no tables or columns. Subsequent updated-date filtering, sorting, and URL persistence use the existing schema and require no migrations. Migration 0019 adds public replies. This reference describes **11 application tables and the Alembic migration tracker**, not proposed future tables. PostgreSQL is the source of truth; the [migrations](api/migrations/versions/) define the schema and the [RLS lab](docs/rls.md) demonstrates access.
 
 **PK** = primary key; **FK** = foreign key; **nullable** = SQL NULL is permitted. All columns are NOT NULL unless explicitly described as nullable or optional. UUID is a unique identifier type; TIMESTAMPTZ is PostgreSQL's timezone-aware timestamp; JSONB stores structured JSON in a queryable binary representation.
 
@@ -144,6 +144,23 @@ Public history of resolution and reopening actions. [Migration 0015](api/migrati
 | `actor_name` | TEXT | Display-name snapshot at the time of the event (older events backfilled). |
 | `occurred_at` | TIMESTAMPTZ | When the action occurred. |
 | `resolution_id` | UUID | Optional, unique FK to `resolutions.id`; required for resolved events and absent for reopened events. |
+
+### `ticket_comments`
+
+Append-only public replies attached to a ticket. The author and role labels are captured when posted. Private staff notes are not yet implemented.
+
+| Column | PostgreSQL type | What it does |
+|---|---|---|
+| `id` | UUID | PK, server-generated. |
+| `ticket_id` | UUID | FK to tickets.id. |
+| `author_id` | UUID | FK to users.id, derived from authenticated identity. |
+| `author_name` | TEXT | Snapshot of the author's display name. |
+| `author_role` | TEXT | Role snapshot: requester, agent or admin. |
+| `request_id` | UUID | Retry key, unique with ticket_id and author_id. |
+| `body` | TEXT | Nonblank public reply, 1–5000 characters. |
+| `created_at` | TIMESTAMPTZ | Server-generated timestamp. |
+
+The recent-comments index orders by ticket_id, created_at descending, and ID descending. RLS grants only scoped reads of the public fields to helpdesk_app. The owner-controlled `add_public_ticket_comment(uuid, uuid, text)` function verifies the actual active account, locks the authorized parent ticket, checks working state and retry key, derives author metadata, and inserts a reply. No direct app-role INSERT, UPDATE or DELETE grant. Ticket state and version are not modified.
 
 ### `alembic_version`
 

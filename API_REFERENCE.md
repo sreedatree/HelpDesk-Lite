@@ -13,6 +13,17 @@ Use a fresh local bearer token for all versioned routes. Tokens identify fiction
 | GET `/api/v1/me` | [`get_current_account()`](api/app/identity.py) | Returns authenticated account UUID and role. |
 | GET `/api/v1/categories` | [`list_categories()`](api/app/categories.py) | Active categories with active routing teams, returning ID and name. |
 
+## Public ticket replies (migration 0019; locally verified)
+
+Handlers in [api/app/ticket_comments.py](api/app/ticket_comments.py).
+
+| Method and path | Handler | Purpose |
+|---|---|---|
+| GET `/api/v1/tickets/{ticket_id}/comments?page=1` | `list_ticket_comments()` | Authorized public conversation, newest first, 25 per page with has_next. |
+| POST `/api/v1/tickets/{ticket_id}/comments` | `add_ticket_comment()` | Post a reply with JSON request_id (UUID) and body (1–5000 characters); 201 new, 200 identical retry. |
+
+Public replies return id, author_name, author_role, body and created_at. No author or visibility fields are accepted as input. All roles are scoped to the parent ticket; hidden tickets return 404, closed ticket posting or conflicting retry returns 409. Closed-ticket history is readable. Replies do not update ticket version or SLA. Private notes and attachments are later features.
+
 ## Tickets
 
 All ticket handlers below are in [`api/app/tickets.py`](api/app/tickets.py). All visible queue results are restricted by RLS.
@@ -108,4 +119,4 @@ The separate [deadline worker](api/app/reminder_worker.py) calls database functi
 | 422 | Invalid request/query or export above limit. |
 | 503 | Database/service unavailable or required migration missing. |
 
-Future endpoints for comments, evidence, admin CRUD, notification preferences and analytics are not listed as implemented.
+Future endpoints for staff-only notes, evidence, admin CRUD, notification preferences and analytics are not listed as implemented.

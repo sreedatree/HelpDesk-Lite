@@ -21,7 +21,7 @@ export async function forwardLocalRequest(request: NextRequest, resource: "ticke
       if (value !== null) upstream.searchParams.set(key, value);
     }
   }
-  if (request.method === "GET" && (resource.endsWith("/audit") || resource.endsWith("/comments"))) {
+  if (request.method === "GET" && (resource.endsWith("/audit") || resource.endsWith("/comments") || resource.endsWith("/internal-notes"))) {
     const page = request.nextUrl.searchParams.get("page");
     if (page !== null) upstream.searchParams.set("page", page);
   }

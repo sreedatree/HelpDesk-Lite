@@ -136,3 +136,8 @@ button.primary { background: #136557; border-color: #136557; color: white; }
 .reply-composer p { margin: 0; font-size: .9rem; }
 .reply-composer textarea { font: inherit; color: inherit; border: 1px solid #aabac3; border-radius: 7px; width: 100%; padding: 8px 12px; resize: vertical; }
 .reply-composer .form-row { justify-content: space-between; }
+
+.internal-notes { border: 1px solid #e4c78d; border-radius: 12px; background: #fffaf0; padding: 16px; }
+.internal-note-warning { color: #77531b; background: #fff1d5; padding: 10px 12px; border-radius: 7px; font-weight: 600; font-size: .9rem; }
+.internal-notes .public-reply-list li { border-color: #ead8b5; background: #fff; }
+.internal-notes button.primary { background: #795416; border-color: #795416; color: white; }

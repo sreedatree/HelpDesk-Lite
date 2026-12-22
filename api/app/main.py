@@ -14,6 +14,7 @@ from app.deadline_reminders import router as reminders_router
 from app.identity import router as identity_router
 from app.ticket_audit import router as audit_router
 from app.ticket_comments import router as comments_router
+from app.ticket_internal_notes import router as internal_notes_router
 from app.tickets import router as tickets_router
 
 
@@ -69,6 +70,7 @@ def create_app() -> FastAPI:
     application.include_router(tickets_router)
     application.include_router(audit_router)
     application.include_router(comments_router)
+    application.include_router(internal_notes_router)
     application.include_router(categories_router)
     application.include_router(identity_router)
     application.include_router(reminders_router)

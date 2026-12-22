@@ -10,9 +10,10 @@ import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
 import TicketDetails from "./ticket-details";
 import { priorityLabels as priorities, statusLabels as labels } from "./ticket-labels";
 
+import { defaultSort, sortLabels, ticketFilters, readTicketQuery, queuePath, lastTicketPage,
+  type Status, type PriorityFilter, type TicketSort, type TicketQuery } from "./ticket-query";
+
 type Role = "requester" | "agent" | "admin";
-type Status = keyof typeof labels;
-type PriorityFilter = keyof typeof priorities | "awaiting_triage";
 type Ticket = {
   id: string;
   title: string;
@@ -26,21 +27,6 @@ type FilterOption = { id: string; name: string };
 
 const pageSize = 25;
 const searchDelayMs = 250;
-
-function ticketFilters(search: string, status: Status | "", overdueOnly: boolean, priority: PriorityFilter | "", teamId: string, categoryId: string, requesterId: string, assigneeId: string, updatedFrom: string, updatedTo: string) {
-  const query = new URLSearchParams();
-  if (search) query.set("q", search);
-  if (status) query.set("status", status);
-  if (priority) query.set("priority", priority);
-  if (teamId) query.set("team_id", teamId);
-  if (categoryId) query.set("category_id", categoryId);
-  if (requesterId) query.set("requester_id", requesterId);
-  if (assigneeId) query.set("assignee_id", assigneeId);
-  if (updatedFrom) query.set("updated_from", updatedFrom);
-  if (updatedTo) query.set("updated_to", updatedTo);
-  if (overdueOnly) query.set("overdue_only", "true");
-  return query;
-}
 
 function TicketStatus({ status, is_overdue }: Pick<Ticket, "status" | "is_overdue">) {
   return <span className="status-group">
@@ -79,6 +65,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   const dateRangeInvalid = Boolean(dateDraftFrom && dateDraftTo && dateDraftFrom > dateDraftTo);
   const hasDateRange = Boolean(updatedFrom || updatedTo);
   const [overdueOnly, setOverdueOnly] = useState(false);
+  const [sort, setSort] = useState<TicketSort>(defaultSort);
   const [page, setPage] = useState(1);
   const searchPending = searchDraft.trim() !== search;
   const hasFilters = Boolean(search || status || priority || teamId || categoryId || requesterId || assigneeId || hasDateRange || overdueOnly);
@@ -116,7 +103,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   useEffect(() => {
     if (!token) return;
     const abort = new AbortController();
-    const query = ticketFilters(search, status, overdueOnly, priority, teamId, categoryId, requesterId, assigneeId, updatedFrom, updatedTo);
+    const query = ticketFilters({ search, status, overdueOnly, priority, teamId, categoryId, requesterId, assigneeId, updatedFrom, updatedTo, sort, page });
     query.set("page", String(page));
     query.set("page_size", String(pageSize));
 
@@ -142,7 +129,13 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
         const profile: { id: string; role: Role } = await profileResponse.json();
         if (!abort.signal.aborted) {
           setViewer(profile);
-          setResult(data);
+          const lastPage = lastTicketPage(data.total, pageSize);
+          if (page > lastPage) {
+            setResult(null);
+            setPage(lastPage);
+          } else {
+            setResult(data);
+          }
         }
       } catch {
         if (!abort.signal.aborted) setError("Couldn’t load tickets. Try again.");
@@ -151,7 +144,34 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
 
     void load();
     return () => abort.abort();
-  }, [token, search, status, overdueOnly, priority, teamId, categoryId, requesterId, assigneeId, updatedFrom, updatedTo, page, refresh]);
+  }, [token, search, status, overdueOnly, priority, teamId, categoryId, requesterId, assigneeId, updatedFrom, updatedTo, sort, page, refresh]);
+
+  // Replace rather than push history entries so typing does not create a
+  // browser Back entry for every keystroke. Only applied query state is saved.
+  useEffect(() => {
+    if (!token) return;
+    const path = queuePath(window.location.pathname, {
+      search, status, priority, teamId, categoryId, requesterId, assigneeId,
+      updatedFrom, updatedTo, overdueOnly, sort, page,
+    });
+    if (path !== window.location.pathname + window.location.search) {
+      window.history.replaceState(null, "", path);
+    }
+  }, [token, search, status, priority, teamId, categoryId, requesterId, assigneeId,
+    updatedFrom, updatedTo, overdueOnly, sort, page, refresh]);
+
+  useEffect(() => {
+    if (!token) return;
+    function restoreNavigation() {
+      restoreQueueState(readTicketQuery(new URLSearchParams(window.location.search)));
+      setResult(null);
+      setError("");
+      setExportError("");
+      setRefresh(value => value + 1);
+    }
+    window.addEventListener("popstate", restoreNavigation);
+    return () => window.removeEventListener("popstate", restoreNavigation);
+  }, [token]);
 
   // Filter choices cover the whole authorized queue, independent of the
   // current search, filters or page. Reload on account/queue refresh only.
@@ -212,7 +232,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     setExportError("");
 
     try {
-      const query = ticketFilters(search, status, overdueOnly, priority, teamId, categoryId, requesterId, assigneeId, updatedFrom, updatedTo);
+      const query = ticketFilters({ search, status, overdueOnly, priority, teamId, categoryId, requesterId, assigneeId, updatedFrom, updatedTo, sort, page });
       const response = await fetch(`/api/local/tickets/export.xlsx?${query}`, {
         headers: { Authorization: `Bearer ${token}` },
         signal: controller.signal,
@@ -290,21 +310,32 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     setShowDates(false);
   }
 
+  function restoreQueueState(state: TicketQuery) {
+    setSearchDraft(state.search);
+    setSearch(state.search);
+    setStatus(state.status);
+    setPriority(state.priority);
+    setTeamId(state.teamId);
+    setCategoryId(state.categoryId);
+    setRequesterId(state.requesterId);
+    setAssigneeId(state.assigneeId);
+    setUpdatedFrom(state.updatedFrom);
+    setUpdatedTo(state.updatedTo);
+    setDateDraftFrom(state.updatedFrom);
+    setDateDraftTo(state.updatedTo);
+    setShowDates(false);
+    setOverdueOnly(state.overdueOnly);
+    setSort(state.sort);
+    setPage(state.page);
+  }
+
   function connect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft.trim()) return;
     clearResults();
-    setPage(1);
-    setSearchDraft("");
-    setSearch("");
-    setStatus("");
-    setPriority("");
-    setTeamId("");
-    setCategoryId("");
-    setRequesterId("");
-    setAssigneeId("");
-    resetDateRange();
-    setOverdueOnly(false);
+    // A refresh still requires sign-in. Restore the link only after the
+    // user supplies a token; FastAPI scopes every match to that account.
+    restoreQueueState(readTicketQuery(new URLSearchParams(window.location.search)));
     setTeamOptions([]);
     setCategoryOptions([]);
     setRequesterOptions([]);
@@ -362,11 +393,10 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
               exportRequest.current = null;
               setExporting(false);
               setToken("");
-              setTeamId("");
-              setCategoryId("");
-              setRequesterId("");
-              setAssigneeId("");
-              resetDateRange();
+              // Switching identities deliberately discards the prior account's
+              // search and selected people/team IDs from both UI and URL.
+              restoreQueueState(readTicketQuery(new URLSearchParams()));
+              window.history.replaceState(null, "", window.location.pathname);
               setTeamOptions([]);
               setCategoryOptions([]);
               setRequesterOptions([]);
@@ -396,7 +426,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
         {!token ? (
           <form className="panel sign-in" onSubmit={connect}>
             <h2>Connect a local account</h2>
-            <p>Use a Maya, Leo, Jo, or Ari token printed in the FastAPI terminal.</p>
+            <p>Use a Maya, Leo, Jo, or Ari token printed in the FastAPI terminal. A saved search link will be restored after sign-in.</p>
             <label htmlFor="local-token">Local Swagger token</label>
             <div className="form-row">
               <input id="local-token" type="password" autoComplete="off" value={draft} onChange={event => setDraft(event.target.value)} required />
@@ -474,6 +504,19 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
                 {(status || priority || teamId || categoryId || requesterId || assigneeId || hasDateRange || overdueOnly) && <button className="clear-filters" type="button" onClick={() => {
                   prepareFilterChange(); setStatus(""); setPriority(""); setTeamId(""); setCategoryId(""); setRequesterId(""); setAssigneeId(""); resetDateRange(); setOverdueOnly(false);
                 }}>Clear filters</button>}
+              </div>
+              <div className="sort-controls">
+                <label htmlFor="ticket-sort">Sort by</label>
+                <select id="ticket-sort" value={sort} onChange={event => {
+                  const value = event.target.value as TicketSort;
+                  if (value !== sort) {
+                    prepareFilterChange();
+                    setSort(value);
+                  }
+                }}>
+                  {Object.entries(sortLabels).map(([value, label]) =>
+                    <option value={value} key={value}>{label}</option>)}
+                </select>
               </div>
               <button type="button" onClick={() => { if (searchPending) prepareFilterChange(); else clearResults(); setRefresh(value => value + 1); }}>Refresh</button>
             </div>

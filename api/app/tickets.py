@@ -32,7 +32,25 @@ def parse_calendar_date(value: object) -> date:
 CalendarDate = Annotated[date, BeforeValidator(parse_calendar_date)]
 UpdatedFrom = Annotated[CalendarDate | None, Query(description="First updated date (YYYY-MM-DD, UTC, inclusive)")]
 UpdatedTo = Annotated[CalendarDate | None, Query(description="Last updated date (YYYY-MM-DD, UTC, inclusive)")]
-TICKET_LIST_ORDER = "updated_at DESC, id DESC"
+TicketSort = Literal[
+    "updated_desc", "updated_asc", "title_asc", "title_desc",
+    "priority_desc", "priority_asc", "status_asc", "status_desc",
+]
+DEFAULT_TICKET_SORT: TicketSort = "updated_desc"
+# SQL fragments are entirely server-owned. Never interpolate a user-supplied
+# column name or direction. Null priority (awaiting triage) always sorts last.
+PRIORITY_RANK = "CASE priority WHEN 'low' THEN 1 WHEN 'normal' THEN 2 WHEN 'high' THEN 3 END"
+STATUS_RANK = "CASE status WHEN 'open' THEN 1 WHEN 'in_progress' THEN 2 WHEN 'closed' THEN 3 END"
+TICKET_LIST_ORDERS: dict[TicketSort, str] = {
+    "updated_desc": "updated_at DESC, id DESC",
+    "updated_asc": "updated_at ASC, id DESC",
+    "title_asc": "lower(title) ASC, id DESC",
+    "title_desc": "lower(title) DESC, id DESC",
+    "priority_desc": f"{PRIORITY_RANK} DESC NULLS LAST, id DESC",
+    "priority_asc": f"{PRIORITY_RANK} ASC NULLS LAST, id DESC",
+    "status_asc": f"{STATUS_RANK} ASC, id DESC",
+    "status_desc": f"{STATUS_RANK} DESC, id DESC",
+}
 MAX_EXPORT_ROWS = 50_000
 
 
@@ -247,6 +265,7 @@ def read_ticket_page(
     assignee_id: AssigneeFilter | None = None,
     updated_from: date | None = None,
     updated_to: date | None = None,
+    sort: TicketSort = DEFAULT_TICKET_SORT,
 ) -> TicketPage:
     predicate, filters = ticket_list_filters(status, overdue_only, q, priority, team_id, category_id, requester_id, assignee_id, updated_from, updated_to)
     with engine.connect().execution_options(isolation_level="REPEATABLE READ") as connection:
@@ -263,7 +282,7 @@ def read_ticket_page(
                 text(f"""
                     SELECT {TICKET_SUMMARY_COLUMNS}
                     FROM public.tickets {predicate}
-                    ORDER BY {TICKET_LIST_ORDER}
+                    ORDER BY {TICKET_LIST_ORDERS[sort]}
                     LIMIT :page_size OFFSET :offset
                 """),
                 {**filters, "page_size": page_size, "offset": (page - 1) * page_size},
@@ -289,13 +308,14 @@ def list_tickets(
     assignee_id: AssigneeFilter | None = None,
     updated_from: UpdatedFrom = None,
     updated_to: UpdatedTo = None,
+    sort: TicketSort = DEFAULT_TICKET_SORT,
 ) -> TicketPage:
     engine = request.app.state.database
     if engine is None:
         raise HTTPException(503, "Ticket storage is unavailable.")
 
     try:
-        return read_ticket_page(engine, account, status, page, page_size, overdue_only=overdue_only, q=q, priority=priority, team_id=team_id, category_id=category_id, requester_id=requester_id, assignee_id=assignee_id, updated_from=updated_from, updated_to=updated_to)
+        return read_ticket_page(engine, account, status, page, page_size, overdue_only=overdue_only, q=q, priority=priority, team_id=team_id, category_id=category_id, requester_id=requester_id, assignee_id=assignee_id, updated_from=updated_from, updated_to=updated_to, sort=sort)
     except (OperationalError, TimeoutError) as error:
         raise HTTPException(503, "Ticket storage is unavailable.") from error
 
@@ -362,6 +382,7 @@ def export_tickets(
     assignee_id: AssigneeFilter | None = None,
     updated_from: UpdatedFrom = None,
     updated_to: UpdatedTo = None,
+    sort: TicketSort = DEFAULT_TICKET_SORT,
 ) -> Response:
     engine = request.app.state.database
     if engine is None:
@@ -384,7 +405,7 @@ def export_tickets(
                         SELECT id, title, impact, status, priority, team_id, updated_at, due_at,
                                {OVERDUE_CONDITION} AS is_overdue
                         FROM public.tickets {predicate}
-                        ORDER BY {TICKET_LIST_ORDER}
+                        ORDER BY {TICKET_LIST_ORDERS[sort]}
                     """),
                     filters,
                 ) as rows:

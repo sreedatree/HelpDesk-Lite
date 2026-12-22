@@ -141,3 +141,9 @@ button.primary { background: #136557; border-color: #136557; color: white; }
 .internal-note-warning { color: #77531b; background: #fff1d5; padding: 10px 12px; border-radius: 7px; font-weight: 600; font-size: .9rem; }
 .internal-notes .public-reply-list li { border-color: #ead8b5; background: #fff; }
 .internal-notes button.primary { background: #795416; border-color: #795416; color: white; }
+
+.attachment-item { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+.attachment-item > div { min-width:0; }
+.attachment-name { overflow-wrap:anywhere; }
+.attachment-item p { margin:4px 0; }
+.reply-composer input[type="file"] { max-width:100%; }

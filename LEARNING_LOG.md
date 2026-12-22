@@ -473,3 +473,17 @@ The student confirmed migration 0019 was applied, the rollback-only PostgreSQL s
 Initially, Jo and Ari could see the internal notes panel but not the composer because the running FastAPI process had not loaded the new endpoints. After restarting, the composer appeared but Add internal note was disabled and the API reported that migration 0020 was required. Applying the migration and refreshing the notes resolved the problem. This demonstrates the distinction between frontend code, the running API version and the live database schema.
 
 The student subsequently confirmed the rollback-only SQL lab and eight browser/Swagger acceptance checks were successful. This included authorized staff note posting, requester non-disclosure, requester GET/POST denial, search and workbook exclusion, closed-ticket read-only behavior and persistence. These are student-reported live checks, separate from the automated tests. Next: ticket attachments, private Azure Blob storage, validation and access-controlled download.
+
+## December 22, 2026 | Ticket evidence implementation (pending live acceptance)
+
+- Created migration 0021: ticket_attachments metadata with uploader snapshot, original filename, MIME allowlist, BIGINT byte length, SHA-256, server timestamp and per-ticket/uploader retry key. RLS and a scoped owner-controlled function follow the established ticket parent pattern.
+- Added paged GET, bounded binary POST and authorized binary download endpoints, a private local-development object store and an Attachments section. Downloads recheck identity, parent scope and byte integrity. Existing ticket version/status, queue search and exports are unchanged.
+- Used API-mediated local storage instead of direct Azure upload for this learning slice. No actual user files yet; cloud storage, quarantine, malware scanning, quotas and orphan cleanup are pending. Documented the decision in ADR 0003.
+- Automated verification: 180 backend tests, six existing Node tests, TypeScript and offline migration SQL generation passed; the isolated live PostgreSQL lab could not initialize because sandbox shared memory is denied. Apply migration 0021 to the real local development database and run tests/rls/attachments.sql before browser testing.
+
+
+### Ticket evidence live acceptance and Phase 5 closeout (December 22, 2026)
+
+The student confirmed migration 0021 was applied and all eight final acceptance checks passed: PNG/JPEG/PDF uploads; persistence and download after refresh; invalid and oversized file rejection; authorized Jo/Ari access; Leo's denial including Swagger; closed-ticket download-only behavior; filename exclusion from queue search and Excel; and successful rollback-only PostgreSQL security test. These are student-reported live results, not independently rerun browser or database checks by the assistant.
+
+Phase 5 is complete for the local development scope. The evidence store remains a synthetic-data-only local implementation. Real-world release requires private Azure Blob storage, quarantine, malware scanning, rate/size quotas, privacy-safe logging and orphan cleanup. The next planned phase is production identity and administration, with admin assignment/reassignment proposed as the first local workflow before external identity configuration.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import TicketAttachments from "./ticket-attachments";
 import TicketAudit from "./ticket-audit";
 import TicketComments from "./ticket-comments";
 import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
@@ -253,6 +254,8 @@ export default function TicketDetails({
         </div>}
         <h3>Description</h3>
         <p className="ticket-description">{ticket.description}</p>
+        <TicketAttachments key={`attachments-${ticket.id}-${viewer?.id}`} id={ticket.id} token={token}
+          canUpload={Boolean(viewer && ticket.status !== "closed")} busy={action !== null} />
         <TicketComments key={ticket.id} id={ticket.id} token={token}
           canReply={Boolean(viewer && ticket.status !== "closed")} busy={action !== null} />
         {(viewer?.role === "agent" || viewer?.role === "admin") &&

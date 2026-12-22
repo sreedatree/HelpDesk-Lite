@@ -239,3 +239,17 @@ Under Settings → Appearance, offer System (default), Light and Dark themes, co
 - Maya sees the public conversation but no note composer, note text or count. Direct GET/POST to internal-notes returns 403; direct restricted-role SQL returns zero notes and denies note writes.
 - Search for a unique string occurring only in a private note: no matching tickets or Excel rows. Verify public replies and ticket details contain no private text.
 - Reuse the same staff submission UUID for identical text and verify one row; changed text returns 409. Closed tickets retain private history without permitting new notes. No active notifications are generated.
+
+## Decision 13 | Local public ticket evidence (accepted locally)
+
+- A requester, in-scope agent or admin can upload evidence to an authorized Open or In progress ticket. Closed tickets retain readable evidence but accept no new uploads.
+- Accept PNG, JPEG and PDF up to 5 MiB per file; reject empty, oversized, unsupported and mismatched-format files. Store metadata in PostgreSQL and bytes outside the public web directory. Use only synthetic files for local testing.
+- Download requires a fresh authenticated request and parent/attachment authorization; hidden evidence returns 404. Never expose a local storage path. Do not include filenames or file content in queue search, Excel or notifications.
+- Local API-mediated uploads are a development adaptation; production must use private Blob storage, quarantine, scanning, quotas and lifecycle cleanup (see ADR 0003).
+
+### Acceptance checks (student-confirmed December 22, 2026)
+
+- PNG/JPEG/PDF uploads, refresh persistence and authorized downloads; rejection of oversized or unsupported files.
+- Jo and Ari can access in-scope evidence; Leo cannot access Maya's evidence, including direct Swagger requests.
+- Closed tickets retain downloads and reject uploads; evidence filenames are excluded from global search and Excel.
+- Migration 0021 applied and the restricted-role PostgreSQL lab completed successfully with rollback. Production scanning and private Blob storage remain pending.

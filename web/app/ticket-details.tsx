@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import TicketAudit from "./ticket-audit";
+import TicketComments from "./ticket-comments";
 import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
 import { impactLabels, priorityLabels, statusLabels } from "./ticket-labels";
 
@@ -252,6 +253,11 @@ export default function TicketDetails({
         </div>}
         <h3>Description</h3>
         <p className="ticket-description">{ticket.description}</p>
+        <TicketComments key={ticket.id} id={ticket.id} token={token}
+          canReply={Boolean(viewer && ticket.status !== "closed")} busy={action !== null} />
+        {(viewer?.role === "agent" || viewer?.role === "admin") &&
+          <TicketComments key={`internal-${ticket.id}`} id={ticket.id} token={token} internal
+            canReply={ticket.status !== "closed"} busy={action !== null} />}
         {publicHistory.length > 0 ? <section aria-labelledby="resolution-history-heading">
           <h3 id="resolution-history-heading">Resolution history</h3>
           <ol className="resolution-history">

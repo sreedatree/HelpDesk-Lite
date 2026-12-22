@@ -446,3 +446,30 @@ The student confirmed that the final browser test checklist passed, including th
 Final regression check: 115 API tests passed, all six Node URL tests passed, TypeScript passed, and Alembic still has the single head `0018_ticket_people_filters`. Date filtering, sorting and URL persistence did not require any new database tables or migrations. The API and database references and primary README now reflect this checkpoint.
 
 Phase 5 will begin with public ticket comments/replies. Then implement staff-only notes with explicit authorization at both API and database boundaries, and attachments using private storage with file validation and authorized downloads. Private-note exclusion from search, Excel and notifications and cross-account isolation remain acceptance checks for the next phase. Wider application navigation, production sign-in, deployment, CI and remaining roadmap stories are still pending.
+
+
+## December 22, 2026 | Phase 5: public ticket replies
+
+- Added migration 0019 with the ticket_comments table, author snapshot, public body and retry key. RLS restricts reads to authenticated accounts with parent ticket access. The restricted app role has no direct mutation privileges; an owner-controlled function rechecks actual role and scope, locks the parent against concurrent state changes, rejects new replies on closed tickets and handles identical retries. Replies do not bump ticket version or change SLA/update time.
+- Added GET and POST comments routes, paginated newest-first public replies, server-generated identity and timestamps, and plain-text ticket-detail composer with retry protection. Staff-only notes and attachments remain separate work.
+- Updated the living requirements with accepted queue behavior and public-reply requirements; updated README, API and database references. Automated verification: 134 API tests, TypeScript and offline Alembic SQL generation passed. A disposable PostgreSQL cluster could not initialize because the sandbox denied shared memory; the existing local server requires owner/app credentials. Apply migration 0019 locally and run tests/rls/public_comments.sql (rollback-only fixtures) before recording live acceptance.
+
+
+### Public replies live acceptance confirmed (December 22, 2026)
+
+The student confirmed migration 0019 was applied, the rollback-only PostgreSQL security test completed with its success notice and ROLLBACK without errors, and all eight browser acceptance checks passed. This included authorized Maya/Jo/Ari replies, Leo's denied access, server-generated reply attribution, persistence after refresh, blank-input rejection and closed-ticket read-only behavior. The direct SQL lab verified reply retry semantics, role scope, forged/missing identity denial and restricted table privileges; fixtures were rolled back. This is student-reported live acceptance, separate from the automated API and TypeScript tests. Next: staff-only internal notes, with separate read/write authorization and explicit non-disclosure in requester outputs, search, Excel and notifications.
+
+
+## December 22, 2026 | Staff-only internal notes
+
+- Migration 0020 creates ticket_internal_notes as a separate append-only table. Keeping public replies and internal notes in separate tables reduces accidental cross-visibility. The read policy independently verifies active staff identity and parent scope; the writer rechecks both and reuses the transaction-local parent lock from migration 0019. No direct table mutation grants. Request keys, metadata and closed-ticket behavior match public replies.
+- Added separate GET/POST internal-notes endpoints; requester access fails with 403 before database access, scoped staff receive 404 for hidden parents. Successful responses use no-store. Shared composer has an unmistakably labeled amber staff-only panel, separate draft and endpoint. Requester views do not mount the internal component.
+- Internal note content is not copied into ticket details, public replies, queue search, XLSX, audit payloads or notifications. Existing lifecycle version/status/SLA remain unchanged.
+- Automated verification: 156 API tests passed, including requester denial, endpoint separation, pagination, retry/error behavior and query/schema non-disclosure checks; six frontend URL tests and TypeScript passed; offline Alembic generation succeeded. Live migration and rollback-only PostgreSQL security lab tests/rls/internal_notes.sql remain pending, followed by browser and Swagger acceptance. Updated requirements, README, database and API references.
+
+
+### Internal notes troubleshooting and live acceptance (December 22, 2026)
+
+Initially, Jo and Ari could see the internal notes panel but not the composer because the running FastAPI process had not loaded the new endpoints. After restarting, the composer appeared but Add internal note was disabled and the API reported that migration 0020 was required. Applying the migration and refreshing the notes resolved the problem. This demonstrates the distinction between frontend code, the running API version and the live database schema.
+
+The student subsequently confirmed the rollback-only SQL lab and eight browser/Swagger acceptance checks were successful. This included authorized staff note posting, requester non-disclosure, requester GET/POST denial, search and workbook exclusion, closed-ticket read-only behavior and persistence. These are student-reported live checks, separate from the automated tests. Next: ticket attachments, private Azure Blob storage, validation and access-controlled download.

@@ -2,7 +2,7 @@ import "server-only";
 
 import { NextRequest, NextResponse } from "next/server";
 
-export async function forwardLocalRequest(request: NextRequest, resource: "tickets" | "categories" | "me" | "deadline-reminders" | "deadline-reminders/check" | "deadline-escalations" | `tickets/${string}`) {
+export async function forwardLocalRequest(request: NextRequest, resource: "tickets" | "categories" | "me" | "deadline-reminders" | "deadline-reminders/check" | "deadline-escalations" | `tickets/${string}` | "admin/accounts" | `admin/accounts/${string}`) {
   if (process.env.NODE_ENV !== "development") {
     return NextResponse.json({ detail: "Not found." }, { status: 404 });
   }
@@ -25,6 +25,12 @@ export async function forwardLocalRequest(request: NextRequest, resource: "ticke
   if (request.method === "GET" && (resource === "tickets" || isTicketExport)) {
     const keys = isTicketExport ? ["status", "overdue_only", "q", "priority", "team_id", "category_id", "requester_id", "assignee_id", "updated_from", "updated_to", "sort"] : ["page", "page_size", "status", "overdue_only", "q", "priority", "team_id", "category_id", "requester_id", "assignee_id", "updated_from", "updated_to", "sort"];
     for (const key of keys) {
+      const value = request.nextUrl.searchParams.get(key);
+      if (value !== null) upstream.searchParams.set(key, value);
+    }
+  }
+  if (request.method === "GET" && resource === "admin/accounts") {
+    for (const key of ["page", "q"]) {
       const value = request.nextUrl.searchParams.get(key);
       if (value !== null) upstream.searchParams.set(key, value);
     }

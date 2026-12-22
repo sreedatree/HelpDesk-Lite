@@ -262,3 +262,12 @@ Under Settings → Appearance, offer System (default), Light and Dark themes, co
 - Test with Jo (Hardware), Kim (Network) and Ari (admin), including direct SQL denial, two-version conflicts, reassignment during work, SLA preservation and audit review. Assignment notifications, transfer of already-issued reminder records, unassignment and team routing changes are outside this slice.
 
 **Acceptance checkpoint (December 22, 2026):** The student reported completing testing following the migration, seed, rollback lab and browser checklist. Automated backend and frontend checks passed; no production identity or notification delivery is implied.
+
+## Decision 15 | Manage registered account access (Phase 6.2; student-confirmed local acceptance)
+
+- Active admins can search and page registered accounts by display name, review role and active status, and explicitly confirm a version-checked role or activation change. Account creation remains automatic verified Entra provisioning in a later milestone. No identity fields, deletion, or arbitrary profile editing.
+- Apply changes on the next authenticated request, even with previously generated local tokens. Preserve all historical tickets, assignments, membership and audit data. Staff who lose access cannot work those tickets; an admin can reassign unfinished work. Existing team membership stays dormant for non-agent roles, and is reused if the account becomes an agent again.
+- Keep the last active admin protected against concurrent access changes; only actual changed fields appear in an independent account audit with actor/target snapshots and timestamp. Stale writes conflict and no-op saves do not produce duplicates. An admin can change their own access only if another active admin remains; the UI then signs them out if they lose admin access.
+- Acceptance: directory limited to active admins, promotion/demotion, disabled token denial and reactivation with original ID, stale version denial, history snapshots, both last-admin denial paths, and direct database privilege denial. Run the rollback SQL lab before browser testing.
+
+**Acceptance checkpoint (December 22, 2026):** The student reported completing testing following migration 0023, the rollback-only lab and browser acceptance instructions. Local account access management is accepted; production provisioning and team/category administration remain planned.

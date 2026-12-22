@@ -40,8 +40,8 @@ def load_local_account(engine: Engine, account_id: UUID) -> Account:
             text("SELECT role, is_active FROM public.users WHERE id = :account_id"),
             {"account_id": account_id},
         ).one_or_none()
-    allowed_roles = ("admin",) if account_id == FIXTURES["Ari"] else ("requester", "agent")
-    if row is None or not row.is_active or row.role not in allowed_roles:
+    # Tokens identify fixed fictional accounts; access follows current database role.
+    if account_id not in FIXTURES.values() or row is None or not row.is_active or row.role not in ("requester", "agent", "admin"):
         raise HTTPException(403, "Local account is unavailable.")
     return Account(account_id, row.role)
 
@@ -83,7 +83,7 @@ def create_local_app(tokens: dict[str, str]) -> FastAPI:
             "description": "Use a token printed in the local launcher terminal.",
         }
         for path, methods in schema["paths"].items():
-            if path in {"/api/v1/tickets", "/api/v1/categories", "/api/v1/me"} or path.startswith(("/api/v1/tickets/", "/api/v1/deadline-reminders", "/api/v1/deadline-escalations")):
+            if path in {"/api/v1/tickets", "/api/v1/categories", "/api/v1/me"} or path.startswith(("/api/v1/tickets/", "/api/v1/deadline-reminders", "/api/v1/deadline-escalations", "/api/v1/admin/accounts")):
                 for operation in methods.values():
                     operation["security"] = [{"LocalBearer": []}]
         return schema

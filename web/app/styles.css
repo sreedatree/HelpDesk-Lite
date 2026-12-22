@@ -147,3 +147,14 @@ button.primary { background: #136557; border-color: #136557; color: white; }
 .attachment-name { overflow-wrap:anywhere; }
 .attachment-item p { margin:4px 0; }
 .reply-composer input[type="file"] { max-width:100%; }
+
+.account-details { margin-top: 24px; }
+.account-edit { padding: 0; margin: 0 0 24px; }
+.account-edit .ticket-fields { margin-bottom: 14px; }
+.account-you { font-weight: 400; color: #475b65; font-size: .875rem; }
+.account-confirm { border: 1px solid #e1c180; background: #fff8e7; border-radius: 8px; padding: 14px; margin: 12px 0; }
+.account-confirm p { margin: 6px 0 0; }
+.account-history { border-top: 1px solid #d8e1e6; padding-top: 12px; }
+.account-history .paging { padding-inline: 0; }
+.account-history .resolution-history ul { padding-left: 20px; }
+.account-history .resolution-history ul li { border: 0; padding-top: 4px; }

@@ -7,6 +7,7 @@ from fastapi import APIRouter, FastAPI, Request, Response, status
 from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.admin_accounts import router as accounts_router
 from app.categories import router as categories_router
 from app.database import build_engine, check_database
 from app.deadline_escalations import router as escalations_router
@@ -77,6 +78,7 @@ def create_app() -> FastAPI:
     application.include_router(attachments_router)
     application.include_router(categories_router)
     application.include_router(identity_router)
+    application.include_router(accounts_router)
     application.include_router(reminders_router)
     application.include_router(escalations_router)
     return application

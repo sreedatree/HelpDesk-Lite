@@ -56,3 +56,7 @@ node --test tests/ticket-query.test.mjs
 ## Admin assignment
 
 With migration 0022 and the Kim fixture applied, sign in as Ari. The admin queue shows an Assignment column with an Assign/Reassign shortcut to ticket details. Select an active agent and save; the grid and audit history refresh. A cross-team assignment grants direct ticket access without moving the routed team or resetting the SLA. Requesters and agents cannot assign tickets, and closed tickets have no assignment action. See the [API acceptance instructions](../api/README.md#test-admin-assignment-migration-0022).
+
+## Admin account management
+
+After migration 0023, sign in as Ari and open **Manage accounts**. Search by name, choose Manage, set role and account status, review the change, and confirm. Each saved change appends account audit history. A conflict refreshes the directory and requires reviewing the new version. Back to ticket queue returns to the existing queue. Self-demotion or deactivation signs out the current admin if another active admin exists; the last active admin cannot be removed. See [acceptance steps](../api/README.md#test-admin-account-management-migration-0023).

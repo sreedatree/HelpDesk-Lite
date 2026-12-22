@@ -3,6 +3,7 @@
 import { Grid, GridColumn, type GridCustomCellProps } from "@progress/kendo-react-grid";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import AdminAccounts from "./admin-accounts";
 import DeadlineEscalations from "./deadline-escalations";
 import DeadlineReminders from "./deadline-reminders";
 import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
@@ -45,6 +46,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   const [token, setToken] = useState("");
   const [viewer, setViewer] = useState<{ id: string; role: Role } | null>(null);
   const role = viewer?.role;
+  const [showAccounts, setShowAccounts] = useState(false);
   const [searchDraft, setSearchDraft] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<Status | "">("");
@@ -130,12 +132,14 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
         ]);
         if (abort.signal.aborted) return;
         if (!response.ok) {
+          if (response.status === 401 || response.status === 403) { setViewer(null); setResult(null); setSelectedTicket(null); setShowAccounts(false); }
           setError(response.status === 401 ? "This token is invalid or expired. Try a fresh token from the API terminal." :
             response.status === 403 ? "This local account is unavailable." :
               "Couldn’t load tickets. Check that the local API and PostgreSQL are running.");
           return;
         }
         if (!profileResponse.ok) {
+          setViewer(null); setResult(null); setSelectedTicket(null); setShowAccounts(false);
           setError("Couldn’t load your account. Make sure the local API has been restarted.");
           return;
         }
@@ -143,6 +147,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
         const profile: { id: string; role: Role } = await profileResponse.json();
         if (!abort.signal.aborted) {
           setViewer(profile);
+          if (profile.role !== "admin") setShowAccounts(false);
           const lastPage = lastTicketPage(data.total, pageSize);
           if (page > lastPage) {
             setResult(null);
@@ -388,6 +393,35 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     setPage(next);
   }
 
+  function switchAccount() {
+    exportRequest.current?.abort();
+    exportRequest.current = null;
+    setExporting(false);
+    setToken("");
+    // Switching identities deliberately discards the prior account's
+    // search and selected people/team IDs from both UI and URL.
+    restoreQueueState(readTicketQuery(new URLSearchParams()));
+    window.history.replaceState(null, "", window.location.pathname);
+    setTeamOptions([]);
+    setCategoryOptions([]);
+    setRequesterOptions([]);
+    setAssigneeOptions([]);
+    setFilterOptionsError("");
+    setViewer(null);
+    setShowForm(false);
+    setSaved(null);
+    setSelectedTicket(null);
+    detailTrigger.current = null;
+    clearResults();
+    setShowAccounts(false);
+  }
+
+  if (token && role === "admin" && showAccounts && viewer) return <>
+    <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite</header>
+    <main><AdminAccounts token={token} viewerId={viewer.id} onExit={() => { setShowAccounts(false); clearResults(); setRefresh(n => n + 1); }}
+      onSelfChanged={switchAccount} /></main>
+  </>;
+
   return (
     <>
       <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite</header>
@@ -402,27 +436,8 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
           {token && <div className="form-row">
             {role === "requester" && <button ref={newTicketButton} className="primary" type="button" aria-expanded={showForm}
               onClick={() => { setSaved(null); setShowForm(true); }}>New Ticket</button>}
-            <button type="button" onClick={() => {
-              exportRequest.current?.abort();
-              exportRequest.current = null;
-              setExporting(false);
-              setToken("");
-              // Switching identities deliberately discards the prior account's
-              // search and selected people/team IDs from both UI and URL.
-              restoreQueueState(readTicketQuery(new URLSearchParams()));
-              window.history.replaceState(null, "", window.location.pathname);
-              setTeamOptions([]);
-              setCategoryOptions([]);
-              setRequesterOptions([]);
-              setAssigneeOptions([]);
-              setFilterOptionsError("");
-              setViewer(null);
-              setShowForm(false);
-              setSaved(null);
-              setSelectedTicket(null);
-              detailTrigger.current = null;
-              clearResults();
-            }}>Switch account</button>
+            {role === "admin" && <button type="button" onClick={() => { setSelectedTicket(null); setShowAccounts(true); }}>Manage accounts</button>}
+            <button type="button" onClick={switchAccount}>Switch account</button>
           </div>}
         </div>
         {saved && <p className="ticket-success" role="status">

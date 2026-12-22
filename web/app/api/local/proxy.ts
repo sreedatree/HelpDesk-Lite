@@ -15,7 +15,7 @@ export async function forwardLocalRequest(request: NextRequest, resource: "ticke
   const upstream = new URL(`http://127.0.0.1:8001/api/v1/${resource}`);
   const isTicketExport = resource === "tickets/export.xlsx";
   if (request.method === "GET" && (resource === "tickets" || isTicketExport)) {
-    const keys = isTicketExport ? ["status", "overdue_only", "q", "priority", "team_id"] : ["page", "page_size", "status", "overdue_only", "q", "priority", "team_id"];
+    const keys = isTicketExport ? ["status", "overdue_only", "q", "priority", "team_id", "category_id", "requester_id", "assignee_id", "updated_from", "updated_to", "sort"] : ["page", "page_size", "status", "overdue_only", "q", "priority", "team_id", "category_id", "requester_id", "assignee_id", "updated_from", "updated_to", "sort"];
     for (const key of keys) {
       const value = request.nextUrl.searchParams.get(key);
       if (value !== null) upstream.searchParams.set(key, value);

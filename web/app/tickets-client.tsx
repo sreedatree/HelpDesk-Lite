@@ -21,6 +21,7 @@ type Ticket = {
   priority: "low" | "normal" | "high" | null;
   updated_at: string;
   is_overdue: boolean;
+  assignee_id: string | null;
 };
 type TicketPage = { items: Ticket[]; total: number };
 type FilterOption = { id: string; name: string };
@@ -98,6 +99,19 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     return <button className="ticket-link" type="button"
       aria-expanded={selectedTicket === ticket.id}
       onClick={event => openDetails(ticket.id, event.currentTarget)}>{ticket.title}</button>;
+  }
+
+  function assignmentCell(ticket: Ticket) {
+    const name = ticket.assignee_id
+      ? assigneeOptions.find(person => person.id === ticket.assignee_id)?.name ?? "Assigned"
+      : "Unassigned";
+    return <div className="status-group">
+      <span>{name}</span>
+      {ticket.status !== "closed" && <button type="button" className="ticket-link"
+        aria-label={`${ticket.assignee_id ? "Reassign" : "Assign"} ${ticket.title}`}
+        aria-expanded={selectedTicket === ticket.id}
+        onClick={event => openDetails(ticket.id, event.currentTarget)}>{ticket.assignee_id ? "Reassign" : "Assign"}</button>}
+    </div>;
   }
 
   useEffect(() => {
@@ -426,7 +440,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
         {!token ? (
           <form className="panel sign-in" onSubmit={connect}>
             <h2>Connect a local account</h2>
-            <p>Use a Maya, Leo, Jo, or Ari token printed in the FastAPI terminal. A saved search link will be restored after sign-in.</p>
+            <p>Use a Maya, Leo, Jo, Kim, or Ari token printed in the FastAPI terminal. A saved search link will be restored after sign-in.</p>
             <label htmlFor="local-token">Local Swagger token</label>
             <div className="form-row">
               <input id="local-token" type="password" autoComplete="off" value={draft} onChange={event => setDraft(event.target.value)} required />
@@ -560,17 +574,21 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
                       <GridColumn field="status" title="Status" cells={{ data: StatusCell }} />
                       <GridColumn field="priorityLabel" title="Priority" />
                       <GridColumn field="updatedLabel" title="Updated (UTC)" />
+                      {role === "admin" && <GridColumn field="assignee_id" title="Assignment" cells={{ data: ({ dataItem, tdProps }: GridCustomCellProps) =>
+                        <td {...tdProps}>{assignmentCell(dataItem as Ticket)}</td> }} />}
                     </Grid> : (
                       <table className="ticket-table">
                         <thead><tr>
                           <th scope="col">Ticket</th><th scope="col">Status</th>
                           <th scope="col">Priority</th><th scope="col">Updated (UTC)</th>
+                          {role === "admin" && <th scope="col">Assignment</th>}
                         </tr></thead>
                         <tbody>{result.items.map(ticket => <tr key={ticket.id}>
                           <th scope="row">{titleButton(ticket)}</th>
                           <td><TicketStatus status={ticket.status} is_overdue={ticket.is_overdue} /></td>
                           <td>{ticket.priority ? priorities[ticket.priority] : "Awaiting triage"}</td>
                           <td>{new Date(ticket.updated_at).toLocaleString(undefined, { timeZone: "UTC" })}</td>
+                          {role === "admin" && <td>{assignmentCell(ticket)}</td>}
                         </tr>)}</tbody>
                       </table>
                     )}

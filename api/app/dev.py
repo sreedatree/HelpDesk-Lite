@@ -26,6 +26,7 @@ FIXTURES = {
     "Leo": UUID("10000000-0000-4000-8000-000000000002"),
     "Jo": UUID("10000000-0000-4000-8000-000000000003"),
     "Ari": UUID("10000000-0000-4000-8000-000000000004"),
+    "Kim": UUID("10000000-0000-4000-8000-000000000005"),
 }
 
 
@@ -48,7 +49,7 @@ def load_local_account(engine: Engine, account_id: UUID) -> Account:
 def create_local_app(tokens: dict[str, str]) -> FastAPI:
     application = create_app()
     application.state.attachment_storage = LocalAttachmentStorage(Path(__file__).resolve().parents[1] / "uploads")
-    bearer = HTTPBearer(auto_error=False, description="Paste the generated local token for Maya, Leo, Jo, or Ari.")
+    bearer = HTTPBearer(auto_error=False, description="Paste the generated local token for Maya, Leo, Jo, Kim, or Ari.")
 
     def local_account(
         request: Request,

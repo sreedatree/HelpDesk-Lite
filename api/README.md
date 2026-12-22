@@ -76,7 +76,7 @@ DEV_AUTH=1 DATABASE_URL=postgresql+psycopg://helpdesk_app@127.0.0.1:5432/helpdes
 
 Enter the helpdesk_app password when prompted. The launcher verifies the database connection before printing tokens. Open http://127.0.0.1:8001/docs. Click **Authorize** and paste Maya's generated token from the launcher terminal. Execute GET /api/v1/tickets and expect **Wi-Fi offline**. Sign out of Swagger authorization and repeat with Leo's token. Expect **Slow network** and no Maya ticket.
 
-These tokens are regenerated each time the launcher starts. The launcher binds only to loopback, accepts only the seeded Maya, Leo, and Jo identities, and loads account status from PostgreSQL on each request. The regular app.main:app entry point does not use this sign-in mechanism.
+These tokens are regenerated each time the launcher starts. The launcher binds only to loopback, accepts only the seeded Maya, Leo, Jo, Kim, and Ari identities, and loads account status from PostgreSQL on each request. The regular app.main:app entry point does not use this sign-in mechanism.
 
 ## Create a ticket in Swagger
 
@@ -336,3 +336,16 @@ Restart the loopback local API using the standard dev launcher and enter the run
 5. Confirm the filename does not appear in global search or Excel. Verify a new upload does not change ticket version, status or SLA.
 
 For the Swagger binary POST, enter `request_id` (a new UUID) and `file_name` including the extension, then supply the matching file as application/octet-stream. Repeat with the same UUID and same bytes/name to expect 200 without a duplicate. Change the filename or file contents while keeping the UUID to expect 409.
+
+## Test admin assignment (migration 0022)
+
+From `api/`, apply the migration using the private owner password, seed Kim without altering existing tickets, and run the rollback-only SQL lab as the restricted app role.
+
+```sh
+MIGRATION_DATABASE_URL=postgresql+psycopg://helpdesk_owner@127.0.0.1:5432/helpdesk_lite \
+  .venv/bin/python -m alembic upgrade head
+/Library/PostgreSQL/18/bin/psql -X -h 127.0.0.1 -U helpdesk_owner -d helpdesk_lite -f seeds/assignment_agent.sql
+/Library/PostgreSQL/18/bin/psql -X -h 127.0.0.1 -U helpdesk_app -d helpdesk_lite -f ../tests/rls/admin_assignment.sql
+```
+
+Restart the local API and web app; use fresh tokens. Create a Networking ticket as Maya. As Ari assign Jo, then sign in as Jo to confirm access and start/triage it. As Ari reassign Kim while In progress; verify the SLA and routing did not change and audit records both actions. Jo must lose visibility of this Network ticket, and Kim must be able to see and resolve it. Closed tickets must not be assignable. In Swagger verify Maya/Jo get 403 on both admin assignment endpoints, a stale version gets 409, and assigning to a requester gets 422. Repeating the current assignee with the current version should not create an extra audit record.

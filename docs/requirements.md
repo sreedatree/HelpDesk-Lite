@@ -253,3 +253,12 @@ Under Settings → Appearance, offer System (default), Light and Dark themes, co
 - Jo and Ari can access in-scope evidence; Leo cannot access Maya's evidence, including direct Swagger requests.
 - Closed tickets retain downloads and reject uploads; evidence filenames are excluded from global search and Excel.
 - Migration 0021 applied and the restricted-role PostgreSQL lab completed successfully with rollback. Production scanning and private Blob storage remain pending.
+
+## Decision 14 | Admin assignment and reassignment (Phase 6; accepted locally)
+
+- Ari can select an active support agent in the admin queue ticket details. Open or In progress tickets are eligible, even if the agent belongs to a different team. The routed team, status, priority, SLA and resolution cycle remain unchanged. Closed and archived tickets are not eligible.
+- The directory contains only active agents, not requesters or admins. A real change is atomic, advances the ticket version and records actor, previous/new agent IDs and names. Stale versions conflict; selecting the current agent at the current version is a no-op.
+- The recipient gains direct-assignment access immediately; the former recipient loses it unless another existing access rule applies (e.g. team membership). Agent self-claim remains separate. Requesters and agents cannot use admin assignment endpoints.
+- Test with Jo (Hardware), Kim (Network) and Ari (admin), including direct SQL denial, two-version conflicts, reassignment during work, SLA preservation and audit review. Assignment notifications, transfer of already-issued reminder records, unassignment and team routing changes are outside this slice.
+
+**Acceptance checkpoint (December 22, 2026):** The student reported completing testing following the migration, seed, rollback lab and browser checklist. Automated backend and frontend checks passed; no production identity or notification delivery is implied.

@@ -12,6 +12,7 @@ from app.database import build_engine, check_database
 from app.deadline_escalations import router as escalations_router
 from app.deadline_reminders import router as reminders_router
 from app.identity import router as identity_router
+from app.ticket_assignment import router as assignment_router
 from app.ticket_attachments import router as attachments_router
 from app.ticket_audit import router as audit_router
 from app.ticket_comments import router as comments_router
@@ -68,6 +69,7 @@ def readiness(request: Request, response: Response) -> ReadinessResponse:
 def create_app() -> FastAPI:
     application = FastAPI(title="HelpDesk Lite API", lifespan=lifespan)
     application.include_router(service_router)
+    application.include_router(assignment_router)
     application.include_router(tickets_router)
     application.include_router(audit_router)
     application.include_router(comments_router)

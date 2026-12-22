@@ -15,19 +15,22 @@ type AuditPage = { items: AuditEvent[]; has_next: boolean };
 
 const actionLabels: Record<string, string> = {
   ticket_claimed: "Claimed",
+  ticket_assigned: "Assigned",
+  ticket_reassigned: "Reassigned",
   ticket_started: "Started work",
   ticket_closed: "Resolved and closed",
   ticket_reopened: "Reopened",
   ticket_priority_changed: "Changed priority",
 };
 const fieldLabels: Record<string, string> = {
-  assignee_id: "Assignee",
+  assignee_id: "Assignee ID",
+  assignee_name: "Assignee",
   priority: "Priority",
   status: "Status",
 };
 
 function displayValue(field: string, value: unknown): string {
-  if (value === null) return field === "assignee_id" ? "Unassigned" : "Not set";
+  if (value === null) return (field === "assignee_id" || field === "assignee_name") ? "Unassigned" : "Not set";
   if (typeof value !== "string") return JSON.stringify(value) ?? "Not set";
   if (field === "status") return statusLabels[value as keyof typeof statusLabels] ?? value;
   if (field === "priority") return priorityLabels[value as keyof typeof priorityLabels] ?? value;

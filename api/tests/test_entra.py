@@ -124,3 +124,55 @@ def test_config_is_opt_in_and_rejects_mixed_mode(monkeypatch):
     monkeypatch.setenv("DEV_AUTH", "1")
     with pytest.raises(RuntimeError):
         EntraConfig.from_environment()
+
+
+@pytest.mark.parametrize("database_url", [
+    None,
+    "postgresql+psycopg://helpdesk_app@127.0.0.1/helpdesk_lite",
+    "postgresql+psycopg://helpdesk_owner@127.0.0.1/helpdesk_entra_dev",
+    "postgresql+psycopg://helpdesk_app@db.example.invalid/helpdesk_entra_dev",
+    "postgresql+psycopg://helpdesk_app@127.0.0.1/helpdesk_entra_dev?host=db.example.invalid",
+])
+def test_entra_startup_rejects_unisolated_database(monkeypatch, database_url):
+    from app import main
+    monkeypatch.setenv("HELPDESK_AUTH_MODE", "entra")
+    monkeypatch.delenv("DEV_AUTH", raising=False)
+    monkeypatch.setenv("ENTRA_TENANT_ID", str(CONFIG.tenant))
+    monkeypatch.setenv("ENTRA_API_CLIENT_ID", str(CONFIG.api_client))
+    monkeypatch.setenv("ENTRA_SPA_CLIENT_ID", str(CONFIG.spa_client))
+    if database_url is None:
+        monkeypatch.delenv("DATABASE_URL", raising=False)
+    else:
+        monkeypatch.setenv("DATABASE_URL", database_url)
+    build = MagicMock()
+    monkeypatch.setattr(main, "build_engine", build)
+
+    async def startup():
+        async with main.lifespan(create_app()):
+            pytest.fail("Startup must reject unsafe configurations")
+
+    with pytest.raises(RuntimeError, match="Entra"):
+        asyncio.run(startup())
+    build.assert_not_called()
+
+
+def test_entra_startup_allows_isolated_development_database(monkeypatch):
+    from app import main
+    monkeypatch.setenv("HELPDESK_AUTH_MODE", "entra")
+    monkeypatch.delenv("DEV_AUTH", raising=False)
+    monkeypatch.setenv("ENTRA_TENANT_ID", str(CONFIG.tenant))
+    monkeypatch.setenv("ENTRA_API_CLIENT_ID", str(CONFIG.api_client))
+    monkeypatch.setenv("ENTRA_SPA_CLIENT_ID", str(CONFIG.spa_client))
+    database = "postgresql+psycopg://helpdesk_app@127.0.0.1/helpdesk_entra_dev"
+    monkeypatch.setenv("DATABASE_URL", database)
+    build = MagicMock()
+    monkeypatch.setattr(main, "build_engine", build)
+
+    async def startup():
+        application = create_app()
+        async with main.lifespan(application):
+            assert application.state.entra_auth.config == CONFIG
+
+    asyncio.run(startup())
+    build.assert_called_once_with(database)
+    build.return_value.dispose.assert_called_once()

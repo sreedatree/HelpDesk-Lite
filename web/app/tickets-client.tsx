@@ -2,6 +2,9 @@
 
 import { Grid, GridColumn, type GridCustomCellProps } from "@progress/kendo-react-grid";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { PublicClientApplication } from "@azure/msal-browser";
+import type { EntraBrowserConfig } from "./entra-config";
+import { createEntraClient, loginEntra, renewEntra, type EntraSession } from "./entra-session";
 
 import AdminAccounts from "./admin-accounts";
 import AdminTeams from "./admin-teams";
@@ -43,7 +46,26 @@ function StatusCell({ dataItem, tdProps }: GridCustomCellProps) {
   return <td {...tdProps}><TicketStatus {...dataItem as Ticket} /></td>;
 }
 
-export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
+export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boolean; entraConfig?: EntraBrowserConfig }) {
+  const [entraClient, setEntraClient] = useState<PublicClientApplication | null>(null);
+  const [entraSession, setEntraSession] = useState<EntraSession | null>(null);
+  const [signInPending, setSignInPending] = useState(false);
+  const [signInError, setSignInError] = useState("");
+  const sessionRef = useRef<EntraSession | null>(null);
+  const loginInProgress = useRef(false);
+  useEffect(() => {
+    if (!entraConfig) return;
+    let cancelled = false;
+    try {
+      const client = createEntraClient(entraConfig);
+      void client.initialize().then(() => {
+        if (!cancelled) setEntraClient(client);
+      }).catch(() => { if (!cancelled) setSignInError("Microsoft sign-in could not initialize. Reload and try again."); });
+    } catch {
+      setSignInError("Open http://localhost:3000 to sign in with Microsoft.");
+    }
+    return () => { cancelled = true; };
+  }, [entraConfig]);
   const [draft, setDraft] = useState("");
   const [token, setToken] = useState("");
   const [viewer, setViewer] = useState<{ id: string; role: Role } | null>(null);
@@ -137,8 +159,8 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
         if (abort.signal.aborted) return;
         if (!response.ok) {
           if (response.status === 401 || response.status === 403) { setViewer(null); setResult(null); setSelectedTicket(null); setShowAccounts(false); setShowTeams(false); setShowCategories(false); }
-          setError(response.status === 401 ? "This token is invalid or expired. Try a fresh token from the API terminal." :
-            response.status === 403 ? "This local account is unavailable." :
+          setError(response.status === 401 ? (entraConfig ? "Microsoft access was denied or expired. Sign out and sign in again." : "This token is invalid or expired. Try a fresh token from the API terminal.") :
+            response.status === 403 ? "This account is unavailable." :
               "Couldn’t load tickets. Check that the local API and PostgreSQL are running.");
           return;
         }
@@ -354,7 +376,12 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
 
   function connect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft.trim()) return;
+    if (!draft.trim() || entraConfig) return;
+    connectWithToken(draft.trim());
+    setDraft("");
+  }
+
+  function connectWithToken(accessToken: string) {
     clearResults();
     // A refresh still requires sign-in. Restore the link only after the
     // user supplies a token; FastAPI scopes every match to that account.
@@ -364,9 +391,8 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     setRequesterOptions([]);
     setAssigneeOptions([]);
     setFilterOptionsError("");
-    setToken(draft.trim());
-    setDraft("");
-    setRefresh(refresh + 1);
+    setToken(accessToken);
+    setRefresh(value => value + 1);
   }
 
   function closeForm() {
@@ -398,6 +424,10 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   }
 
   function switchAccount() {
+    const previous = sessionRef.current;
+    sessionRef.current = null;
+    setEntraSession(null);
+    if (entraClient && previous) void entraClient.clearCache({ account: previous.account }).catch(() => {});
     exportRequest.current?.abort();
     exportRequest.current = null;
     setExporting(false);
@@ -420,18 +450,64 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     setShowAccounts(false); setShowTeams(false); setShowCategories(false);
   }
 
+
+  async function signInMicrosoft() {
+    if (!entraClient || !entraConfig || loginInProgress.current) return;
+    loginInProgress.current = true;
+    setSignInPending(true);
+    setSignInError("");
+    try {
+      const result = await loginEntra(entraClient, entraConfig);
+      sessionRef.current = result.session;
+      setEntraSession(result.session);
+      connectWithToken(result.token);
+    } catch {
+      setSignInError("Microsoft sign-in did not complete. Check your assigned development account and try again.");
+    } finally {
+      loginInProgress.current = false;
+      setSignInPending(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!entraClient || !entraConfig || !entraSession) return;
+    let cancelled = false;
+    const timeout = window.setTimeout(async () => {
+      try {
+        const renewed = await renewEntra(entraClient, entraConfig, entraSession);
+        if (cancelled || sessionRef.current !== entraSession) return;
+        sessionRef.current = renewed.session;
+        setEntraSession(renewed.session);
+        setToken(renewed.token);
+      } catch {
+        if (cancelled || sessionRef.current !== entraSession) return;
+        switchAccount();
+        setSignInError("Your Microsoft session could not renew. Sign in again.");
+      }
+    }, Math.max(0, entraSession.expiresAt - Date.now() - 60_000));
+    const expiry = window.setTimeout(() => {
+      if (cancelled || sessionRef.current !== entraSession) return;
+      switchAccount();
+      setSignInError("Your Microsoft session expired. Sign in again.");
+    }, Math.max(0, entraSession.expiresAt - Date.now()));
+    return () => { cancelled = true; window.clearTimeout(timeout); window.clearTimeout(expiry); };
+  }, [entraClient, entraConfig, entraSession]);
+
   if (token && role === "admin" && showCategories && viewer) return <>
-    <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite</header>
+    <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite
+      {entraConfig && <button type="button" onClick={switchAccount}>Sign out of HelpDesk</button>}</header>
     <main><AdminCategories token={token} onExit={() => { setShowCategories(false); clearResults(); setRefresh(n => n + 1); }} /></main>
   </>;
 
   if (token && role === "admin" && showTeams && viewer) return <>
-    <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite</header>
+    <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite
+      {entraConfig && <button type="button" onClick={switchAccount}>Sign out of HelpDesk</button>}</header>
     <main><AdminTeams token={token} onExit={() => { setShowTeams(false); setShowCategories(false); clearResults(); setRefresh(n => n + 1); }} /></main>
   </>;
 
   if (token && role === "admin" && showAccounts && viewer) return <>
-    <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite</header>
+    <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite
+      {entraConfig && <button type="button" onClick={switchAccount}>Sign out of HelpDesk</button>}</header>
     <main><AdminAccounts token={token} viewerId={viewer.id} onExit={() => { setShowAccounts(false); setShowTeams(false); setShowCategories(false); clearResults(); setRefresh(n => n + 1); }}
       onSelfChanged={switchAccount} /></main>
   </>;
@@ -453,7 +529,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
             {role === "admin" && <button type="button" onClick={() => { setSelectedTicket(null); setShowAccounts(true); }}>Manage accounts</button>}
             {role === "admin" && <button type="button" onClick={() => { setSelectedTicket(null); setShowTeams(true); }}>Manage teams</button>}
             {role === "admin" && <button type="button" onClick={() => { setSelectedTicket(null); setShowCategories(true); }}>Manage categories</button>}
-            <button type="button" onClick={switchAccount}>Switch account</button>
+            <button type="button" onClick={switchAccount}>{entraConfig ? "Sign out of HelpDesk" : "Switch account"}</button>
           </div>}
         </div>
         {saved && <p className="ticket-success" role="status">
@@ -468,7 +544,16 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
           }} />}
         {token && role === "agent" && <DeadlineReminders token={token} onOpenTicket={openDetails} />}
         {token && role === "admin" && <DeadlineEscalations token={token} onOpenTicket={openDetails} refresh={refresh} />}
-        {!token ? (
+        {!token ? (entraConfig ? (
+          <section className="panel sign-in" aria-label="Microsoft sign-in">
+            <h2>Sign in with Microsoft</h2>
+            <p>Use an assigned development account in our Microsoft Entra directory.</p>
+            {signInError && <p role="alert">{signInError}</p>}
+            <button className="primary" type="button" disabled={!entraClient || signInPending} onClick={() => void signInMicrosoft()}>
+              {signInPending ? "Signing in…" : "Sign in with Microsoft"}
+            </button>
+          </section>
+        ) : (
           <form className="panel sign-in" onSubmit={connect}>
             <h2>Connect a local account</h2>
             <p>Use a Maya, Leo, Jo, Kim, or Ari token printed in the FastAPI terminal. A saved search link will be restored after sign-in.</p>
@@ -478,7 +563,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
               <button className="primary" type="submit">View tickets</button>
             </div>
           </form>
-        ) : (
+        )) : (
           <section className="panel" aria-label="Ticket list">
             <form className="ticket-search form-row" role="search" aria-label="Ticket search" onSubmit={event => {
               event.preventDefault();

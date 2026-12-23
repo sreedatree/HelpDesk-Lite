@@ -2,7 +2,7 @@
 
 Implemented HelpDesk Lite FastAPI routes and their Python functions. The local base URL is `http://127.0.0.1:8001`; open [Swagger](http://127.0.0.1:8001/docs) for the running OpenAPI contract. [API setup and tests](api/README.md) has reproducible examples.
 
-Use a fresh local bearer token for all versioned routes. Tokens identify fictional users in development only. Opt-in Entra API authentication is implemented for development verification; live sign-in and production release are pending. The Next.js development proxy forwards `/api/local/...` to `/api/v1/...`; Swagger/Postman can call FastAPI directly.
+Use a fresh local bearer token for all versioned routes. Tokens identify fictional users in development only. Opt-in Entra API authentication and browser sign-in are implemented for development verification on separate port 8002; the first live requester sign-in, ticket creation and sign-out/sign-in passed student testing. Broader acceptance and production release are pending. The Next.js development proxy forwards `/api/local/...` to `/api/v1/...`; Swagger/Postman can call FastAPI directly.
 
 ## Service and account
 
@@ -198,6 +198,6 @@ Handlers in [admin_categories.py](api/app/admin_categories.py). All require an a
 
 Non-admins receive 403, missing category 404, duplicate names/stale versions 409, invalid input/routing team 422, missing migration 503. Current-version identical writes are no-ops. Public GET /api/v1/categories remains scoped to active categories on active teams. Existing ticket routes and direct assignments are not rewritten.
 
-## Entra identity (Phase 6.5; testing pending)
+## Entra identity (Phase 6.5; first live requester milestone accepted)
 
-No new HTTP route: existing protected routes use `require_account()`. In Entra mode, `EntraVerifier.verify()` validates the signed delegated API token, and `authenticate()` loads or provisions the account using migration 0026. GET /api/v1/me returns the current database account ID and role (no-store). Invalid token: 401; inactive account: 403; unavailable signing keys or account storage: 503. The demo mode remains separate.
+No new HTTP route: existing protected routes use `require_account()`. In Entra mode, `EntraVerifier.verify()` validates the signed delegated API token, and `authenticate()` loads or provisions the account using migration 0026. GET /api/v1/me returns the current database account ID and role (no-store). Invalid token: 401; inactive account: 403; unavailable signing keys or account storage: 503. The demo mode remains separate on port 8001; Entra development serves port 8002. The API rejects Entra startup without the isolated loopback database and restricted app role. The development proxy forwards tokens only to the configured mode’s fixed port. See [Entra setup and acceptance](docs/entra-development.md) for remaining denial and renewal tests.

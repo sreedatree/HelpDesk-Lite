@@ -401,3 +401,7 @@ MIGRATION_DATABASE_URL=postgresql+psycopg://helpdesk_owner@127.0.0.1:5432/helpde
 ```
 
 Expect the success notice and ROLLBACK. This lab uses synthetic identities only and does not enable Entra authentication. Restart your normal demo API and check that the existing fictional tokens still work. See [development tenant setup](../docs/entra-development.md) for the next milestone.
+
+### Live Entra requester milestone (December 23, 2026)
+
+The student applied migrations through 0026 in the isolated helpdesk_entra_dev database, seeded only the routing catalog, started the restricted Entra API on port 8002 and confirmed readiness. They also confirmed Microsoft sign-in, ticket creation, and sign-out/sign-in. This does not establish that migration 0026 has been applied to the demo database or that the rollback lab has run there. See the full [Entra development guide](../docs/entra-development.md) for repeatable startup steps and outstanding acceptance checks.

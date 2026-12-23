@@ -2,24 +2,81 @@
 
 ## Scope and status
 
-The first slice implements API access-token verification and first-sign-in account mapping. Until a live tenant and database are configured and tested, the browser remains in fictional local-account mode. Do not use real students, school credentials or school data. No client secret is needed for the planned public browser client.
+API access-token verification, first-sign-in account mapping, and an opt-in MSAL browser sign-in are implemented. The student confirmed the first live requester sign-in, ticket creation and sign-out/sign-in on December 23, 2026. Broader security and session acceptance is pending. Use only a development directory you control and fictional ticket data; never use school credentials or school data. The student's existing personal development directory is being used because an additional workforce tenant requires a paid license. Do not purchase a subscription for this exercise.
 
 ## Tenant setup (student action)
 
-1. Visit [Microsoft Entra admin center](https://entra.microsoft.com/) and sign in to a development Microsoft/Azure account you control. Do not use your school's administrator account.
-2. Check whether there is a dedicated workforce development directory. If not, follow Microsoft's [create a tenant quickstart](https://learn.microsoft.com/en-us/entra/fundamentals/sign-up-organization). Suggested organization name: HelpDesk Lite Dev. Microsoft currently restricts creating additional workforce tenants to paid customers; free/trial users may need to sign up for a new free account. Stop before any paid purchase or subscription commitment.
-3. Under Entra ID > Overview, copy the Tenant ID. Confirm that the directory is the development directory, not your school's directory.
-4. When ready, create two single-tenant app registrations following the [web API setup](https://learn.microsoft.com/en-us/entra/msidweb/getting-started/quickstart-webapi) and [API permission setup](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-configure-app-access-web-apis).
-   - API: HelpDesk Lite Dev API. No redirect URI. Expose the delegated scope `access_as_user` with Application ID URI `api://<API-client-id>`. In the manifest set `api.requestedAccessTokenVersion` to 2. Add the `acct` optional **access-token** claim using [token configuration](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims). Also request the optional `name` access-token claim if offered; otherwise the app uses a generic display name.
-   - Client: HelpDesk Lite Dev Web. Single tenant, public single-page app; add permission for the Dev API delegated scope only. Configure redirect URI together with the forthcoming browser implementation. Do not create secrets or configure application permissions.
-5. Require explicit user assignment on the API enterprise application and restrict access to fictional development member accounts. Verify assignment behavior before allowing any live sign-in. Guest access is denied by the API. Use an owner-controlled development identity for configuration, not real school users.
+1. In [Microsoft Entra admin center](https://entra.microsoft.com/), verify that both app registrations are in the owner-controlled development directory, not a school directory.
+2. API: HelpDesk Lite Dev API. Single tenant, no redirect URI. Expose the delegated scope `access_as_user` with Application ID URI `api://<API-client-id>`. In the manifest set `api.requestedAccessTokenVersion` to 2. Add the `acct` optional **access-token** claim using [token configuration](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims); request `name` if offered.
+3. Client: HelpDesk Lite Dev Web. Single tenant, public single-page application with redirect URI `http://localhost:3000/auth/redirect`. Add only the custom API delegated scope; remove default Microsoft Graph User.Read if not needed. No client secrets, implicit grant, or application permissions.
+4. In Enterprise applications, set **Assignment required?** to Yes on both registrations' enterprise applications. Create a separate non-admin member test account under Users, then assign that account to both applications. Do not grant it a directory administrator role. Because assignment-required applications do not allow user consent, grant administrator consent for the reviewed custom delegated permission only. Global administrators are not suitable for validating assignment restrictions.
+5. Verify both registrations and the scope, redirect URI, token version and optional claim. The tenant UUID and two Application (client) IDs are the only configuration identifiers needed. Never paste passwords, access tokens or secrets into chat or Git.
 
-Only the tenant UUID and the two Application (client) IDs are needed for app configuration. Never paste passwords, access tokens or secrets into chat or Git.
+## Isolated local database
 
-## Backend configuration (not yet live-accepted)
+Run from the repository root. Use the existing PostgreSQL roles (do not recreate them). Create the database once, as postgres. The existing demo database remains untouched.
 
-Use a separate empty PostgreSQL database with the same owner/app role boundary and migrations, not the seeded demo database. The API refuses account resolution when users from a different tenant exist. No demo seeds in the real-identity database. Initial administrator bootstrap, browser sign-in, session renewal/sign-out and storage configuration are follow-up tasks, not completed in this slice.
+```sh
+/Library/PostgreSQL/18/bin/psql -X -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 \
+  -c 'CREATE DATABASE helpdesk_entra_dev OWNER helpdesk_owner;'
+/Library/PostgreSQL/18/bin/psql -X -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 \
+  -c 'REVOKE CONNECT ON DATABASE helpdesk_entra_dev FROM PUBLIC; GRANT CONNECT ON DATABASE helpdesk_entra_dev TO helpdesk_app;'
+```
 
-Set `HELPDESK_AUTH_MODE=entra`, `ENTRA_TENANT_ID`, `ENTRA_API_CLIENT_ID`, `ENTRA_SPA_CLIENT_ID` and `DATABASE_URL` in the API process environment. Start the regular `app.main:app` API, not `app.dev`. Do not set `DEV_AUTH=1`. Unconfigured normal API continues to deny protected requests. The demo launcher remains separate.
+Open a terminal in `api/`. Enter the existing schema-owner password when prompted. The commands below use zsh and do not place the password in shell history.
 
-The signed v2 delegated access token must have the configured issuer, tenant, API audience, client ID, access_as_user scope, member acct claim, object ID and valid times. ID tokens, app-only tokens and guest tokens do not qualify. The database decides the current role and active status, never token roles or email. New eligible users default to requester; repeated sign-ins preserve their UUID, display name, role, activation and account version. The initial admin workflow is deliberately not enabled yet. No production release is authorized.
+```sh
+read -s "PGPASSWORD?Enter helpdesk_owner password: "; export PGPASSWORD
+MIGRATION_DATABASE_URL=postgresql+psycopg://helpdesk_owner@127.0.0.1:5432/helpdesk_entra_dev \
+  .venv/bin/python -m alembic upgrade head
+/Library/PostgreSQL/18/bin/psql -X -h 127.0.0.1 -U helpdesk_owner -d helpdesk_entra_dev -f seeds/entra_dev_catalog.sql
+unset PGPASSWORD
+```
+
+Stop if a command fails. Never run `seeds/local.sql` in this database. The catalog seed creates only two teams and two categories. The existing demo database's rollback-only migration 0026 lab remains a separate regression test (see [API README](../api/README.md#test-entra-account-mapping-migration-0026)).
+
+## Start Entra development mode
+
+Create the ignored file `.env.entra.local` at the repository root with shell exports for the tenant ID, API client ID, and SPA client ID:
+
+```sh
+export HELPDESK_AUTH_MODE=entra
+export ENTRA_TENANT_ID='<tenant UUID>'
+export ENTRA_API_CLIENT_ID='<API client UUID>'
+export ENTRA_SPA_CLIENT_ID='<SPA client UUID>'
+```
+
+There are no secrets in this file; still keep real tenant identifiers out of the public repository. Verify it is ignored before adding any Git changes. In one terminal from `api/`:
+
+```sh
+source ../.env.entra.local
+unset DEV_AUTH
+read -s "PGPASSWORD?Enter helpdesk_app password: "; export PGPASSWORD
+DATABASE_URL=postgresql+psycopg://helpdesk_app@127.0.0.1:5432/helpdesk_entra_dev \
+  .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8002 --no-proxy-headers
+unset PGPASSWORD
+```
+
+Check `http://127.0.0.1:8002/ready` for a ready response. The API deliberately rejects any different database name, non-loopback host, or schema-owner role in Entra development mode. The demo service remains on port 8001.
+
+Stop the existing frontend dev server (Ctrl+C in its terminal). From `web/`:
+
+```sh
+source ../.env.entra.local
+npm run dev
+```
+
+This uses the installed Next CLI and avoids the local pnpm PATH issue. If pnpm is available, pnpm dev works with the same script.
+
+Use exactly `http://localhost:3000`, not the numerical loopback address. The SPA uses authorization code with PKCE via MSAL's popup and redirect bridge, keeps the application session in memory, attempts silent renewal before expiration, and exposes local HelpDesk sign-out. Sign-out is not a global Microsoft logout. The Next.js development proxy forwards the access token only to port 8002 in Entra mode. There is no token-paste option in this mode.
+
+## Acceptance checklist (first live milestone accepted; broader verification pending)
+
+- [x] Sign in as the assigned non-admin test member (student-confirmed). Independently verify the initial grid contains no demo tickets and administrator controls are absent if not already checked.
+- [x] Submit a fictional test ticket, sign out and sign in again (student-confirmed). Recheck reload behavior and verify the existing ticket/account UUID is retained if not already checked.
+- [ ] Confirm an unassigned non-admin member cannot sign in; guest tokens, wrong scopes, ID tokens and incorrect audiences must be denied. Do not share or paste tokens.
+- [ ] Confirm the existing demo flow still works: stop the web dev server, unset the four Entra environment variables, start `npm run dev` again and use the regular demo API on port 8001.
+- [ ] Verify silent renewal, expired-session handling and run the separate rollback lab against the demo database after applying migration 0026 there.
+- Initial admin bootstrap, attachment storage configuration and production deployment remain outstanding. No production release is authorized.
+
+The signed v2 delegated access token must have the configured issuer, tenant, API audience, client ID, access_as_user scope, member acct claim, object ID and valid times. The database decides current role and active status, never token roles or email. New eligible users default to requester; repeat sign-ins preserve their UUID, display name, role, activation and account version.

@@ -265,7 +265,7 @@ Under Settings → Appearance, offer System (default), Light and Dark themes, co
 
 ## Decision 15 | Manage registered account access (Phase 6.2; student-confirmed local acceptance)
 
-- Active admins can search and page registered accounts by display name, review role and active status, and explicitly confirm a version-checked role or activation change. Account creation remains automatic verified Entra provisioning in a later milestone. No identity fields, deletion, or arbitrary profile editing.
+- Active admins can search and page registered accounts by display name, review role and active status, and explicitly confirm a version-checked role or activation change. Account creation uses automatic verified Entra provisioning in the opt-in development mode; initial admin bootstrap is still pending. No identity fields, deletion, or arbitrary profile editing.
 - Apply changes on the next authenticated request, even with previously generated local tokens. Preserve all historical tickets, assignments, membership and audit data. Staff who lose access cannot work those tickets; an admin can reassign unfinished work. Existing team membership stays dormant for non-agent roles, and is reused if the account becomes an agent again.
 - Keep the last active admin protected against concurrent access changes; only actual changed fields appear in an independent account audit with actor/target snapshots and timestamp. Stale writes conflict and no-op saves do not produce duplicates. An admin can change their own access only if another active admin remains; the UI then signs them out if they lose admin access.
 - Acceptance: directory limited to active admins, promotion/demotion, disabled token denial and reactivation with original ID, stale version denial, history snapshots, both last-admin denial paths, and direct database privilege denial. Run the rollback SQL lab before browser testing.
@@ -294,4 +294,4 @@ Under Settings → Appearance, offer System (default), Light and Dark themes, co
 
 - Use a dedicated development workforce tenant and separate database. Only eligible assigned members may sign in; no guests or real school data during testing.
 - Validate delegated v2 API access tokens against configured tenant, API and browser IDs, scope, signature, timing and member status. Stable tenant/object ID maps to one database account. New accounts default to requester, and existing role and activation remain unchanged.
-- Browser PKCE sign-in, initial administrator bootstrap, real tenant acceptance and production readiness remain outstanding. See [setup](entra-development.md).
+- Browser PKCE sign-in, in-memory application session and separate development API port are implemented. The student confirmed live requester sign-in, ticket creation and sign-out/sign-in in the separate database. Initial administrator bootstrap, negative/access and renewal tests, the rollback lab and production readiness remain outstanding. See [setup](entra-development.md).

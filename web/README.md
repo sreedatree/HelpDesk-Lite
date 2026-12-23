@@ -7,13 +7,13 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-If pnpm is not installed, replace pnpm in those commands with npx --yes pnpm@11.5.2.
+If pnpm is not installed, use npx --yes pnpm@11.5.2 install --frozen-lockfile to install dependencies. Once installed, npm run dev starts the same dev script without needing pnpm on PATH.
 
 Start the FastAPI development launcher on port 8001 using the [API setup](../api/README.md). Open http://127.0.0.1:3000 in Chrome or Safari and paste one of the local tokens into My Tickets. Use Switch account to clear that token and view the other account. Tokens are kept in memory until you switch accounts or reload. If a saved queue URL contains search or filter parameters, sign in again after reloading to restore those choices.
 
 The default ticket table uses standard HTML. With a valid local Kendo license, run pnpm dev:kendo to view the Meridian grid. The Kendo commands run license activation before starting or building. Keep license files and keys outside Git.
 
-The local ticket proxy is available only in development. The production build does not expose local token sign-in. Microsoft sign-in comes later.
+The local ticket proxy is available only in development. The production build does not expose local token sign-in. Microsoft sign-in is implemented in opt-in Entra development mode; production sign-in is not enabled.
 
 ## Submit a ticket
 
@@ -68,3 +68,14 @@ After migration 0024, Ari can open **Manage teams** from the admin queue. Search
 ### Category management
 
 After migration 0025, Ari can use **Manage categories** to search, create, rename, reroute, deactivate and reactivate categories and see audit history. Selecting a new active team changes only future submissions; existing tickets keep their routing and assignments. Inactive categories are hidden from the new-ticket form. See the API README acceptance steps.
+
+## Microsoft Entra development sign-in
+
+Use the isolated API on port 8002 and the separate PostgreSQL database described in [Entra development setup](../docs/entra-development.md). The configuration file at the repository root is ignored by Git and contains only the development identifiers. Stop the existing frontend before switching modes.
+
+```sh
+source ../.env.entra.local
+npm run dev
+```
+
+Open exactly `http://localhost:3000`. Microsoft sign-in uses the /auth/redirect bridge, not the demo token form. A local app sign-out clears the application session; it does not globally sign the user out of Microsoft. The student verified sign-in, ticket creation and sign-out/sign-in. Broader authorization and renewal checks remain pending. To return to demo mode, stop the frontend, unset HELPDESK_AUTH_MODE, ENTRA_TENANT_ID, ENTRA_API_CLIENT_ID and ENTRA_SPA_CLIENT_ID, then run npm run dev with the demo backend on 8001.

@@ -64,3 +64,7 @@ After migration 0023, sign in as Ari and open **Manage accounts**. Search by nam
 ### Team management
 
 After migration 0024, Ari can open **Manage teams** from the admin queue. Search or create teams, edit name/status, review and confirm changes, add/remove support agents and view the team audit. Existing ticket assignments are preserved. Deactivation is blocked when active categories route there. See [acceptance steps](../api/README.md#test-admin-team-management-migration-0024).
+
+### Category management
+
+After migration 0025, Ari can use **Manage categories** to search, create, rename, reroute, deactivate and reactivate categories and see audit history. Selecting a new active team changes only future submissions; existing tickets keep their routing and assignments. Inactive categories are hidden from the new-ticket form. See the API README acceptance steps.

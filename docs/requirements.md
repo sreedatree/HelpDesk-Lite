@@ -280,3 +280,12 @@ Under Settings → Appearance, offer System (default), Light and Dark themes, co
 - Acceptance: duplicate names, stale versions, forbidden access, active-category guard, dormant roster, team-scope addition/removal and preservation of direct assignment. Run rollback SQL lab and browser checklist before merging.
 
 **Acceptance checkpoint (December 23, 2026):** Student confirmed migration 0024, rollback lab and browser acceptance. Category management is next.
+
+## Decision 17 | Admin category management (Phase 6.4; student-confirmed local acceptance)
+
+- Active admins can create, search, rename, reroute, deactivate and reactivate categories. Trimmed category names are case-insensitively unique. No hard deletion.
+- Creation, activation and changes to the routing team require an active destination; an inactive category can retain its previous inactive team. Active categories prevent their teams from being deactivated.
+- Routing changes apply to new submissions after saving. Existing ticket IDs, team routing, assignments, status, priority and SLA remain unchanged. Current category labels reflect renames even on older tickets. Historical configuration is in the separate audit. The requester form still lists only active categories with active teams.
+- Use a category version and admin-only audit for each real creation/update; protect against stale writes, forged roles and direct table writes. Confirm changes in the UI. Reconcile category/team writes under the shared advisory lock.
+
+**Acceptance checkpoint (December 23, 2026):** Student confirmed migration 0025, rollback-only category SQL lab, and browser tests passed. Entra identity is next.

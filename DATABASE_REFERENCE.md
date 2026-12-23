@@ -1,6 +1,6 @@
 # Database reference
 
-Current migration definitions through `0024_admin_team_management` (0024 confirmed by student); migration 0019 previously verified. Migration 0017 grants restricted access to team names; migration 0018 adds a scoped function to read participant display names without granting direct user-name access. Migration 0018 adds no tables or columns. Subsequent updated-date filtering, sorting, and URL persistence use the existing schema and require no migrations. Migration 0019 adds public replies; migration 0020 adds isolated staff notes. This reference describes **15 application tables and the Alembic migration tracker**, not proposed future tables. PostgreSQL is the source of truth; the [migrations](api/migrations/versions/) define the schema and the [RLS lab](docs/rls.md) demonstrates access.
+Current migration definitions through `0025_admin_category_management` (0025 confirmed by student); migration 0019 previously verified. Migration 0017 grants restricted access to team names; migration 0018 adds a scoped function to read participant display names without granting direct user-name access. Migration 0018 adds no tables or columns. Subsequent updated-date filtering, sorting, and URL persistence use the existing schema and require no migrations. Migration 0019 adds public replies; migration 0020 adds isolated staff notes. This reference describes **16 application tables and the Alembic migration tracker**, not proposed future tables. PostgreSQL is the source of truth; the [migrations](api/migrations/versions/) define the schema and the [RLS lab](docs/rls.md) demonstrates access.
 
 **PK** = primary key; **FK** = foreign key; **nullable** = SQL NULL is permitted. All columns are NOT NULL unless explicitly described as nullable or optional. UUID is a unique identifier type; TIMESTAMPTZ is PostgreSQL's timezone-aware timestamp; JSONB stores structured JSON in a queryable binary representation.
 
@@ -46,9 +46,10 @@ Stores the issue types a requester can select and determines which team receives
 | Column | PostgreSQL type | What it does |
 |---|---|---|
 | `id` | UUID | PK for the category. |
-| `name` | TEXT | Unique label shown in the form, such as Networking. |
+| `name` | TEXT | Unique label shown in the form, such as Networking; trimmed case-insensitive uniqueness since 0025. |
 | `team_id` | UUID | FK to `teams.id`. Supplies the default routing team for a new ticket. |
 | `is_active` | BOOLEAN | Whether requesters can still choose the category. Defaults to true. |
+| `category_version` | INTEGER | Positive counter starting at 1; metadata and routing changes increment it. |
 
 ### `tickets`
 
@@ -92,6 +93,20 @@ Records changes such as claiming a ticket and starting work. The API saves the a
 | `changed_fields` | JSONB | Structured before-and-after values. |
 | `occurred_at` | TIMESTAMPTZ | When the event was recorded. |
 | `actor_name` | TEXT | Display-name snapshot captured on insert (older rows backfilled in migration 0016). |
+
+### `category_audit_log` (migration 0025)
+
+Admin-only category configuration history; real changes and audit insert are atomic. No direct app-role read/write grants; owner-only FORCE RLS policy.
+
+| Column | PostgreSQL type | What it does |
+|---|---|---|
+| `id` | UUID | PK, generated event identifier. |
+| `category_id` | UUID | FK to categories; subject of the audit event. |
+| `actor_id` | UUID | FK to administrator. |
+| `actor_name` | TEXT | Actor display-name snapshot. |
+| `action` | TEXT | created or updated. |
+| `details` | JSONB | Before/after name, team ID/name and active state. |
+| `occurred_at` | TIMESTAMPTZ | Server-generated event time. |
 
 ### `team_audit_log` (migration 0024)
 
@@ -278,6 +293,17 @@ Migration 0023 retains existing identities, tickets, assignments, memberships an
 | `admin_change_team_member(uuid,integer,uuid,boolean)` | Version-check add/remove; new membership requires an active agent and active team. Real changes increment team version and append audit. |
 
 All functions verify an active admin. Writes share the account-management transaction lock and lock the team/actor; membership writes also lock the target account. Restricted app role has no direct new table write grants. Existing tickets, direct assignments and category routing remain unchanged. Inactive teams retain historical membership scope; deactivation blocks new routing, not existing ticket access.
+
+### Category management functions (migration 0025)
+
+| Function | Purpose |
+|---|---|
+| `list_admin_categories(integer,text)` | Admin-only literal name search and paginated category directory, including inactive routing labels. |
+| `list_category_routing_teams()` | Active team options for admins. |
+| `list_category_audit(uuid,integer)` | Admin-only per-category audit page. |
+| `admin_save_category(uuid,integer,text,uuid,boolean)` | Create or version-check edit; verify active destination on new routing or activation, update and audit atomically, without rewriting tickets. |
+
+All writes share the account/team advisory lock. Active category routes cannot be assigned to inactive teams. Inactive categories may retain their existing inactive team. Existing tickets preserve their category ID, team, assignment and workflow version; new submissions resolve the current route. Category labels are current names, not historical snapshots on tickets.
 
 ## Access and indexing
 

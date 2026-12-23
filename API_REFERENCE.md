@@ -184,7 +184,7 @@ Handlers in [admin_teams.py](api/app/admin_teams.py). All require an active admi
 Existing assignment-agent directory supplies eligible active agents. Duplicate case-insensitive names, stale versions and active-category deactivation return 409. Non-admins receive 403, missing team 404, invalid add/input 422, missing migration 503. Identical current-version changes are no-ops. No hard deletion, ticket reassignment or category routing changes.
 
 
-## Admin categories (migration 0025; local acceptance pending)
+## Admin categories (migration 0025; locally verified)
 
 Handlers in [admin_categories.py](api/app/admin_categories.py). All require an active admin and return non-cacheable responses.
 

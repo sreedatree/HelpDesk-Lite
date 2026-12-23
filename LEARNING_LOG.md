@@ -534,3 +534,7 @@ The student confirmed migration 0024, rollback-only SQL lab and Manage teams bro
 - Migration 0025 adds `categories.category_version`, case-insensitive category-name uniqueness, and `category_audit_log` (16 application tables). Four checked security-definer functions provide the directory, active team options, atomic versioned updates and audit; all writes share the existing account/team advisory lock.
 - Added five admin API operations, local proxies and Manage categories screen. Create, rename, reroute, deactivate/reactivate, search and inspect audit. Historical routing on tickets stays intact; existing category labels reflect the current name. Active categories require active destination teams.
 - Verification: 290 API tests, six frontend URL tests, TypeScript and offline migration SQL generation. Isolated PostgreSQL initdb failed because the sandbox denied shared memory allocation; live migration, rollback lab and browser acceptance still pending.
+
+### Phase 6.4 closeout (December 23, 2026)
+
+The student confirmed migration 0025, the rollback-only category SQL lab and category browser tests all passed. Local acceptance is student-reported. The automated category checkpoint is 290 API tests, six frontend URL tests, TypeScript and offline migration SQL. Next: Entra token verification and account mapping in an isolated development tenant.

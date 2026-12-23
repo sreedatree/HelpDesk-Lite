@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import AdminAccounts from "./admin-accounts";
 import AdminTeams from "./admin-teams";
+import AdminCategories from "./admin-categories";
 import DeadlineEscalations from "./deadline-escalations";
 import DeadlineReminders from "./deadline-reminders";
 import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
@@ -49,6 +50,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   const role = viewer?.role;
   const [showAccounts, setShowAccounts] = useState(false);
   const [showTeams, setShowTeams] = useState(false);
+  const [showCategories, setShowCategories] = useState(false);
   const [searchDraft, setSearchDraft] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<Status | "">("");
@@ -134,14 +136,14 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
         ]);
         if (abort.signal.aborted) return;
         if (!response.ok) {
-          if (response.status === 401 || response.status === 403) { setViewer(null); setResult(null); setSelectedTicket(null); setShowAccounts(false); setShowTeams(false); }
+          if (response.status === 401 || response.status === 403) { setViewer(null); setResult(null); setSelectedTicket(null); setShowAccounts(false); setShowTeams(false); setShowCategories(false); }
           setError(response.status === 401 ? "This token is invalid or expired. Try a fresh token from the API terminal." :
             response.status === 403 ? "This local account is unavailable." :
               "Couldn’t load tickets. Check that the local API and PostgreSQL are running.");
           return;
         }
         if (!profileResponse.ok) {
-          setViewer(null); setResult(null); setSelectedTicket(null); setShowAccounts(false); setShowTeams(false);
+          setViewer(null); setResult(null); setSelectedTicket(null); setShowAccounts(false); setShowTeams(false); setShowCategories(false);
           setError("Couldn’t load your account. Make sure the local API has been restarted.");
           return;
         }
@@ -149,7 +151,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
         const profile: { id: string; role: Role } = await profileResponse.json();
         if (!abort.signal.aborted) {
           setViewer(profile);
-          if (profile.role !== "admin") { setShowAccounts(false); setShowTeams(false); }
+          if (profile.role !== "admin") { setShowAccounts(false); setShowTeams(false); setShowCategories(false); }
           const lastPage = lastTicketPage(data.total, pageSize);
           if (page > lastPage) {
             setResult(null);
@@ -415,17 +417,22 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     setSelectedTicket(null);
     detailTrigger.current = null;
     clearResults();
-    setShowAccounts(false); setShowTeams(false);
+    setShowAccounts(false); setShowTeams(false); setShowCategories(false);
   }
+
+  if (token && role === "admin" && showCategories && viewer) return <>
+    <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite</header>
+    <main><AdminCategories token={token} onExit={() => { setShowCategories(false); clearResults(); setRefresh(n => n + 1); }} /></main>
+  </>;
 
   if (token && role === "admin" && showTeams && viewer) return <>
     <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite</header>
-    <main><AdminTeams token={token} onExit={() => { setShowTeams(false); clearResults(); setRefresh(n => n + 1); }} /></main>
+    <main><AdminTeams token={token} onExit={() => { setShowTeams(false); setShowCategories(false); clearResults(); setRefresh(n => n + 1); }} /></main>
   </>;
 
   if (token && role === "admin" && showAccounts && viewer) return <>
     <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite</header>
-    <main><AdminAccounts token={token} viewerId={viewer.id} onExit={() => { setShowAccounts(false); setShowTeams(false); clearResults(); setRefresh(n => n + 1); }}
+    <main><AdminAccounts token={token} viewerId={viewer.id} onExit={() => { setShowAccounts(false); setShowTeams(false); setShowCategories(false); clearResults(); setRefresh(n => n + 1); }}
       onSelfChanged={switchAccount} /></main>
   </>;
 
@@ -445,6 +452,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
               onClick={() => { setSaved(null); setShowForm(true); }}>New Ticket</button>}
             {role === "admin" && <button type="button" onClick={() => { setSelectedTicket(null); setShowAccounts(true); }}>Manage accounts</button>}
             {role === "admin" && <button type="button" onClick={() => { setSelectedTicket(null); setShowTeams(true); }}>Manage teams</button>}
+            {role === "admin" && <button type="button" onClick={() => { setSelectedTicket(null); setShowCategories(true); }}>Manage categories</button>}
             <button type="button" onClick={switchAccount}>Switch account</button>
           </div>}
         </div>

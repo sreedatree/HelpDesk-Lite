@@ -527,3 +527,10 @@ Next: Phase 6.3 admin team and membership management, with scoped authorization 
 ### Phase 6.3 closeout (December 23, 2026)
 
 The student confirmed migration 0024, rollback-only SQL lab and Manage teams browser acceptance all passed. Final automated rerun: 261 API tests, six frontend URL tests, TypeScript and offline migration SQL generation passed. Live acceptance is student-reported. Next: versioned category administration and routing changes for future submissions, without rewriting existing ticket routing.
+
+## Phase 6.4 | Admin category management (implementation; acceptance pending)
+
+- Created `feature/admin-category-management` from synchronized checkpoint `412bd07` after student-confirmed Phase 6.3 acceptance and merges #20 and #21.
+- Migration 0025 adds `categories.category_version`, case-insensitive category-name uniqueness, and `category_audit_log` (16 application tables). Four checked security-definer functions provide the directory, active team options, atomic versioned updates and audit; all writes share the existing account/team advisory lock.
+- Added five admin API operations, local proxies and Manage categories screen. Create, rename, reroute, deactivate/reactivate, search and inspect audit. Historical routing on tickets stays intact; existing category labels reflect the current name. Active categories require active destination teams.
+- Verification: 290 API tests, six frontend URL tests, TypeScript and offline migration SQL generation. Isolated PostgreSQL initdb failed because the sandbox denied shared memory allocation; live migration, rollback lab and browser acceptance still pending.

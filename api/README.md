@@ -375,3 +375,15 @@ MIGRATION_DATABASE_URL=postgresql+psycopg://helpdesk_owner@127.0.0.1:5432/helpde
 The lab expects Ari active admin, Jo active agent in Hardware only, and the active Networking category. It creates synthetic tickets and a test team within a transaction and rolls back all changes. Look for the success NOTICE and ROLLBACK.
 
 Restart API and frontend, use fresh tokens. As Ari, open Manage teams. Create a fictional team, rename it, add Jo, confirm audit and version changes; deactivate and reactivate the team, verifying that members remain and adding is blocked while inactive. Attempt to deactivate Network (409 due to active category). Confirm a duplicate name conflicts regardless of case. Add Jo to Network, sign in as Jo and verify Network tickets become visible. Remove Jo from Network as Ari, then verify team-only visibility disappears while directly assigned tickets remain visible. Restore Jo's original membership. In Swagger verify Jo/Maya get 403 on admin team routes, an old team version returns 409, an ineligible requester returns 422, and an identical current-version mutation doesn't append audit. Do not hard-delete test teams; leave the fictional test team inactive.
+
+## Test admin category management (migration 0025)
+
+From `api/`, use the migration owner credentials and then the separate application credentials (no reseed required).
+
+```sh
+MIGRATION_DATABASE_URL=postgresql+psycopg://helpdesk_owner@127.0.0.1:5432/helpdesk_lite \
+  .venv/bin/python -m alembic upgrade head
+/Library/PostgreSQL/18/bin/psql -X -h 127.0.0.1 -U helpdesk_app -d helpdesk_lite -f ../tests/rls/admin_categories.sql
+```
+
+Restart API/frontend and use fresh local tokens. As Ari, open Manage categories; create a fictional category routed to Hardware. Submit a ticket in it as Maya. As Ari reroute it to Network and submit a second ticket as Maya. Verify the first remains Hardware and the second Network. Rename, deactivate and reactivate the category; verify that inactive choices disappear from the requester form while old tickets remain. Test duplicate names, inactive team routing and version conflicts in Swagger. Jo and Maya must get 403 on admin category routes. Review audit snapshots. Leave the fictional test category inactive at the end.

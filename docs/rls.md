@@ -49,3 +49,7 @@ After applying migration 0023 to the dedicated local `helpdesk_lite` database, r
 ## Admin team management lab (migration 0024)
 
 Run `tests/rls/admin_teams.sql` as `helpdesk_app` against the dedicated development database after migration 0024. It verifies active-admin-only operations, direct privilege denial, duplicate name and stale version rejection, active-category guard, membership audit/no-op semantics and ticket visibility before/after adding/removing a team member, including preservation of direct assignment. All changes roll back.
+
+## Admin category management lab (migration 0025)
+
+Run `tests/rls/admin_categories.sql` as `helpdesk_app` after migration 0025. The rollback-only lab checks forged roles, direct privilege denial, duplicates, stale versions, no-op audit, destination activation, old/new ticket routing, rejected inactive/stale submissions, and the team deactivation guard. All lab records roll back.

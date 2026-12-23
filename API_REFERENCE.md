@@ -182,3 +182,18 @@ Handlers in [admin_teams.py](api/app/admin_teams.py). All require an active admi
 | GET `/api/v1/admin/teams/{team_id}/audit?page=1` | `list_audit()` | Actor, event action, details and time. |
 
 Existing assignment-agent directory supplies eligible active agents. Duplicate case-insensitive names, stale versions and active-category deactivation return 409. Non-admins receive 403, missing team 404, invalid add/input 422, missing migration 503. Identical current-version changes are no-ops. No hard deletion, ticket reassignment or category routing changes.
+
+
+## Admin categories (migration 0025; locally verified)
+
+Handlers in [admin_categories.py](api/app/admin_categories.py). All require an active admin and return non-cacheable responses.
+
+| Method and path | Handler | Purpose |
+|---|---|---|
+| GET `/api/v1/admin/categories?page=1&q=Software` | `list_categories()` | Admin-only directory with category ID, name, team ID/name/active flag, category active flag and version. Pages of 25. |
+| GET `/api/v1/admin/categories/routing-teams` | `list_routing_teams()` | Active team ID/name options. |
+| POST `/api/v1/admin/categories` | `create_category()` | Body: name, team_id. Create active category; 201. |
+| PATCH `/api/v1/admin/categories/{category_id}` | `change_category()` | Body: name, team_id, is_active, version. Version-checked rename/route/status. |
+| GET `/api/v1/admin/categories/{category_id}/audit?page=1` | `list_audit()` | Paginated actor, action, before/after configuration and time. |
+
+Non-admins receive 403, missing category 404, duplicate names/stale versions 409, invalid input/routing team 422, missing migration 503. Current-version identical writes are no-ops. Public GET /api/v1/categories remains scoped to active categories on active teams. Existing ticket routes and direct assignments are not rewritten.

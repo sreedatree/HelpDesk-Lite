@@ -6,6 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, FastAPI, Request, Response, status
 from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.engine import make_url
 
 from app.admin_accounts import router as accounts_router
 from app.admin_teams import router as teams_router
@@ -15,6 +16,7 @@ from app.database import build_engine, check_database
 from app.deadline_escalations import router as escalations_router
 from app.deadline_reminders import router as reminders_router
 from app.identity import router as identity_router
+from app.entra import EntraConfig, EntraVerifier
 from app.ticket_assignment import router as assignment_router
 from app.ticket_attachments import router as attachments_router
 from app.ticket_audit import router as audit_router
@@ -33,7 +35,16 @@ class ReadinessResponse(BaseModel):
 
 @asynccontextmanager
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+    config = EntraConfig.from_environment()
+    application.state.entra_auth = EntraVerifier(config) if config else None
     database_url = getenv("DATABASE_URL")
+    if config:
+        if not database_url:
+            raise RuntimeError("Entra authentication requires DATABASE_URL")
+        url = make_url(database_url)
+        if (url.drivername != "postgresql+psycopg" or url.host not in ("127.0.0.1", "localhost")
+                or url.database != "helpdesk_entra_dev" or url.username != "helpdesk_app" or url.query):
+            raise RuntimeError("Entra development requires the isolated local helpdesk_entra_dev database and restricted helpdesk_app role")
     engine = build_engine(database_url) if database_url else None
     application.state.database = engine
     try:

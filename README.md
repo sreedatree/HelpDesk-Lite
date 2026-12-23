@@ -4,7 +4,7 @@ A full-stack campus IT help desk built as a solo learning project, from requirem
 
 Students report issues and track their resolution. Support agents manage their assigned work and team queues. Administrators monitor escalations, review audit history manage registered account access and, in later milestones, manage routing.
 
-**Current stage (December 23, 2026):** Phases 1–5 are complete for the planned local-development scope. The ticket lifecycle, all 11 queue search/filter/sort/URL-persistence capabilities, public replies, staff-only notes and authorized ticket attachments have passed local acceptance. Migration 0021 and the rollback-only attachment security lab were confirmed by the student. Production Azure Blob storage, quarantine and malware scanning remain required before accepting real files. Phase 6 (production identity and administration) is underway; admin assignment/reassignment is student-tested locally, and account management is also student-tested locally. Phase 6.3 team and membership management has passed student-reported local acceptance. Phase 6.4 category management has passed student-reported local acceptance. HelpDesk Lite is not yet a production release.
+**Current stage (December 23, 2026):** Phases 1–5 are complete for the planned local-development scope. The ticket lifecycle, all 11 queue search/filter/sort/URL-persistence capabilities, public replies, staff-only notes and authorized ticket attachments have passed local acceptance. Migration 0021 and the rollback-only attachment security lab were confirmed by the student. Production Azure Blob storage, quarantine and malware scanning remain required before accepting real files. Phase 6 (production identity and administration) is underway; admin assignment/reassignment is student-tested locally, and account management is also student-tested locally. Phase 6.3 team and membership management has passed student-reported local acceptance. Phase 6.4 category management has passed student-reported local acceptance and is merged. Phase 6.5 reached its first live development milestone: the student confirmed isolated database migration and readiness, Microsoft sign-in, ticket creation, and sign-out/sign-in all passed. Negative access tests, the separate rollback lab, session renewal verification and initial admin bootstrap remain pending. HelpDesk Lite is not yet a production release.
 
 ## Project goals
 
@@ -25,8 +25,8 @@ Students report issues and track their resolution. Support agents manage their a
 | Admin workflow | Authorized queue, overdue escalation review and admin-only per-ticket audit. Admin assignment/reassignment and active-agent chooser verified locally; account directory, role and activation management, and account audit verified locally; team directory, creation, rename/status and audited membership management verified locally; category directory, creation, rename/status, routing and audit verified locally. |
 | Search and export | Scoped case-insensitive title/description search or exact UUID, paginated results, Excel export across all matching pages. Live typing and priority/status/overdue chips passed manual acceptance. Team, category, requester/assignee (including Unassigned), and updated-date chips tested. Sorting operates across all matching pages and Excel. Applied search, filters, sort and page survive a refresh or copied URL after sign-in. |
 | Collaboration | Public ticket replies with scoped read/write access, server-generated author labels, retry-safe posting, and read-only closed-ticket conversations. Staff-only notes verified with independent database and API access controls. Local private attachment upload/download verified with role scope, format/size screening and closed-ticket restrictions. Azure integration and scanning remain pending. |
-| Authentication | Local demo tokens and database account mapping. Production Microsoft Entra authentication remains planned. |
-| Verification | 290 API pytest tests, six frontend URL tests, isolated PostgreSQL RLS lab, TypeScript and build checks, plus recorded Swagger/Postman/browser tests. Full browser automation and CI remain planned. |
+| Authentication | Local demo tokens and database account mapping. Opt-in Entra API access-token verification, requester provisioning and MSAL sign-in implemented. First live sign-in, ticket creation and returning-account flow passed student testing. |
+| Verification | 317 API pytest tests, six frontend URL tests, isolated PostgreSQL RLS lab, TypeScript and build checks, plus recorded Swagger/Postman/browser tests. Full browser automation and CI remain planned. |
 
 ## User stories and acceptance progress
 
@@ -34,7 +34,7 @@ This is the original 18-story backlog with implementation status. **Complete** m
 
 | # | As a user, I want to... | Status | Evidence or remaining work |
 |---|---|---|---|
-| 1 | Sign in with my school account | In progress | Local tokens and account changes implemented; local deactivation and role changes accepted; Entra verification and first sign-in remain. |
+| 1 | Sign in with my school account | In progress | Local tokens and account changes implemented; local deactivation and role changes accepted; Entra verification, provisioning and sign-in implemented with synthetic tests and student-confirmed live requester sign-in, ticket creation and returning-account tests. Denial/renewal tests and production identity remain pending. |
 | 2 | Report an issue | Complete | Validated submission, server routing/ownership, idempotent retry. |
 | 3 | See my authorized queue | Complete | Scoped list/details tested for seeded roles; hidden ticket returns 404. |
 | 4 | Claim and resolve work as an agent | Complete | Claim, start, priority and public resolution tested. |
@@ -76,7 +76,7 @@ The phases are delivery milestones. The ordering follows implementation dependen
 3. **Complete:** Migration 0023 and local admin account management (role/active changes, account audit, version and last-admin protection). Student confirmed testing.
 4. **Complete (Phase 6.3):** Migration 0024 and team/membership administration accepted locally.
 5. **Complete (Phase 6.4):** Migration 0025, category routing, lifecycle and audit accepted locally. Next: Entra ID.
-6. Integrate and test Microsoft Entra ID, account provisioning and verified tenant/role mapping before enabling production sign-in.
+6. **Current (Phase 6.5):** First live Microsoft sign-in, ticket creation and sign-out/sign-in accepted in the isolated development environment. On return, run the separate synthetic identity rollback lab, regression/denial and renewal checks, then implement a checked initial administrator bootstrap. See [Entra development setup](docs/entra-development.md).
 7. Complete archive/restore and admin operational counts, then move into delivery automation. Before accepting actual files, implement private Azure Blob storage, quarantine, scanning, quotas and lifecycle cleanup.
 
 See [design](docs/design.md) for the target architecture and [requirements](docs/requirements.md) for detailed workflow decisions.
@@ -95,10 +95,11 @@ flowchart LR
 |---|---|
 | Frontend | Next.js 16.4.5, React 19.2.4, TypeScript 5.9.3, pnpm 11.5.2, CSS, optional KendoReact Grid 15.1.0 and Meridian theme |
 | API | Python 3.14, FastAPI, Pydantic, Uvicorn, SQLAlchemy, psycopg |
-| Database | PostgreSQL 18, Alembic, migration head `0025_admin_category_management` (0024 student-confirmed; 0025 local acceptance pending) |
+| Database | PostgreSQL 18, Alembic, migration head `0026_entra_account_mapping` (0026 applied and ready in isolated Entra development database, student-reported; rollback lab pending) |
 | Export | XlsxWriter |
 | Tests and development | pytest, HTTPX, Node test runner, Swagger, Postman, SQL RLS lab, Git and GitHub |
-| Later integrations | Microsoft Entra ID, private Azure Blob Storage, Application Insights, GitHub Actions, Playwright |
+| Identity | MSAL Browser 5.32.0, PyJWT cryptographic verification, fixed-tenant signing-key retrieval and database account mapping (development only) |
+| Later integrations | Private Azure Blob Storage, Application Insights, GitHub Actions, Playwright |
 
 The browser does not connect directly to PostgreSQL. The API validates inputs and sets an authenticated transaction-local identity; PostgreSQL RLS limits which rows each role can read. The development-only proxy and demo tokens are intentionally disabled in production.
 
@@ -172,4 +173,4 @@ Maya submits a printer ticket. Jo triages, claims, starts and closes it with a p
 
 ## Git workflow
 
-Use feature branches, review changes and tests, merge through `develop` and promote stable releases to `main`. Phase 6.4 category management is the accepted local checkpoint; Microsoft Entra integration is next. See Git history for the implementation and documentation checkpoints. Stage only intended files; do not include local Postman workspaces or secrets.
+Use feature branches, review changes and tests, merge through `develop` and promote stable releases to `main`. Phase 6.4 category management is the last merged stable checkpoint; Phase 6.5 has a student-confirmed live requester milestone, with broader acceptance still open. See Git history for the implementation and documentation checkpoints. Stage only intended files; do not include local Postman workspaces or secrets.

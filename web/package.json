@@ -12,6 +12,7 @@
     "build:kendo": "pnpm run license:activate && HELPDESK_KENDO=1 next build"
   },
   "dependencies": {
+    "@azure/msal-browser": "5.32.0",
     "@progress/kendo-data-query": "1.7.4",
     "@progress/kendo-licensing": "1.13.1",
     "@progress/kendo-react-grid": "15.1.0",

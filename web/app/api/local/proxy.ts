@@ -12,7 +12,11 @@ export async function forwardLocalRequest(request: NextRequest, resource: "ticke
     return NextResponse.json({ detail: "Sign-in required." }, { status: 401 });
   }
 
-  const upstream = new URL(`http://127.0.0.1:8001/api/v1/${resource}`);
+  const mode = process.env.HELPDESK_AUTH_MODE ?? "disabled";
+  if (mode !== "disabled" && mode !== "entra") return NextResponse.json({ detail: "Authentication configuration unavailable." }, { status: 503 });
+  // Separate loopback listener prevents forwarding Entra tokens to the demo API.
+  const port = mode === "entra" ? 8002 : 8001;
+  const upstream = new URL(`http://127.0.0.1:${port}/api/v1/${resource}`);
   const isTicketExport = resource === "tickets/export.xlsx";
   const isAttachmentUpload = request.method === "POST" && resource.endsWith("/attachments");
   const isAttachmentDownload = resource.endsWith("/download") && resource.includes("/attachments/");

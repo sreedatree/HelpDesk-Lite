@@ -47,6 +47,8 @@ def load_local_account(engine: Engine, account_id: UUID) -> Account:
 
 
 def create_local_app(tokens: dict[str, str]) -> FastAPI:
+    if getenv("HELPDESK_AUTH_MODE", "disabled") != "disabled" or getenv("APP_ENV", "local") != "local":
+        raise RuntimeError("Fictional accounts are local-only and cannot be used with Entra")
     application = create_app()
     application.state.attachment_storage = LocalAttachmentStorage(Path(__file__).resolve().parents[1] / "uploads")
     bearer = HTTPBearer(auto_error=False, description="Paste the generated local token for Maya, Leo, Jo, Kim, or Ari.")

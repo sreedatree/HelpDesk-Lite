@@ -538,3 +538,10 @@ The student confirmed migration 0024, rollback-only SQL lab and Manage teams bro
 ### Phase 6.4 closeout (December 23, 2026)
 
 The student confirmed migration 0025, the rollback-only category SQL lab and category browser tests all passed. Local acceptance is student-reported. The automated category checkpoint is 290 API tests, six frontend URL tests, TypeScript and offline migration SQL. Next: Entra token verification and account mapping in an isolated development tenant.
+
+## Phase 6.5 | Entra identity, API foundation (December 23, 2026)
+
+- Category closeout PR #22 merged into develop, PR #23 promoted to main; deleted merged category branch and synchronized develop. Started feature/entra-identity. Student chose a dedicated development tenant.
+- Added PyJWT crypto verification and fixed-tenant JWKS lookup with caching, explicit issuer/audience/tenant/client/scope/time/member checks; no trust in token roles or email. Verification only activates through explicit environment configuration.
+- Migration 0026 introduces the restricted identity mapping function; first sign-in is requester, returning accounts preserve access, mixed-tenant database is rejected. No new tables. Added synthetic signed-token regression tests and rollback SQL lab.
+- Verification: 317 API tests passed. Offline migration SQL generated; live migration and SQL lab remain pending. Browser sign-in, initial admin bootstrap and real tenant setup are next; no production authentication enabled.

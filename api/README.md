@@ -387,3 +387,17 @@ MIGRATION_DATABASE_URL=postgresql+psycopg://helpdesk_owner@127.0.0.1:5432/helpde
 ```
 
 Restart API/frontend and use fresh local tokens. As Ari, open Manage categories; create a fictional category routed to Hardware. Submit a ticket in it as Maya. As Ari reroute it to Network and submit a second ticket as Maya. Verify the first remains Hardware and the second Network. Rename, deactivate and reactivate the category; verify that inactive choices disappear from the requester form while old tickets remain. Test duplicate names, inactive team routing and version conflicts in Swagger. Jo and Maya must get 403 on admin category routes. Review audit snapshots. Leave the fictional test category inactive at the end.
+
+## Test Entra account mapping (migration 0026)
+
+The API identity slice is opt-in and the fictional sign-in is unchanged. From `api/`, install the updated Python dependencies and use the private local owner and application passwords as before.
+
+```sh
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pytest -q
+MIGRATION_DATABASE_URL=postgresql+psycopg://helpdesk_owner@127.0.0.1:5432/helpdesk_lite \
+  .venv/bin/python -m alembic upgrade head
+/Library/PostgreSQL/18/bin/psql -X -h 127.0.0.1 -U helpdesk_app -d helpdesk_lite -f ../tests/rls/entra_accounts.sql
+```
+
+Expect the success notice and ROLLBACK. This lab uses synthetic identities only and does not enable Entra authentication. Restart your normal demo API and check that the existing fictional tokens still work. See [development tenant setup](../docs/entra-development.md) for the next milestone.

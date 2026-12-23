@@ -1,6 +1,6 @@
 # Database reference
 
-Current migration definitions through `0025_admin_category_management` (0025 confirmed by student); migration 0019 previously verified. Migration 0017 grants restricted access to team names; migration 0018 adds a scoped function to read participant display names without granting direct user-name access. Migration 0018 adds no tables or columns. Subsequent updated-date filtering, sorting, and URL persistence use the existing schema and require no migrations. Migration 0019 adds public replies; migration 0020 adds isolated staff notes. This reference describes **16 application tables and the Alembic migration tracker**, not proposed future tables. PostgreSQL is the source of truth; the [migrations](api/migrations/versions/) define the schema and the [RLS lab](docs/rls.md) demonstrates access.
+Current migration definitions through `0026_entra_account_mapping` (0025 confirmed by student; 0026 pending local acceptance); migration 0019 previously verified. Migration 0017 grants restricted access to team names; migration 0018 adds a scoped function to read participant display names without granting direct user-name access. Migration 0018 adds no tables or columns. Subsequent updated-date filtering, sorting, and URL persistence use the existing schema and require no migrations. Migration 0019 adds public replies; migration 0020 adds isolated staff notes. This reference describes **16 application tables and the Alembic migration tracker**, not proposed future tables. PostgreSQL is the source of truth; the [migrations](api/migrations/versions/) define the schema and the [RLS lab](docs/rls.md) demonstrates access.
 
 **PK** = primary key; **FK** = foreign key; **nullable** = SQL NULL is permitted. All columns are NOT NULL unless explicitly described as nullable or optional. UUID is a unique identifier type; TIMESTAMPTZ is PostgreSQL's timezone-aware timestamp; JSONB stores structured JSON in a queryable binary representation.
 
@@ -325,3 +325,7 @@ SELECT version_num FROM alembic_version;
 ```
 
 Use a database account allowed to inspect the schema, without exposing its password. The table definition command `\d+ public.tickets` includes indexes and constraints. These queries are read-only. This document is based on the migrations, not a new inspection of the live database.
+
+### Entra identity mapping (migration 0026)
+
+`resolve_entra_account(tenant UUID, oid UUID, name TEXT)` returns account ID, database role and active flag. Restricted app-role execution; SECURITY DEFINER with fixed search path and serialized provisioning. Inserts a requester only for a new tenant/object ID pair; returning accounts are unchanged. A mixed-tenant users table is rejected (P0261). No new tables or columns. The API must verify the token before invoking it.

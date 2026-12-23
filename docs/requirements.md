@@ -289,3 +289,9 @@ Under Settings → Appearance, offer System (default), Light and Dark themes, co
 - Use a category version and admin-only audit for each real creation/update; protect against stale writes, forged roles and direct table writes. Confirm changes in the UI. Reconcile category/team writes under the shared advisory lock.
 
 **Acceptance checkpoint (December 23, 2026):** Student confirmed migration 0025, rollback-only category SQL lab, and browser tests passed. Entra identity is next.
+
+## Decision 18 | Entra identity development (Phase 6.5; in progress)
+
+- Use a dedicated development workforce tenant and separate database. Only eligible assigned members may sign in; no guests or real school data during testing.
+- Validate delegated v2 API access tokens against configured tenant, API and browser IDs, scope, signature, timing and member status. Stable tenant/object ID maps to one database account. New accounts default to requester, and existing role and activation remain unchanged.
+- Browser PKCE sign-in, initial administrator bootstrap, real tenant acceptance and production readiness remain outstanding. See [setup](entra-development.md).

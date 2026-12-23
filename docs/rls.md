@@ -45,3 +45,7 @@ Reference: [PostgreSQL 18 row security policies](https://www.postgresql.org/docs
 ## Admin account management lab (migration 0023)
 
 After applying migration 0023 to the dedicated local `helpdesk_lite` database, run `tests/rls/admin_accounts.sql` as `helpdesk_app` (see [API setup](../api/README.md)). The rollback-only lab expects the standard five fictional accounts with Ari as the sole active admin and Maya as an active requester. It checks forged-role denial, direct privilege boundaries, promotion and deactivation, stale versions, no-op audit, last-admin protection and allowed demotion with a second active admin. The transaction rolls back all account changes and history. Account functions independently check the caller against the real active account row.
+
+## Admin team management lab (migration 0024)
+
+Run `tests/rls/admin_teams.sql` as `helpdesk_app` against the dedicated development database after migration 0024. It verifies active-admin-only operations, direct privilege denial, duplicate name and stale version rejection, active-category guard, membership audit/no-op semantics and ticket visibility before/after adding/removing a team member, including preservation of direct assignment. All changes roll back.

@@ -166,3 +166,19 @@ The separate [deadline worker](api/app/reminder_worker.py) calls database functi
 | 503 | Database/service unavailable or required migration missing. |
 
 Future production evidence completion, account provisioning, team/category administration, notification preferences and analytics endpoints are not listed as implemented.
+
+
+## Admin teams (migration 0024; local acceptance pending)
+
+Handlers in [admin_teams.py](api/app/admin_teams.py). All require an active admin, and responses are non-cacheable. Directory, roster and audit pages contain `items` and `has_next` (25 rows per page).
+
+| Method and path | Handler | Purpose |
+|---|---|---|
+| GET `/api/v1/admin/teams?page=1&q=Network` | `list_teams()` | Literal name search; team ID, name, active flag and version. |
+| POST `/api/v1/admin/teams` | `create_team()` | Create active team with server-generated UUID; body `{"name":"Library IT"}`; 201. |
+| PATCH `/api/v1/admin/teams/{team_id}` | `change_team()` | Body: name, is_active (boolean), version (positive integer); rename or activate/deactivate. |
+| GET `/api/v1/admin/teams/{team_id}/members?page=1` | `list_members()` | Roster including dormant members; account ID, display name, role and active flag. |
+| PATCH `/api/v1/admin/teams/{team_id}/members/{user_id}` | `change_membership()` | Body: version, is_member (boolean); add or remove a membership; returns team with current version. |
+| GET `/api/v1/admin/teams/{team_id}/audit?page=1` | `list_audit()` | Actor, event action, details and time. |
+
+Existing assignment-agent directory supplies eligible active agents. Duplicate case-insensitive names, stale versions and active-category deactivation return 409. Non-admins receive 403, missing team 404, invalid add/input 422, missing migration 503. Identical current-version changes are no-ops. No hard deletion, ticket reassignment or category routing changes.

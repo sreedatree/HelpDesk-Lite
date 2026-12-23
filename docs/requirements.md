@@ -271,3 +271,10 @@ Under Settings → Appearance, offer System (default), Light and Dark themes, co
 - Acceptance: directory limited to active admins, promotion/demotion, disabled token denial and reactivation with original ID, stale version denial, history snapshots, both last-admin denial paths, and direct database privilege denial. Run the rollback SQL lab before browser testing.
 
 **Acceptance checkpoint (December 22, 2026):** The student reported completing testing following migration 0023, the rollback-only lab and browser acceptance instructions. Local account access management is accepted; production provisioning and team/category administration remain planned.
+
+## Decision 16 | Manage teams and membership (Phase 6.3; acceptance pending)
+
+- Active admins can create, search, rename, activate and deactivate teams; names are unique case-insensitively. Do not hard-delete teams. Prevent deactivation while an active category routes there. Existing tickets and memberships remain intact even if inactive; category routing changes are a separate feature.
+- Add only active agents to active teams. Remove any existing membership, including dormant memberships. A membership change affects team-based visibility on the next request; direct ticket assignments and personal requester ownership are unchanged. Multiple memberships are allowed.
+- Use a single team version for metadata and roster writes, checked before no-op detection. Record creation, real updates and membership additions/removals in a separate admin-only audit. No new direct write privileges for the app login.
+- Acceptance: duplicate names, stale versions, forbidden access, active-category guard, dormant roster, team-scope addition/removal and preservation of direct assignment. Run rollback SQL lab and browser checklist before merging.

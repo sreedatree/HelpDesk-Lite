@@ -516,10 +516,14 @@ The student confirmed testing was done after the migration 0023, rollback-only S
 
 Next: Phase 6.3 admin team and membership management, with scoped authorization and audit, followed by category management. Keep account access versioning, last-admin protection and historical ticket assignments intact. Entra provisioning, production identity and the remaining roadmap are still planned.
 
-## Phase 6.3 | Admin team and membership management (implementation; acceptance pending)
+## Phase 6.3 | Admin team and membership management (implementation and acceptance)
 
 - Started `feature/admin-team-management` from synchronized checkpoint `d8e7040`. Ari now has a separate Manage teams directory with creation, rename, active/inactive status, roster and audited membership changes.
 - Migration 0024 adds `teams.team_version`, case-insensitive trimmed team name uniqueness, owner-only membership write policy and `team_audit_log` (15 application tables). Checked security-definer functions use the same authorization and advisory lock as account changes. Real metadata/roster edits advance one shared team version and append an audit atomically.
 - Team membership controls team-based ticket access. Removing membership does not remove direct assignments or rewrite ticket routing. Only active agents can be added to an active team; dormant memberships remain visible to admins for removal. Deactivation requires no active category routes and does not revoke existing ticket access.
 - Six admin team API operations plus local proxy routes. Reused the active assignment-agent directory rather than exposing all account identity fields. Added strict validation and confirmation for changes.
 - Verification: 261 API pytest tests, six frontend URL tests, TypeScript and offline migration SQL generation passed. Isolated PostgreSQL initdb could not allocate shared memory in the sandbox; migration 0024, rollback SQL lab and browser acceptance still need to be completed locally. Category administration is next after acceptance and Git closeout.
+
+### Phase 6.3 closeout (December 23, 2026)
+
+The student confirmed migration 0024, rollback-only SQL lab and Manage teams browser acceptance all passed. Final automated rerun: 261 API tests, six frontend URL tests, TypeScript and offline migration SQL generation passed. Live acceptance is student-reported. Next: versioned category administration and routing changes for future submissions, without rewriting existing ticket routing.

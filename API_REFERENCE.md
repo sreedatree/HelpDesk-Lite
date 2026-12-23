@@ -168,7 +168,7 @@ The separate [deadline worker](api/app/reminder_worker.py) calls database functi
 Future production evidence completion, account provisioning, team/category administration, notification preferences and analytics endpoints are not listed as implemented.
 
 
-## Admin teams (migration 0024; local acceptance pending)
+## Admin teams (migration 0024; student-confirmed local acceptance)
 
 Handlers in [admin_teams.py](api/app/admin_teams.py). All require an active admin, and responses are non-cacheable. Directory, roster and audit pages contain `items` and `has_next` (25 rows per page).
 

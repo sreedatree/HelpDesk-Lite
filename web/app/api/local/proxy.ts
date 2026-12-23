@@ -2,7 +2,7 @@ import "server-only";
 
 import { NextRequest, NextResponse } from "next/server";
 
-export async function forwardLocalRequest(request: NextRequest, resource: "tickets" | "categories" | "me" | "deadline-reminders" | "deadline-reminders/check" | "deadline-escalations" | `tickets/${string}` | "admin/accounts" | `admin/accounts/${string}`) {
+export async function forwardLocalRequest(request: NextRequest, resource: "tickets" | "categories" | "me" | "deadline-reminders" | "deadline-reminders/check" | "deadline-escalations" | `tickets/${string}` | "admin/accounts" | `admin/accounts/${string}` | "admin/teams" | `admin/teams/${string}`) {
   if (process.env.NODE_ENV !== "development") {
     return NextResponse.json({ detail: "Not found." }, { status: 404 });
   }
@@ -29,13 +29,13 @@ export async function forwardLocalRequest(request: NextRequest, resource: "ticke
       if (value !== null) upstream.searchParams.set(key, value);
     }
   }
-  if (request.method === "GET" && resource === "admin/accounts") {
+  if (request.method === "GET" && (resource === "admin/accounts" || resource === "admin/teams")) {
     for (const key of ["page", "q"]) {
       const value = request.nextUrl.searchParams.get(key);
       if (value !== null) upstream.searchParams.set(key, value);
     }
   }
-  if (request.method === "GET" && (resource.endsWith("/audit") || resource.endsWith("/comments") || resource.endsWith("/internal-notes") || resource.endsWith("/attachments"))) {
+  if (request.method === "GET" && (resource.endsWith("/members") || resource.endsWith("/audit") || resource.endsWith("/comments") || resource.endsWith("/internal-notes") || resource.endsWith("/attachments"))) {
     const page = request.nextUrl.searchParams.get("page");
     if (page !== null) upstream.searchParams.set("page", page);
   }

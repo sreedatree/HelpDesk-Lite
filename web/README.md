@@ -60,3 +60,7 @@ With migration 0022 and the Kim fixture applied, sign in as Ari. The admin queue
 ## Admin account management
 
 After migration 0023, sign in as Ari and open **Manage accounts**. Search by name, choose Manage, set role and account status, review the change, and confirm. Each saved change appends account audit history. A conflict refreshes the directory and requires reviewing the new version. Back to ticket queue returns to the existing queue. Self-demotion or deactivation signs out the current admin if another active admin exists; the last active admin cannot be removed. See [acceptance steps](../api/README.md#test-admin-account-management-migration-0023).
+
+### Team management
+
+After migration 0024, Ari can open **Manage teams** from the admin queue. Search or create teams, edit name/status, review and confirm changes, add/remove support agents and view the team audit. Existing ticket assignments are preserved. Deactivation is blocked when active categories route there. See [acceptance steps](../api/README.md#test-admin-team-management-migration-0024).

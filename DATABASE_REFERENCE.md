@@ -1,6 +1,6 @@
 # Database reference
 
-Current migration definitions through `0023_admin_account_management` (0023 confirmed by student; 0022 previously confirmed); migration 0019 previously verified. Migration 0017 grants restricted access to team names; migration 0018 adds a scoped function to read participant display names without granting direct user-name access. Migration 0018 adds no tables or columns. Subsequent updated-date filtering, sorting, and URL persistence use the existing schema and require no migrations. Migration 0019 adds public replies; migration 0020 adds isolated staff notes. This reference describes **14 application tables and the Alembic migration tracker**, not proposed future tables. PostgreSQL is the source of truth; the [migrations](api/migrations/versions/) define the schema and the [RLS lab](docs/rls.md) demonstrates access.
+Current migration definitions through `0024_admin_team_management` (0024 confirmed by student); migration 0019 previously verified. Migration 0017 grants restricted access to team names; migration 0018 adds a scoped function to read participant display names without granting direct user-name access. Migration 0018 adds no tables or columns. Subsequent updated-date filtering, sorting, and URL persistence use the existing schema and require no migrations. Migration 0019 adds public replies; migration 0020 adds isolated staff notes. This reference describes **15 application tables and the Alembic migration tracker**, not proposed future tables. PostgreSQL is the source of truth; the [migrations](api/migrations/versions/) define the schema and the [RLS lab](docs/rls.md) demonstrates access.
 
 **PK** = primary key; **FK** = foreign key; **nullable** = SQL NULL is permitted. All columns are NOT NULL unless explicitly described as nullable or optional. UUID is a unique identifier type; TIMESTAMPTZ is PostgreSQL's timezone-aware timestamp; JSONB stores structured JSON in a queryable binary representation.
 
@@ -26,8 +26,9 @@ Defines support queues such as Hardware and Network.
 | Column | PostgreSQL type | What it does |
 |---|---|---|
 | `id` | UUID | PK for the team. |
-| `name` | TEXT | Unique team name. |
+| `name` | TEXT | Unique team name; migration 0024 adds case-insensitive trimmed uniqueness. |
 | `is_active` | BOOLEAN | Whether the team is active and eligible for new routing. Defaults to true. |
+| `team_version` | INTEGER | Positive counter starting at 1; metadata and actual membership changes increment it. |
 
 ### `team_members`
 
@@ -91,6 +92,20 @@ Records changes such as claiming a ticket and starting work. The API saves the a
 | `changed_fields` | JSONB | Structured before-and-after values. |
 | `occurred_at` | TIMESTAMPTZ | When the event was recorded. |
 | `actor_name` | TEXT | Display-name snapshot captured on insert (older rows backfilled in migration 0016). |
+
+### `team_audit_log` (migration 0024)
+
+Admin-only team history; real changes and audit are atomic. No direct app-role read or write grant; owner-only FORCE RLS policy.
+
+| Column | PostgreSQL type | What it does |
+|---|---|---|
+| `id` | UUID | PK, generated event identifier. |
+| `team_id` | UUID | FK to teams; history belongs to this team. |
+| `actor_id` | UUID | FK to the administrator who changed the team. |
+| `actor_name` | TEXT | Actor display-name snapshot. |
+| `action` | TEXT | created, updated, member_added or member_removed. |
+| `details` | JSONB | Before/after name and active status, or member ID and name snapshot. |
+| `occurred_at` | TIMESTAMPTZ | Server-generated event time. |
 
 ### `account_audit_log` (migration 0023)
 
@@ -251,6 +266,18 @@ Migration 0022 adds no tables or columns. It adds two narrowly granted security-
 | `list_account_audit(uuid, integer)` | Admin-only per-account history, 25 rows plus lookahead. |
 
 Migration 0023 retains existing identities, tickets, assignments, memberships and ticket audit; no direct users UPDATE or unscoped directory read grant. Account history is indexed by target and descending timestamp/ID.
+
+### Team management functions (migration 0024)
+
+| Function | Purpose |
+|---|---|
+| `list_admin_teams(integer,text)` | Admin-only literal team search; 25 rows plus lookahead. |
+| `list_admin_team_members(uuid,integer)` | Admin-only roster, including dormant membership, with pagination. |
+| `list_team_audit(uuid,integer)` | Admin-only paginated team audit. |
+| `admin_save_team(uuid,integer,text,boolean)` | Create with null ID/version or version-check rename/status; reject duplicate names and deactivation while active categories route here. |
+| `admin_change_team_member(uuid,integer,uuid,boolean)` | Version-check add/remove; new membership requires an active agent and active team. Real changes increment team version and append audit. |
+
+All functions verify an active admin. Writes share the account-management transaction lock and lock the team/actor; membership writes also lock the target account. Restricted app role has no direct new table write grants. Existing tickets, direct assignments and category routing remain unchanged. Inactive teams retain historical membership scope; deactivation blocks new routing, not existing ticket access.
 
 ## Access and indexing
 

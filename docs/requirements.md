@@ -305,3 +305,11 @@ Under Settings → Appearance, offer System (default), Light and Dark themes, co
 - Restore preserves status, routing, assignment, SLA, resolution cycles, replies, notes, attachments and linked records; only archive timestamp, version and updated timestamp change.
 - Archive and restore lock and validate the ticket version, verify active admin identity at the database boundary and write an audit event with actor and timestamp in the same transaction. Invalid or stale state cannot silently succeed.
 - Student-reported acceptance: migration 0028 in the local demo database, rollback-only lab, archive and restore as Ari, visibility denial for requesters/agents, audit history and preserved details passed. Live Entra acceptance remains separate.
+
+## Decision 20 | Admin operational queue counts (Phase 6.7; student-accepted in demo)
+
+- Display current overall counts for non-archived tickets: total, Open, In progress, Closed, Overdue, High, Normal, Low and Awaiting triage. Use the same deadline predicate as the ticket queue and include null priorities in Awaiting triage. Overdue overlaps working statuses; do not add it to the status total.
+- Return all counts and an as-of timestamp from one read-only RLS-protected aggregate statement; no stored counter columns, new table or schema migration. Require an authenticated admin at the API.
+- Count cards represent the whole queue, independent of active grid filters. Selecting a card replaces search, filters and pagination with the corresponding filter while retaining sort. A manual refresh reloads counts and queue; ticket mutations also refresh counts.
+- Acceptance: total equals Open + In progress + Closed and independently High + Normal + Low + Awaiting triage; overdue does not exceed open + in-progress. Each card matches the corresponding filtered queue total across all pages at the same logical state; archive/restore and other ticket changes reconcile after refresh. Requester and agent direct endpoint calls return 403. Concurrent changes between requests may change totals.
+- Full historical intake and resolution-cycle analytics, reports and customizable layouts remain separate from this current-state operational slice (Decision 7).

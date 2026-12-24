@@ -10,6 +10,7 @@ import AdminAccounts from "./admin-accounts";
 import AdminTeams from "./admin-teams";
 import AdminCategories from "./admin-categories";
 import TicketArchive from "./ticket-archive";
+import OperationalCounts from "./operational-counts";
 import DeadlineEscalations from "./deadline-escalations";
 import DeadlineReminders from "./deadline-reminders";
 import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
@@ -17,8 +18,8 @@ import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
 import TicketDetails from "./ticket-details";
 import { priorityLabels as priorities, statusLabels as labels } from "./ticket-labels";
 
-import { defaultSort, sortLabels, ticketFilters, readTicketQuery, queuePath, lastTicketPage,
-  type Status, type PriorityFilter, type TicketSort, type TicketQuery } from "./ticket-query";
+import { defaultSort, sortLabels, ticketFilters, readTicketQuery, queuePath, lastTicketPage, operationalCountQuery,
+  type Status, type PriorityFilter, type TicketSort, type TicketQuery, type CountFilter } from "./ticket-query";
 
 type Role = "requester" | "agent" | "admin";
 type Ticket = {
@@ -420,6 +421,15 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
     setRefresh(value => value + 1);
   }
 
+  function selectOperationalCount(filter: CountFilter) {
+    restoreQueueState(operationalCountQuery(filter, sort));
+    setSelectedTicket(null);
+    setSaved(null);
+    clearResults();
+    setRefresh(n => n + 1);
+    requestAnimationFrame(() => document.getElementById("ticket-search")?.focus());
+  }
+
   function changePage(next: number) {
     clearResults();
     setPage(next);
@@ -541,6 +551,8 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
             <button type="button" onClick={switchAccount}>{entraConfig ? "Sign out of HelpDesk" : "Switch account"}</button>
           </div>}
         </div>
+        {token && role === "admin" && <OperationalCounts token={token} refresh={refresh}
+          onSelect={selectOperationalCount} onRefresh={() => { clearResults(); setRefresh(n => n + 1); }} />}
         {saved && <p className="ticket-success" role="status">
           Ticket submitted. {titleButton(saved)} · Open · {saved.id}
         </p>}

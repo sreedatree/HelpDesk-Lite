@@ -215,3 +215,11 @@ No bootstrap HTTP route exists. A local database-owner script checks an already 
 | POST | `/api/v1/tickets/{ticket_id}/restore` | Active admin only; body with current version; restore an archived ticket. Returns ID and archived=false. |
 
 Unauthenticated callers receive 401; non-admins receive 403; missing tickets 404; stale versions, ineligible state or repeated changes 409; malformed input 422; unavailable migration/storage 503. List and actions are no-store. Ordinary ticket reads, exports and filters exclude archived records. Existing admin audit shows both events after restore; the archive list shows the most recent archive actor and time.
+
+### Admin operational counts (Phase 6.7; student-accepted in demo)
+
+| Method | Endpoint | Function |
+|---|---|---|
+| GET | `/api/v1/tickets/operational-counts` | Active admin only. Returns as_of, total, open, in_progress, closed, overdue, low, normal, high and awaiting_triage as one current, non-archived queue snapshot. |
+
+The entire queue is counted, not only the current page or filters. Overdue uses the same working-ticket deadline rule as the normal list. Awaiting triage means null priority; each priority and status partition reconciles independently. No request filters, PII or ticket details returned. No-store; unauthenticated callers receive 401, non-admins 403, unavailable database 503. No additional database migration required.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readTicketQuery, ticketFilters, ticketQueryString, queuePath, lastTicketPage } from "../app/ticket-query.ts";
+import { readTicketQuery, ticketFilters, ticketQueryString, queuePath, lastTicketPage, operationalCountQuery } from "../app/ticket-query.ts";
 
 const parse = (query = "") => readTicketQuery(new URLSearchParams(query));
 const team = "00000000-0000-4000-8000-000000000001";
@@ -69,4 +69,18 @@ test("long queries are capped and NUL is removed", () => {
   assert.equal(parse("q=" + "a".repeat(121)).search.length, 120);
   assert.equal(parse("q=ab%00cd").search, "abcd");
   assert.equal(parse("q=%20printer%20").search, "printer");
+});
+
+test("operational count cards replace filters with exactly the corresponding queue query", () => {
+  const cases = {
+    total: "", open: "status=open", in_progress: "status=in_progress", closed: "status=closed",
+    overdue: "overdue_only=true", low: "priority=low", normal: "priority=normal",
+    high: "priority=high", awaiting_triage: "priority=awaiting_triage",
+  };
+  for (const [filter, expected] of Object.entries(cases)) {
+    const result = operationalCountQuery(filter, "title_asc");
+    assert.deepEqual(result, { ...parse(expected), sort: "title_asc" });
+    assert.equal(result.page, 1);
+    assert.deepEqual(parse(ticketQueryString(result)), result);
+  }
 });

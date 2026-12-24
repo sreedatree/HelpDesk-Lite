@@ -158,3 +158,15 @@ button.primary { background: #136557; border-color: #136557; color: white; }
 .account-history .paging { padding-inline: 0; }
 .account-history .resolution-history ul { padding-left: 20px; }
 .account-history .resolution-history ul li { border: 0; padding-top: 4px; }
+
+.operational-counts { padding: 24px; margin-bottom: 24px; }
+.operational-counts .heading { gap: 12px; margin-bottom: 16px; }
+.operational-counts .heading p { margin: 6px 0 0; }
+.operational-count-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 10px; }
+.operational-count-card { display: flex; flex-direction: column; text-align: left; gap: 6px; min-height: 86px; padding: 12px 14px; background: #f8fafb; border-color: #d8e1e6; }
+.operational-count-card span { font-size: .85rem; color: #475b65; }
+.operational-count-card strong { font-size: 1.65rem; font-variant-numeric: tabular-nums; color: #12303a; }
+.operational-count-card:not(:disabled):hover { border-color: #136557; background: #f0f7f5; }
+.operational-count-card[data-count="overdue"] strong { color: #a52c25; }
+.operational-counts h3 { margin: 18px 0 10px; font-size: 1rem; }
+.operational-count-note { font-size: .85rem; margin: 16px 0 0; }

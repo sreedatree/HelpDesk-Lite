@@ -35,10 +35,11 @@ type Details = {
 };
 
 type AssignmentAgent = { id: string; name: string };
-type TicketAction = "assign" | "claim" | "start" | "resolve" | "reopen" | "priority";
+type TicketAction = "assign" | "claim" | "start" | "resolve" | "reopen" | "priority" | "archive";
 type Priority = keyof typeof priorityLabels;
 
 const actionMessages: Record<TicketAction, string> = {
+  archive: "Ticket archived.",
   assign: "Ticket assignment saved.",
   claim: "Ticket assigned to you.",
   start: "Ticket moved to In progress.",
@@ -48,13 +49,14 @@ const actionMessages: Record<TicketAction, string> = {
 };
 
 export default function TicketDetails({
-  id, token, viewer, onClose, onChanged, onOpenRelated, onFollowupSaved,
+  id, token, viewer, onClose, onChanged, onOpenRelated, onFollowupSaved, onArchived,
 }: {
   id: string;
   token: string;
   viewer: { id: string; role: string } | null;
   onClose: () => void;
   onChanged: () => void;
+  onArchived: () => void;
   onOpenRelated: (id: string) => void;
   onFollowupSaved: (ticket: SavedTicket) => void;
 }) {
@@ -146,6 +148,8 @@ export default function TicketDetails({
   async function updateTicket(nextAction: TicketAction) {
     if (!ticket || pendingAction.current) return;
     if (nextAction === "assign" && (!selectedAssignee || selectedAssignee === ticket.assignee_id || viewer?.role !== "admin")) return;
+    if (nextAction === "archive" && (viewer?.role !== "admin" || ticket.status !== "closed" ||
+        !window.confirm("Archive this closed ticket? It will disappear from normal results until an admin restores it."))) return;
     const abort = new AbortController();
     pendingAction.current = abort;
     setAction(nextAction);
@@ -165,6 +169,7 @@ export default function TicketDetails({
       });
       if (abort.signal.aborted) return;
       if (response.ok) {
+        if (nextAction === "archive") { onArchived(); return; }
         const updated: Details = await response.json();
         if (abort.signal.aborted) return;
         setTicket(updated);
@@ -197,6 +202,10 @@ export default function TicketDetails({
         if (response.status >= 500) {
           setTicket(null);
           setAttempt(value => value + 1);
+        }
+        if (nextAction === "archive" && response.status === 503) {
+          const payload = await response.json().catch(() => null);
+          if (!abort.signal.aborted && typeof payload?.detail === "string") setActionMessage(payload.detail);
         }
       }
     } catch {
@@ -348,6 +357,13 @@ export default function TicketDetails({
         </section> : ticket.resolution && <section aria-label="Public resolution">
           <h3>Public resolution</h3>
           <p className="ticket-description">{ticket.resolution}</p>
+        </section>}
+        {viewer?.role === "admin" && ticket.status === "closed" && <section className="ticket-comments">
+          <h3>Archive ticket</h3>
+          <p>Hide this closed ticket from normal results without deleting its records.</p>
+          <button type="button" disabled={action !== null} onClick={() => void updateTicket("archive")}>
+            {action === "archive" ? "Archiving…" : "Archive ticket"}
+          </button>
         </section>}
         {viewer?.role === "admin" && <TicketAudit key={`${ticket.id}-${ticket.version}`} id={ticket.id} token={token} />}
         {viewer?.role === "agent" && ticket.status === "in_progress" && ticket.assignee_id === viewer.id &&

@@ -53,3 +53,7 @@ Run `tests/rls/admin_teams.sql` as `helpdesk_app` against the dedicated developm
 ## Admin category management lab (migration 0025)
 
 Run `tests/rls/admin_categories.sql` as `helpdesk_app` after migration 0025. The rollback-only lab checks forged roles, direct privilege denial, duplicates, stale versions, no-op audit, destination activation, old/new ticket routing, rejected inactive/stale submissions, and the team deactivation guard. All lab records roll back.
+
+## Ticket archive lab (migration 0028)
+
+Run `tests/rls/ticket_archive.sql` as the restricted `helpdesk_app` role in the seeded `helpdesk_lite` database after applying migration 0028. The lab rolls back its synthetic ticket and audit events. It checks active admin authorization, closed-ticket eligibility, optimistic versions, archive visibility, owner-only RLS boundaries, and preservation of the restored record.

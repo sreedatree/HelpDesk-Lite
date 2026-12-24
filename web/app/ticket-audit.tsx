@@ -14,6 +14,8 @@ type AuditEvent = {
 type AuditPage = { items: AuditEvent[]; has_next: boolean };
 
 const actionLabels: Record<string, string> = {
+  ticket_archived: "Archived",
+  ticket_restored: "Restored",
   ticket_claimed: "Claimed",
   ticket_assigned: "Assigned",
   ticket_reassigned: "Reassigned",
@@ -23,6 +25,7 @@ const actionLabels: Record<string, string> = {
   ticket_priority_changed: "Changed priority",
 };
 const fieldLabels: Record<string, string> = {
+  deleted_at: "Archive timestamp",
   assignee_id: "Assignee ID",
   assignee_name: "Assignee",
   priority: "Priority",

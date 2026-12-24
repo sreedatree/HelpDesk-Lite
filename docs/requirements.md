@@ -297,3 +297,11 @@ Under Settings → Appearance, offer System (default), Light and Dark themes, co
 - Browser PKCE sign-in, in-memory application session and separate development API port are implemented. The student confirmed live requester sign-in, ticket creation and sign-out/sign-in in the separate database. First-admin bootstrap and its rollback lab passed student acceptance. Negative/access and renewal tests, the separate demo rollback lab and production readiness remain outstanding. See [setup](entra-development.md).
 
 - First Entra administrator setup must occur out-of-band as the local schema owner, after the intended dedicated development member registers by verified sign-in. Exact tenant/object IDs, explicit operator confirmation, no existing admin or prior bootstrap, active requester only, version increment and atomic audit are required. No public endpoint, automatic promotion, directory admin role or runtime database role execution. Migration 0027 implements this design; migration, rollback lab, first promotion and audit view passed student-reported local acceptance.
+
+## Decision 19 | Reversible ticket archive (Phase 6.6; student-accepted in demo)
+
+- Active administrators can archive Closed tickets, not Open or In progress tickets. Archive is a reversible visibility operation, not a new workflow status or permanent deletion.
+- All normal views, exports, direct details and related resources exclude archived tickets. An admin-only archive list shows title, ID, previous status, archived time and actor.
+- Restore preserves status, routing, assignment, SLA, resolution cycles, replies, notes, attachments and linked records; only archive timestamp, version and updated timestamp change.
+- Archive and restore lock and validate the ticket version, verify active admin identity at the database boundary and write an audit event with actor and timestamp in the same transaction. Invalid or stale state cannot silently succeed.
+- Student-reported acceptance: migration 0028 in the local demo database, rollback-only lab, archive and restore as Ari, visibility denial for requesters/agents, audit history and preserved details passed. Live Entra acceptance remains separate.

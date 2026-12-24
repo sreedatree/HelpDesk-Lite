@@ -573,3 +573,17 @@ The student confirmed migration 0025, the rollback-only category SQL lab and cat
 - New dedicated test members encountered Microsoft MFA-registration requirements. The student chose not to enroll those accounts at this time; no tenant-wide security policy was disabled. The eligible existing account successfully signed in and was explicitly selected for the HelpDesk-only first administrator role.
 - Student confirmed migration 0027 and the bootstrap rollback lab passed, followed by the real owner-authorized promotion and successful administrator sign-in. The Manage accounts page displayed the requester-to-admin role change attributed to Database owner bootstrap. The bootstrap audit evidence is preserved. No personal identity identifiers or credentials are committed.
 - Live acceptance is student-reported. Maintain the first-admin guard and use normal application role management for subsequent promotions. Pending: demo migration regression and 0026 rollback-only lab, live unassigned-member denial, independent role coverage with assigned MFA-enrolled accounts, session renewal/expiry. Continue archive/restore and operational counts using the separate demo environment.
+
+## Phase 6.6 | Ticket archiving and restoration (December 24, 2026)
+
+- Started a feature/admin-ticket-archive branch from the identity feature to preserve the unmerged Entra work. Demo acceptance does not imply live identity acceptance.
+- Soft deletion uses the existing nullable deleted_at timestamp rather than SQL DELETE. Chose Closed-only archiving to keep active requests in support queues. Restoration changes visibility, not workflow status or resolution cycle.
+- Migration 0028 adds a partial archive index, owner-only RLS policies and two tightly scoped functions. Transaction-local identity, row locks and optimistic version checks guard against unauthorized and stale operations. Archive/restore audit events record the actor and timestamp atomically; no new application tables or columns.
+- Added three endpoints, developer proxy routes, an admin archive view with pagination and confirmation, and a Closed-ticket archive action. The existing audit history shows both events after restoration.
+- Automated API tests: 339 passed; TypeScript passed; offline migration SQL generated. Live migration, database rollback lab and student browser acceptance are pending. No merge or live Entra database migration performed.
+
+### Phase 6.6 | Demo acceptance and checkpoint (December 24, 2026)
+
+- The student confirmed the supplied migration, rollback SQL lab and browser acceptance checklist worked. Preserve the distinction between student-reported demo acceptance and independently executed automated tests (339 API, nine frontend, TypeScript and offline migration SQL passed).
+- Update the main README roadmap, requirements, API reference and database reference to reflect the accepted demo feature. The archive implementation is a stacked branch from feature/entra-identity; do not merge into develop/main until the outstanding live identity acceptance checks pass. No real Entra database migration or archive acceptance is claimed.
+- Next: Phase 6.7 reconciled admin operational counts. Establish the metric definitions and a single read-only, role-checked aggregate query before adding charts; distinguish ticket intake from closed resolution cycles and keep full customizable layouts, analytics exports and historical performance in the expanded analytics milestone.

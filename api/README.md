@@ -409,3 +409,13 @@ The student applied migrations through 0026 in the isolated helpdesk_entra_dev d
 ### First administrator bootstrap (migration 0027)
 
 The student confirmed migration 0027, the owner-only rollback lab, the explicit first administrator promotion and the resulting account audit history in the isolated Entra database. The bootstrap function is not available through HTTP or the runtime role. Do not repeat it after successful setup; manage subsequent account roles through the admin interface. See [Entra development guide](../docs/entra-development.md).
+
+## Ticket archive (Phase 6.6)
+
+Apply migration 0028 using the existing owner-only migration command against the seeded demo database. Run the rollback-only lab with the restricted app role:
+
+```sh
+/Library/PostgreSQL/18/bin/psql -X -h 127.0.0.1 -U helpdesk_app -d helpdesk_lite -f ../tests/rls/ticket_archive.sql
+```
+
+The lab creates a fictional closed ticket and verifies role denial, stale version and active-ticket rejection, normal RLS invisibility, archive actor, restoration and audit events. It rolls back all changes. No live Entra migration is required for this demo acceptance.

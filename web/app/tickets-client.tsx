@@ -3,7 +3,7 @@
 import { Grid, GridColumn, type GridCustomCellProps } from "@progress/kendo-react-grid";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { PublicClientApplication } from "@azure/msal-browser";
-import type { EntraBrowserConfig } from "./entra-config";
+import { entraSignInError, type EntraBrowserConfig } from "./entra-config";
 import { createEntraClient, loginEntra, renewEntra, type EntraSession } from "./entra-session";
 
 import AdminAccounts from "./admin-accounts";
@@ -461,8 +461,8 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
       sessionRef.current = result.session;
       setEntraSession(result.session);
       connectWithToken(result.token);
-    } catch {
-      setSignInError("Microsoft sign-in did not complete. Check your assigned development account and try again.");
+    } catch (error) {
+      setSignInError(entraSignInError(error));
     } finally {
       loginInProgress.current = false;
       setSignInPending(false);

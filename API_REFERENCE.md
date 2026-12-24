@@ -201,3 +201,7 @@ Non-admins receive 403, missing category 404, duplicate names/stale versions 409
 ## Entra identity (Phase 6.5; first live requester milestone accepted)
 
 No new HTTP route: existing protected routes use `require_account()`. In Entra mode, `EntraVerifier.verify()` validates the signed delegated API token, and `authenticate()` loads or provisions the account using migration 0026. GET /api/v1/me returns the current database account ID and role (no-store). Invalid token: 401; inactive account: 403; unavailable signing keys or account storage: 503. The demo mode remains separate on port 8001; Entra development serves port 8002. The API rejects Entra startup without the isolated loopback database and restricted app role. The development proxy forwards tokens only to the configured mode’s fixed port. See [Entra setup and acceptance](docs/entra-development.md) for remaining denial and renewal tests.
+
+### First administrator setup (migration 0027; student-confirmed live acceptance)
+
+No bootstrap HTTP route exists. A local database-owner script checks an already provisioned Entra identity and calls the owner-only function after explicit confirmation. Ordinary account administration remains unchanged; account audit responses now allow a null actor_id for the one-time database operator event, with actor_name "Database owner bootstrap". All normal admin changes retain an application actor ID.

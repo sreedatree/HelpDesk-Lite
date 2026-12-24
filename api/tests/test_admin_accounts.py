@@ -148,3 +148,21 @@ def test_local_swagger_security():
     schema = dev.create_local_app({"Ari": "test"}).openapi()
     for route, method in [(BASE, "get"), (BASE + "/{account_id}", "patch"), (BASE + "/{account_id}/audit", "get")]:
         assert schema["paths"][route][method]["security"] == [{"LocalBearer": []}]
+
+
+def test_bootstrap_audit_has_no_impersonated_app_actor():
+    app = mocked()
+    connection(app).execute.return_value.mappings.return_value.all.return_value = [{
+        "id": UUID(int=4), "actor_id": None, "actor_name": "Database owner bootstrap",
+        "target_id": TARGET, "target_name": "Test member",
+        "changed_fields": {"role": {"from": "requester", "to": "admin"}},
+        "occurred_at": datetime.now(timezone.utc)}]
+    response = call(app, AUDIT)
+    assert response.status_code == 200
+    item = response.json()["items"][0]
+    assert item["actor_id"] is None
+    assert item["actor_name"] == "Database owner bootstrap"
+
+
+def test_no_http_bootstrap_endpoint_exists():
+    assert not any("bootstrap" in path for path in create_app().openapi()["paths"])

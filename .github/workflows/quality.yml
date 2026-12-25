@@ -1,0 +1,133 @@
+name: Quality checks
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - 'feature/**'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: api/requirements-dev.lock
+      - run: python -m pip install -r requirements-dev.lock
+      - run: python -m pytest -q
+
+  web:
+    name: Frontend checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '26.15.0'
+      - run: npm install --global pnpm@11.5.2
+      - run: pnpm --version
+      - run: pnpm install --frozen-lockfile
+      - run: node --test tests/*.test.mjs
+      - run: pnpm typecheck
+      # Compilation only: the development-only auth/proxy remain disabled.
+      - run: pnpm build
+
+  database:
+    name: Fresh migrations and RLS
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      # Disposable service-container credentials, never real database passwords.
+      POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+      PG_PORT: ${{ job.services.postgres.ports[5432] }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: api/requirements-dev.lock
+      - run: python -m pip install -r api/requirements-dev.lock
+      - name: Create isolated owner and runtime roles
+        run: |
+          docker exec -i -e PGPASSWORD=ci_postgres "$POSTGRES_CONTAINER" \
+            psql -X -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f - <<'SQL'
+          CREATE ROLE helpdesk_owner LOGIN NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS PASSWORD 'ci_owner';
+          CREATE ROLE helpdesk_app LOGIN NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS PASSWORD 'ci_runtime';
+          CREATE DATABASE helpdesk_lite OWNER helpdesk_owner;
+          CREATE DATABASE helpdesk_entra_dev OWNER helpdesk_owner;
+          SQL
+      - name: Apply every migration to both empty databases
+        working-directory: api
+        run: |
+          for db in helpdesk_lite helpdesk_entra_dev; do
+            export MIGRATION_DATABASE_URL="postgresql+psycopg://helpdesk_owner:ci_owner@127.0.0.1:${PG_PORT}/${db}"
+            python -m alembic upgrade head
+            python -m alembic current --check-heads
+          done
+      - name: Seed fictional demo and routing data
+        run: |
+          docker exec -i -e PGPASSWORD=ci_owner "$POSTGRES_CONTAINER" \
+            psql -X -h 127.0.0.1 -U helpdesk_owner -d helpdesk_lite -v ON_ERROR_STOP=1 -f - < api/seeds/local.sql
+          docker exec -i -e PGPASSWORD=ci_owner "$POSTGRES_CONTAINER" \
+            psql -X -h 127.0.0.1 -U helpdesk_owner -d helpdesk_entra_dev -v ON_ERROR_STOP=1 -f - < api/seeds/entra_dev_catalog.sql
+      - name: Test basic RLS in a disposable database
+        run: |
+          docker exec -i -e PGPASSWORD=ci_postgres "$POSTGRES_CONTAINER" \
+            psql -X -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < tests/rls/lab.sql
+      - name: Run application permission labs as the restricted runtime role
+        run: |
+          for lab in people_filters public_comments internal_notes attachments admin_assignment admin_accounts admin_teams admin_categories entra_accounts ticket_archive; do
+            echo "::group::$lab"
+            docker exec -i -e PGPASSWORD=ci_runtime "$POSTGRES_CONTAINER" \
+              psql -X -h 127.0.0.1 -U helpdesk_app -d helpdesk_lite -v ON_ERROR_STOP=1 -f - < "tests/rls/${lab}.sql"
+            echo "::endgroup::"
+          done
+      - name: Verify first-admin bootstrap with a fictional tenant
+        run: |
+          docker exec -i -e PGPASSWORD=ci_owner -e ENTRA_TENANT_ID=20000000-0000-4000-8000-000000000001 "$POSTGRES_CONTAINER" \
+            psql -X -h 127.0.0.1 -U helpdesk_owner -d helpdesk_entra_dev -v ON_ERROR_STOP=1 -f - < tests/rls/entra_bootstrap.sql

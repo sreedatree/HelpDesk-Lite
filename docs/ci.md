@@ -1,0 +1,58 @@
+# Phase 7.1 | Continuous integration
+
+The [Quality checks workflow](../.github/workflows/quality.yml) runs on feature,
+develop and main pushes, pull requests (including stacked feature branches), and
+manual dispatch once the workflow is on the default branch. Jobs run independently
+on temporary Ubuntu runners. New changes to the same ref cancel obsolete runs.
+
+| Job | What it proves |
+| --- | --- |
+| API tests | The locked Python dependencies install and the pytest suite passes. |
+| Frontend checks | The frozen pnpm dependency graph installs, Node tests pass, TypeScript checks pass, and Next.js compiles. |
+| Fresh migrations and RLS | All Alembic revisions apply to two empty PostgreSQL 18 databases and the SQL permission/rollback labs pass with fictional data. |
+
+The database job starts a fresh PostgreSQL service container, creates a schema owner
+and a separate non-superuser runtime role, applies migrations as the owner, and
+executes application permission labs as the restricted role. The separate
+bootstrap lab uses a fictional tenant UUID and the owner-only bootstrap function.
+The conceptual RLS lab runs with setup privileges, but tests its restrictions as
+a limited role. The runner and service data are discarded afterward.
+
+No local or production databases, actual Microsoft credentials, Kendo license,
+cloud storage, or deployment credentials are used. The test-only database passwords
+in the workflow are not real secrets. Checkout does not retain a GitHub write token.
+A green build checks compilation only: it does not enable or deploy the
+development-only frontend auth or proxy.
+
+## Local checks
+
+From the repository root:
+
+```sh
+(cd api && .venv/bin/python -m pytest -q)
+(cd api && .venv/bin/python -m alembic upgrade head --sql)
+(cd web && node --test tests/*.test.mjs)
+(cd web && npm run typecheck -- --incremental false)
+```
+
+The offline SQL command generates migration statements without connecting to
+PostgreSQL. It is not a substitute for the hosted fresh-database job. The local
+npm command simply uses the installed dependencies; CI uses the declared
+pnpm 11.5.2 and frozen lockfile.
+
+## First hosted acceptance
+
+1. Commit the workflow and accompanying documentation on a dedicated feature
+   branch based on the accepted operational-counts checkpoint.
+2. Push the feature branch. On GitHub, open **Actions** and select **Quality checks**
+   for that branch and commit.
+3. Confirm all three jobs are green. Open any failed job and review the failing
+   step, then fix and push again. If the workflow cannot be pushed, verify the
+   authenticated GitHub credential has permission to modify Actions workflows.
+4. Record the actual run result in the learning log. Keep the branch stacked;
+   do not merge to main or develop while the outstanding live Entra role and
+   session acceptance checks remain unresolved.
+
+Dependency auditing, linting, Docker Compose for local development, Azurite,
+Chromium/Playwright regression, accessibility and release automation are later
+Phase 7 steps. A successful CI run is not a production release.

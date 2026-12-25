@@ -135,7 +135,7 @@ export default function AdminAccounts({ token, viewerId, onExit, onSelfChanged }
       </form>
       {notice && <p className="notice" role="status">{notice}</p>}
       {error ? <p className="notice" role="alert">{error}</p> : !data ? <p className="notice" role="status">Loading accounts…</p> : <>
-        <div className="table-scroll"><table className="ticket-table"><thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Account status</th><th scope="col">Actions</th></tr></thead>
+        <div className="table-scroll" role="region" aria-label="Accounts table" tabIndex={0}><table className="ticket-table"><thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Account status</th><th scope="col">Actions</th></tr></thead>
           <tbody>{data.items.map(account => <tr key={account.id}><th scope="row">{account.name}{account.id === viewerId && <span className="account-you"> (you)</span>}</th>
             <td>{roleNames[account.role]}</td><td><span className="status" data-status={account.is_active ? "open" : "closed"}>{account.is_active ? "Active" : "Inactive"}</span></td>
             <td><button type="button" className="ticket-link" disabled={saving} aria-expanded={selectedId === account.id} onClick={() => choose(account)}>Manage <span className="sr-only">{account.name}</span></button></td></tr>)}</tbody></table></div>

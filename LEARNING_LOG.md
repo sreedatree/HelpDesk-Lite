@@ -672,3 +672,44 @@ The student confirmed migration 0025, the rollback-only category SQL lab and cat
 - Resolved the recurring pnpm PATH and permissions issue on the student's Mac by configuring npm's global prefix in the user-owned ~/.npm-global directory and adding its bin directory to ~/.zshrc, without sudo. Installed pinned pnpm 11.5.2, the frozen frontend dependencies and Playwright Chromium; Docker Desktop had to be started before the test run.
 - Student-provided terminal output confirms a fresh PostgreSQL 18 container became healthy, migration head 0028_ticket_archive was reached, fictional fixtures were seeded, and all four Chromium scenarios passed in 14.4 seconds with one worker. Requester privacy, search and filter reset, account switching, staff-note authorization, agent access and admin count navigation passed. Cleanup removed the dedicated container, volume and network.
 - Local end-to-end acceptance is complete. The eighth GitHub Actions job still needs hosted confirmation. No live Entra credentials, production data or existing development database were used in this test.
+
+### Phase 7.5 | Hosted acceptance (December 25, 2026)
+
+- Student confirmed all eight GitHub Actions jobs passed on commit aacdaa7, including Chromium browser regressions. Hosted logs were not independently inspected. Phase 7.5 is accepted for the first four fictional-account browser scenarios. Pause here before Phase 7.6 responsive design and accessibility; no implementation changes for that phase were made. The stacked branch remains unmerged while live Entra acceptance is outstanding.
+
+## Phase 7.6 | Responsive layout and accessibility baseline
+
+- Responsive design adapts layouts to small screens and zoom; accessibility also considers keyboard navigation, contrast, labels and assistive technology. Retained the existing appearance and native data-table semantics. Improved form/control sizing at narrow widths, wrap behavior and input borders; tables now scroll locally inside named focusable regions instead of forcing page-wide overflow.
+- Added a visible-on-focus skip link and focus management on admin view transitions. Preserved ticket detail/new form focus restoration, made the conditional date control reference valid, and labeled the operational status group.
+- Added pinned axe-core Playwright integration (4.14.1), plus four new test scenarios covering 320/390/768 CSS-pixel layouts, keyboard and focus, and WCAG A/AA scans for the native requester, agent and admin UI. The eighth existing CI job runs all eight scenarios without additional workflow jobs. No database, API, auth or real data changes.
+- Test discovery listed eight scenarios. Next.js production compilation, TypeScript, ESLint (two existing hook warnings), ten frontend unit tests and pnpm audit (no known vulnerabilities) passed. A separate temporary mock-UI rehearsal was attempted, but the sandbox blocked Turbopack file watching and Chromium Mach-port access; Docker socket access remains unavailable. Full browser execution, manual accessibility review and hosted acceptance are pending. See docs/accessibility.md.
+
+### Phase 7.6 | First local test run and corrections
+
+- Student-provided Playwright output confirmed the real Chromium suite executed on the Mac against fresh PostgreSQL migration head 0028_ticket_archive. Five of eight scenarios passed; all four earlier functional regressions and the new 320px keyboard/table-scroll test passed. Three new checks failed. The isolated database/container/network were removed successfully.
+- The requester new-ticket form already exposed a combobox named Category in the accessibility tree; the exact label-text selector could not match the nested select. Scope the test to the named form and use the accessible combobox role/name instead.
+- The agent detail panel exceeded its available width at 320px. Removed intrinsic minimum-width pressure from reply/evidence grid tracks and native file inputs; make the priority label/control wrap on mobile. Improve failure diagnostics to report panel classes and element dimensions, without weakening the reflow assertion. A rerun is needed to confirm the precise overflow has been resolved.
+- Axe reported label-content-name-mismatch on all nine operational count buttons. Use the native button name composed from the visible label and formatted count, with explicit separating whitespace. Update regression locators to match the accessible visible wording. No axe rules were disabled.
+- Playwright outputs failure contexts under git-ignored web/test-results; test sources are under web/e2e. Chromium binaries are cached under the user's Library/Caches/ms-playwright on macOS. A rerun of all eight scenarios is needed before accepting Phase 7.6.
+
+### Phase 7.6 | Second local test run and admin table containment
+
+- Student output confirms seven of eight tests passed in 13.7 seconds. The requester form/axe scans, agent detail/axe scan, original four regressions and 320px keyboard test passed. The admin dashboard scan also passed before the admin account directory failed the 320px document reflow assertion (250px overflow). The database, volume and network were cleaned up.
+- The directory places visually hidden account names in row-action buttons near the far-right column. Absolutely positioned labels without a positioned ancestor can extend page-level scroll bounds even though the table is locally scrollable. Establish positioning contexts on the table scroller and ticket-link buttons without hiding document overflow or removing accessible labels. Confirm on rerun.
+- Added document-level overflow diagnostics (element tag, class, right edge and offset-parent class) and an assertion that the directory table remains horizontally scrollable and focusing the Manage Maya button does not cause document overflow. The layout limit and axe checks remain unchanged.
+
+
+### Phase 7.6 | Expanded browser suite and test corrections
+
+- All eight original Chromium functional/reflow/accessibility scenarios passed on the student’s Mac, including the corrected admin directory table containment. The expanded disposable suite now discovers 38 scenarios (24 additional workflow and six queue scenarios); the latest completed run reported five failures. Full acceptance is pending.
+- Exact label selectors for nested selects were replaced by accessible combobox role/name selectors. Invalid demo sign-in now checks for denial of protected data and actions and API 401 responses instead of requiring the empty queue shell to disappear.
+- Latest failures concerned one-shot simulated outages (effects may issue more than one request), alerts shared with the Next.js announcer, and Excel inline-string encoding. Keep simulated outage responses active until the corresponding error is observed; scope alerts to their named UI regions; parse both shared and inline string cells. Independently verified the XLSX parser against the real workbook writer with 28 ordered fictional rows plus the header. Keep privacy and count assertions in place.
+- No production data or identity settings changed. Rerun the full suite; broader manual accessibility and hosted acceptance remain pending.
+
+
+### Phase 7.6 | Local Chromium acceptance (December 25, 2026)
+
+- Student terminal output confirms all 38 Playwright Chromium scenarios passed in 1.1 minutes. Independently inspected the saved JSON report: 38 expected, zero unexpected, zero skipped, zero flaky, duration 65.1 seconds. Migration 0028_ticket_archive, fictional fixtures and disposable Docker cleanup succeeded.
+- The expanded suite verifies ticket submission/retry/idempotency, lifecycle and follow-ups, private/public conversations, attachments, optimistic concurrency, admin account/team/category controls, assignment/archive/audit, operational counts, reminders/escalations, search/filter/date/sort/URL state, pagination, XLSX contents and direct authorization denials. The five automated accessibility/reflow scenarios passed without disabling axe rules.
+- Improved the port guard to use SO_REUSEADDR and a listening probe: a live listener is still rejected, while a recently closed address can be reused. Independently verified both cases. Do not run multiple disposable browser stacks concurrently.
+- Native demo Chromium automated acceptance is complete. The earlier Firefox attempt recorded a browser-launch error, not completed cross-browser UI acceptance; WebKit, manual VoiceOver/zoom, Kendo, live Entra acceptance and the expanded hosted CI run remain outstanding. No production release or merge into main is implied.

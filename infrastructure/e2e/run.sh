@@ -14,10 +14,14 @@ test -x "$python" || { echo "Install the API development dependencies in api/.ve
 import socket
 for port in (8001, 13001, 15434):
     with socket.socket() as listener:
+        # Match the server's ability to reuse an address after TCP TIME_WAIT.
+        # Listening (not just binding) still rejects a live server.
+        listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             listener.bind(("127.0.0.1", port))
-        except OSError:
-            raise SystemExit(f"Port {port} is not available. Stop your own listener and retry.")
+            listener.listen(1)
+        except OSError as exc:
+            raise SystemExit(f"Port {port} is not available ({exc}). Stop your own listener and retry.")
 PY
 existing_containers="$("${compose[@]}" ps -aq)"
 existing_volumes="$(docker volume ls -q --filter name=helpdesk-lite-e2e_postgres-data)"
@@ -51,9 +55,9 @@ trap 'exit 143' TERM
   psql -X -h 127.0.0.1 -U helpdesk_owner -d helpdesk_lite -v ON_ERROR_STOP=1 -f - < api/seeds/local.sql
 (
   cd api
-  exec env DEV_AUTH=1 HELPDESK_AUTH_MODE=disabled APP_ENV=local \
+  exec env DEV_AUTH=1 HELPDESK_AUTH_MODE=disabled APP_ENV=local E2E_UPLOADS_DIR="$temp/uploads" \
     DATABASE_URL="postgresql+psycopg://helpdesk_app:e2e_runtime_only@127.0.0.1:15434/helpdesk_lite" \
-    "$python" -m app.dev
+    "$python" "$root/infrastructure/e2e/serve_api.py"
 ) > "$temp/api.log" 2>&1 &
 api_pid=$!
 ready=0
@@ -71,4 +75,4 @@ if [[ "$ready" != 1 ]]; then
   exit 1
 fi
 # Generated tokens stay in a private temporary log and are never CI artifacts.
-E2E_TOKENS_FILE="$temp/api.log" pnpm --dir web test:e2e
+E2E_TOKENS_FILE="$temp/api.log" pnpm --dir web test:e2e "$@"

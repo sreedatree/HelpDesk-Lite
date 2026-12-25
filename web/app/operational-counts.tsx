@@ -56,9 +56,8 @@ export default function OperationalCounts({ token, refresh, onSelect, onRefresh 
   function cards(items: typeof statusCards) {
     return <div className="operational-count-grid">{items.map(({ key, label }) =>
       <button className="operational-count-card" data-count={key} key={key} type="button"
-        onClick={() => onSelect(key)} disabled={!current?.data}
-        aria-label={`View ${label.toLowerCase()}: ${current?.data?.[key] ?? "unavailable"}`}>
-        <span>{label}</span>
+        onClick={() => onSelect(key)} disabled={!current?.data}>
+        <span>{label}</span>{" "}
         <strong>{current?.data?.[key].toLocaleString() ?? "..."}</strong>
       </button>
     )}</div>;
@@ -72,7 +71,7 @@ export default function OperationalCounts({ token, refresh, onSelect, onRefresh 
     </div>
     {!current && <p role="status">Loading counts…</p>}
     {current?.error && <p role="alert">{current.error}</p>}
-    <div aria-label="Status and overdue">{cards(statusCards)}</div>
+    <div role="group" aria-label="Status and overdue">{cards(statusCards)}</div>
     <h3>By priority</h3>
     {cards(priorityCards)}
     {current?.data && <p className="operational-count-note">As of <time dateTime={current.data.as_of}>

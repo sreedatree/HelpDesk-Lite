@@ -44,6 +44,16 @@ function TicketStatus({ status, is_overdue }: Pick<Ticket, "status" | "is_overdu
   </span>;
 }
 
+function SkipToMain() {
+  return <a className="skip-link" href="#main-content" onClick={event => {
+    const main = document.getElementById("main-content");
+    if (main) {
+      event.preventDefault();
+      main.focus();
+    }
+  }}>Skip to main content</a>;
+}
+
 function StatusCell({ dataItem, tdProps }: GridCustomCellProps) {
   return <td {...tdProps}><TicketStatus {...dataItem as Ticket} /></td>;
 }
@@ -76,6 +86,15 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
   const [showTeams, setShowTeams] = useState(false);
   const [showCategories, setShowCategories] = useState(false);
   const [showArchive, setShowArchive] = useState(false);
+  const activeView = role === "admin"
+    ? showArchive ? "archive" : showCategories ? "categories" : showTeams ? "teams" : showAccounts ? "accounts" : "queue"
+    : "queue";
+  const previousView = useRef(activeView);
+  useEffect(() => {
+    if (previousView.current === activeView) return;
+    previousView.current = activeView;
+    document.getElementById("main-content")?.focus();
+  }, [activeView]);
   const [searchDraft, setSearchDraft] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<Status | "">("");
@@ -506,34 +525,39 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
   }, [entraClient, entraConfig, entraSession]);
 
   if (token && role === "admin" && showArchive && viewer) return <>
+    <SkipToMain />
     <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite
       {entraConfig && <button type="button" onClick={switchAccount}>Sign out of HelpDesk</button>}</header>
-    <main><TicketArchive token={token} onExit={() => { setShowArchive(false); clearResults(); setRefresh(n => n + 1); }} /></main>
+    <main id="main-content" tabIndex={-1}><TicketArchive token={token} onExit={() => { setShowArchive(false); clearResults(); setRefresh(n => n + 1); }} /></main>
   </>;
 
   if (token && role === "admin" && showCategories && viewer) return <>
+    <SkipToMain />
     <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite
       {entraConfig && <button type="button" onClick={switchAccount}>Sign out of HelpDesk</button>}</header>
-    <main><AdminCategories token={token} onExit={() => { setShowCategories(false); setShowArchive(false); clearResults(); setRefresh(n => n + 1); }} /></main>
+    <main id="main-content" tabIndex={-1}><AdminCategories token={token} onExit={() => { setShowCategories(false); setShowArchive(false); clearResults(); setRefresh(n => n + 1); }} /></main>
   </>;
 
   if (token && role === "admin" && showTeams && viewer) return <>
+    <SkipToMain />
     <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite
       {entraConfig && <button type="button" onClick={switchAccount}>Sign out of HelpDesk</button>}</header>
-    <main><AdminTeams token={token} onExit={() => { setShowTeams(false); setShowCategories(false); setShowArchive(false); clearResults(); setRefresh(n => n + 1); }} /></main>
+    <main id="main-content" tabIndex={-1}><AdminTeams token={token} onExit={() => { setShowTeams(false); setShowCategories(false); setShowArchive(false); clearResults(); setRefresh(n => n + 1); }} /></main>
   </>;
 
   if (token && role === "admin" && showAccounts && viewer) return <>
+    <SkipToMain />
     <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite
       {entraConfig && <button type="button" onClick={switchAccount}>Sign out of HelpDesk</button>}</header>
-    <main><AdminAccounts token={token} viewerId={viewer.id} onExit={() => { setShowAccounts(false); setShowTeams(false); setShowCategories(false); setShowArchive(false); clearResults(); setRefresh(n => n + 1); }}
+    <main id="main-content" tabIndex={-1}><AdminAccounts token={token} viewerId={viewer.id} onExit={() => { setShowAccounts(false); setShowTeams(false); setShowCategories(false); setShowArchive(false); clearResults(); setRefresh(n => n + 1); }}
       onSelfChanged={switchAccount} /></main>
   </>;
 
   return (
     <>
+      <SkipToMain />
       <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite</header>
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <div className="heading">
           <div>
             <h1>{role === "admin" ? "Admin Queue" : role === "agent" ? "Ticket Queue" : "My Tickets"}</h1>
@@ -641,7 +665,7 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
                   {assigneeOptions.map(person => <option key={person.id} value={person.id}>Assignee: {person.name}</option>)}
                 </select>
                 <button className="filter-chip" type="button" data-active={hasDateRange}
-                  aria-expanded={showDates} aria-controls="updated-date-range"
+                  aria-expanded={showDates} aria-controls={showDates ? "updated-date-range" : undefined}
                   onClick={() => {
                     setDateDraftFrom(updatedFrom);
                     setDateDraftTo(updatedTo);
@@ -700,7 +724,7 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
               <p className="notice" role="status">Loading tickets…</p> : result.items.length === 0 ?
                 <p className="notice" role="status">{search ? "No tickets match your search and filters." :
                   overdueOnly ? "No overdue tickets match this filter." : "No tickets match this filter."}</p> : (
-                  <div className="table-scroll">
+                  <div className="table-scroll" role="region" aria-label="Ticket results table" tabIndex={0}>
                     {useKendo ? <Grid data={result.items.map(ticket => ({
                       ...ticket,
                       priorityLabel: ticket.priority ? priorities[ticket.priority] : "Awaiting triage",

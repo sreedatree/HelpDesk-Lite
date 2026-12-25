@@ -73,7 +73,7 @@ export default function TicketArchive({ token, onExit }: { token: string; onExit
     {!current && <p role="status">Loading archived tickets…</p>}
     {current?.error && <p role="alert">{current.error}</p>}
     {current?.result?.items.length === 0 && <p>No archived tickets on this page.</p>}
-    {current?.result && current.result.items.length > 0 && <div className="table-scroll"><table className="ticket-table">
+    {current?.result && current.result.items.length > 0 && <div className="table-scroll" role="region" aria-label="Archived tickets table" tabIndex={0}><table className="ticket-table">
       <thead><tr><th scope="col">Ticket</th><th scope="col">Status</th><th scope="col">Archived at</th>
         <th scope="col">Archived by</th><th scope="col">Action</th></tr></thead>
       <tbody>{current.result.items.map(ticket => <tr key={ticket.id}>

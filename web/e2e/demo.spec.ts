@@ -1,26 +1,5 @@
-import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
-
-type DemoAccount = "Maya" | "Leo" | "Jo" | "Ari";
-
-function token(account: DemoAccount): string {
-  const path = process.env.E2E_TOKENS_FILE;
-  if (!path) throw new Error("Run this suite through infrastructure/e2e/run.sh.");
-  const match = readFileSync(path, "utf8").match(new RegExp(`^${account} Swagger token: ([A-Za-z0-9_-]+)\\r?$`, "m"));
-  if (!match) throw new Error(`Missing generated test token for ${account}.`);
-  return match[1];
-}
-
-async function signIn(page: Page, account: DemoAccount) {
-  await page.goto("/");
-  await page.getByLabel("Local Swagger token").fill(token(account));
-  await page.getByRole("button", { name: "View tickets" }).click();
-  await expect(page.getByRole("region", { name: "Ticket list" })).toBeVisible();
-}
-
-function ticket(page: Page, title: string) {
-  return page.getByRole("region", { name: "Ticket list" }).getByRole("button", { name: title, exact: true });
-}
+import { expect, test } from "@playwright/test";
+import { signIn, ticket, token } from "./helpers";
 
 test("requester search, filter clearing and account isolation", async ({ page }) => {
   await signIn(page, "Maya");
@@ -93,8 +72,8 @@ test("admin queue counts navigate to a filter and account directory", async ({ p
   for (const title of ["Wi-Fi offline", "Slow network", "Printer paper jam", "Lab network adapter"]) {
     await expect(ticket(page, title)).toBeVisible();
   }
-  await expect(page.getByRole("button", { name: "View total tickets: 4" })).toBeEnabled();
-  await page.getByRole("button", { name: "View awaiting triage: 4" }).click();
+  await expect(page.getByRole("button", { name: "Total tickets 4", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Awaiting triage 4", exact: true }).click();
   await expect(page.getByRole("combobox", { name: "Priority filter" })).toHaveValue("awaiting_triage");
   await expect(page).toHaveURL(/priority=awaiting_triage/);
   await expect(page.locator(".ticket-count")).toHaveText("4 matching tickets");

@@ -14,7 +14,7 @@ on temporary Ubuntu runners. New changes to the same ref cancel obsolete runs.
 | Fresh migrations and RLS | All Alembic revisions apply to two empty PostgreSQL 18 databases and the SQL permission/rollback labs pass with fictional data. |
 | Container packaging smoke test | Builds the API and web images, initializes PostgreSQL, migrates, verifies RLS and checks the fail-closed HTTP endpoints (Phase 7.3; hosted acceptance reported). |
 | Azurite private storage smoke test | Builds the isolated Azure SDK probe, verifies private object access, integrity, create-scoped SAS and cleanup (Phase 7.4; hosted acceptance reported). |
-| Chromium browser regressions | Starts a separate migrated and seeded PostgreSQL test database, real FastAPI demo server and Next.js development server; runs four Playwright scenarios with fictional accounts (Phase 7.5; local acceptance reported, hosted acceptance pending). |
+| Chromium browser regressions | Starts a separate migrated and seeded PostgreSQL test database, real FastAPI demo server and Next.js development server; runs 38 Playwright scenarios with fictional accounts in the expanded suite (four Phase 7.5 scenarios accepted locally and on CI; all 38 scenarios passed locally in Chromium; expanded hosted acceptance pending). |
 
 The database job starts a fresh PostgreSQL service container, creates a schema owner
 and a separate non-superuser runtime role, applies migrations as the owner, and
@@ -63,4 +63,4 @@ configuration was corrected. The hosted logs were not independently inspected.
    session acceptance checks remain unresolved.
 
 Phase 7.2 adds linting and dependency auditing; see [quality and security](quality-security.md). Phase 7.3 adds the isolated [Compose smoke stack](containers.md). Phase 7.4 adds [Azurite](azurite.md).
-Phase 7.5 adds [Chromium/Playwright regression tests](browser-testing.md). Accessibility and release automation are later Phase 7 steps. A successful CI run is not a production release.
+Phase 7.5 adds [Chromium/Playwright regression tests](browser-testing.md). Phase 7.6 expands the same browser job with [accessibility and responsive checks](accessibility.md); the job count remains eight. Release automation is a later step. A successful CI run is not a production release.

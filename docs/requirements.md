@@ -199,6 +199,8 @@ Under Settings → Appearance, offer System (default), Light and Dark themes, co
 - At 375 and 1280 pixels wide, users can search, filter, open and submit tickets without page-level horizontal scrolling. Resizing preserves the current filter and unsaved draft.
 - Keyboard users can open the drawer, navigate it and press Escape to return focus to its trigger. Reduced motion disables nonessential transitions.
 
+**Phase 7.6 baseline (automated Chromium acceptance passed locally):** Existing native demo screens should reflow at 320, 390 and 768 CSS pixels without page-level horizontal scrolling; wide data tables may scroll inside a named keyboard-focusable region. Sign-in, queue, new ticket, ticket details, staff notes and admin directory are targeted for automated axe-core A/AA scans and keyboard checks. Manual screen-reader, zoom, contrast, and cross-browser testing remain required; theme preferences, navigation drawer and saved display settings remain planned. See [accessibility guide](accessibility.md).
+
 ## Decision 10 | Queue search, filters, sort and saved links (accepted locally)
 
 - Search by case-insensitive literal title/description text or exact complete ticket UUID. Apply text changes after a short debounce; clearing text restores the filtered queue automatically.

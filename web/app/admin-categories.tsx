@@ -129,7 +129,7 @@ export default function AdminCategories({ token, onExit }: { token: string; onEx
         <div className="form-row"><button type="button" disabled={locked} onClick={reload}>Refresh categories</button><button type="button" className="primary" disabled={locked} onClick={() => choose(null, true)}>New category</button></div>
       </form>
       {directory?.error ? <p role="alert">{directory.error}</p> : !directory?.data ? <p role="status">Loading categories…</p> : <>
-        <div className="table-scroll"><table className="ticket-table"><thead><tr><th scope="col">Category</th><th scope="col">Routing team</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+        <div className="table-scroll" role="region" aria-label="Categories table" tabIndex={0}><table className="ticket-table"><thead><tr><th scope="col">Category</th><th scope="col">Routing team</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
           <tbody>{directory.data.items.map(category => <tr key={category.id}><th scope="row">{category.name}</th><td>{category.team_name}{!category.team_active && " (inactive)"}</td><td>{status(category.is_active)}</td>
             <td><button className="ticket-link" type="button" disabled={locked} aria-expanded={selected?.id === category.id} onClick={() => choose(category)}>Manage <span className="sr-only">{category.name}</span></button></td></tr>)}</tbody></table></div>
         {!directory.data.items.length && <p>No matching categories.</p>}

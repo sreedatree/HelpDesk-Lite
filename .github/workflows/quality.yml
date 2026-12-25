@@ -57,8 +57,50 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: node --test tests/*.test.mjs
       - run: pnpm typecheck
+      - run: pnpm lint
       # Compilation only: the development-only auth/proxy remain disabled.
       - run: pnpm build
+
+  python-quality:
+    name: Python lint and dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: api/requirements-quality.lock
+      - run: python -m pip install -r requirements-quality.lock
+      - name: Ruff lint
+        run: python -m ruff check app tests migrations scripts
+      - name: Audit locked application and development dependencies
+        run: python -m pip_audit --requirement requirements-dev.lock --no-deps --disable-pip --strict --progress-spinner off
+      - name: Audit locked quality-tool dependencies
+        run: python -m pip_audit --requirement requirements-quality.lock --no-deps --disable-pip --strict --progress-spinner off
+
+  web-dependency-audit:
+    name: Frontend dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '26.15.0'
+      - run: npm install --global pnpm@11.5.2
+      - run: pnpm audit
 
   database:
     name: Fresh migrations and RLS

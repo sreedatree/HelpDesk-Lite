@@ -614,3 +614,16 @@ The student confirmed migration 0025, the rollback-only category SQL lab and cat
 - The first hosted workflow run (commit 396264b) reported failure. The screenshot did not include runner logs or the exact annotation.
 - Found and corrected a workflow-context error: GitHub's `job.services` context is available in step-level environment definitions, not job-level `env`. The database job now discovers its disposable service ID and mapped port in its first step and writes them to `GITHUB_ENV` for later steps.
 - YAML parsing, Bash syntax and the environment-file export with dummy inputs passed locally. The corrected hosted run still needs to be pushed and checked; this is not evidence that the API, frontend or SQL labs have passed on GitHub.
+
+### Phase 7.1 | Hosted CI acceptance (December 25, 2026)
+
+- Student confirmed all three jobs passed on the corrected workflow run #2 (commit 88d629d): API tests, frontend checks, and fresh PostgreSQL migrations and RLS. This is student-reported hosted acceptance; the hosted logs were not independently inspected.
+- Phase 7.1 is complete for the planned CI foundation. No deployment, live Entra acceptance, or production release is implied. Keep the feature branch stacked while the outstanding live identity acceptance remains open.
+- Next: Phase 7.2 linting and dependency security scanning. Establish repeatable checks and review a baseline before enforcing gates or upgrading dependencies.
+
+## Phase 7.2 | Linting and dependency security (December 25, 2026)
+
+- Added Ruff 0.17.8 with an explicit Python correctness-focused rule set, ESLint 10.17.0 with the matching Next.js 16.4.5 core-web-vitals and TypeScript configuration, and separate Python quality-tool lock with pip-audit 2.10.1. The frontend pnpm lock includes the new development tools; existing direct application package versions remain unchanged.
+- Lint checks differ from tests: they statically detect likely coding problems without exercising the server or database. Ruff passed. ESLint initially found five existing effect-state errors and two missing hook dependency warnings. Tracked the five errors with file-and-rule-count suppressions instead of changing working UI behavior in an infrastructure change. Lint now passes with those two warnings; remove the baseline after targeted React refactoring and regression testing. ESLint 10 peer-range warnings from three Next config plugins are documented in docs/quality-security.md.
+- Pip-audit checked both Python locks, and pnpm audit checked the frontend lock including development packages. All three reported no known vulnerabilities at scan time. Scanners detect published advisories, not all security defects; Python requirements are pinned but lack hashes. No automatic upgrades or ignored advisories.
+- CI now has five independent jobs: API tests, frontend checks (including ESLint), Python lint/dependency audit, frontend dependency audit, and fresh migrations/RLS. Local API tests (346), isolated frontend tests (10), TypeScript, production compilation, pnpm frozen-lockfile verification, YAML parsing and whitespace validation passed. Hosted validation is still pending. No application source, local database, proxy or Entra changes.

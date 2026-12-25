@@ -27,3 +27,6 @@ test-results/
 .azurite/
 pgdata/
 uploads/
+
+# Isolated local code-quality environment
+.venv-quality/

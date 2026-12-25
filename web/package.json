@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "license:activate": "kendo-ui-license activate",
     "dev:kendo": "pnpm run license:activate && HELPDESK_KENDO=1 next dev --hostname 127.0.0.1",
-    "build:kendo": "pnpm run license:activate && HELPDESK_KENDO=1 next build"
+    "build:kendo": "pnpm run license:activate && HELPDESK_KENDO=1 next build",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@azure/msal-browser": "5.32.0",
@@ -27,6 +28,8 @@
     "@types/node": "^20",
     "@types/react": "^19.3",
     "@types/react-dom": "^19",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.4.5",
     "typescript": "5.9.3"
   }
 }

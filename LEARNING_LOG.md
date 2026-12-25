@@ -608,3 +608,9 @@ The student confirmed migration 0025, the rollback-only category SQL lab and cat
 - PostgreSQL 18 starts in a disposable service container. Migrations run as the schema owner, then restricted application-role labs verify real RLS and function privileges using fictional fixtures. A second empty schema tests owner-only Entra bootstrap with a synthetic tenant, not the live tenant.
 - Local verification: 346 API tests, 10 frontend tests, TypeScript, offline migration SQL generation, workflow YAML parsing and whitespace validation passed. Node emitted existing module-type warnings; they did not fail tests. Hosted runner dependency installation, frontend build, online migrations and SQL labs remain pending until the first GitHub Actions run.
 - No changes to application features, database schema, live Entra configuration or local data. See docs/ci.md for first-run acceptance. Keep the identity-related feature branches stacked until outstanding live acceptance is resolved.
+
+### Phase 7.1 | First GitHub Actions run and workflow validation
+
+- The first hosted workflow run (commit 396264b) reported failure. The screenshot did not include runner logs or the exact annotation.
+- Found and corrected a workflow-context error: GitHub's `job.services` context is available in step-level environment definitions, not job-level `env`. The database job now discovers its disposable service ID and mapped port in its first step and writes them to `GITHUB_ENV` for later steps.
+- YAML parsing, Bash syntax and the environment-file export with dummy inputs passed locally. The corrected hosted run still needs to be pushed and checked; this is not evidence that the API, frontend or SQL labs have passed on GitHub.

@@ -78,11 +78,15 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 12
-    env:
-      # Disposable service-container credentials, never real database passwords.
-      POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
-      PG_PORT: ${{ job.services.postgres.ports[5432] }}
     steps:
+      - name: Discover the disposable PostgreSQL service
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          PG_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: |
+          test -n "$POSTGRES_CONTAINER"
+          test -n "$PG_PORT"
+          printf 'POSTGRES_CONTAINER=%s\nPG_PORT=%s\n' "$POSTGRES_CONTAINER" "$PG_PORT" >> "$GITHUB_ENV"
       - uses: actions/checkout@v6
         with:
           persist-credentials: false

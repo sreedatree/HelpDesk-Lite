@@ -80,9 +80,10 @@ Native local testing against Azurite 3.37.0 passed on December 25, 2026 using
 the pinned SDK. The emulator ran on a temporary loopback listener and was
 stopped afterward. Ruff, Compose CLI configuration validation, Bash syntax,
 and pip-audit (no known vulnerabilities in the SDK lock at scan time) passed.
-Docker daemon access is not available to the agent; actual Docker Desktop and
-hosted runner execution remain pending. The seventh Quality checks job runs
-the same probe. Base-image and Azurite internal Node package vulnerability
+Docker daemon access is not available to the agent. On December 25, 2026, the
+student confirmed local Docker Desktop and all seven hosted CI jobs passed
+(commit 5a7316c). The hosted logs were not independently inspected. The seventh
+Quality checks job runs the same probe. Base-image and Azurite internal Node package vulnerability
 scanning are not covered by the Python SDK audit.
 
 References: [Azurite emulator](https://learn.microsoft.com/en-us/azure/storage/common/storage-use-azurite),

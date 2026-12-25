@@ -10,7 +10,8 @@
     "license:activate": "kendo-ui-license activate",
     "dev:kendo": "pnpm run license:activate && HELPDESK_KENDO=1 next dev --hostname 127.0.0.1",
     "build:kendo": "pnpm run license:activate && HELPDESK_KENDO=1 next build",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@azure/msal-browser": "5.32.0",
@@ -25,6 +26,7 @@
     "server-only": "0.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@types/node": "^20",
     "@types/react": "^19.3",
     "@types/react-dom": "^19",

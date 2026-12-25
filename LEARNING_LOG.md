@@ -638,3 +638,20 @@ The student confirmed migration 0025, the rollback-only category SQL lab and cat
 - An image packages the runtime and application; a container runs that image. Compose coordinates services, networks, startup order and a persistent named volume. Added separate API and web Dockerfiles, restrictive build contexts, and a four-service Compose project for a fictional PostgreSQL 18 volume, owner migration, restricted runtime API and production-mode web.
 - This is a deliberately fail-closed smoke stack. Ports 18001 and 13000 are loopback-only; PostgreSQL is not published. The API starts without demo/Entra auth and rejects protected calls; the frontend displays the production sign-in placeholder and denies the dev proxy. No existing authentication safeguards or host databases were modified. The database roles use disposable, Compose-only credentials; no real data or secrets.
 - Added sixth GitHub Actions job for build/start, migration head, seed and unscoped RLS denial, health/readiness, unsigned API denial, web placeholder and proxy denial. CI cleans up its disposable volume even on failure. Local Docker Desktop was not present, so hosted image builds and runtime smoke acceptance are pending, followed by local Mac rehearsal. See docs/containers.md.
+
+### Phase 7.3 | Local Docker acceptance (December 25, 2026)
+
+- Student installed Docker Desktop 4.103.0 on the Apple silicon Mac (Engine 29.10.2, Compose v5.8.1). The Compose configuration passed CLI validation. The sandbox could not access the Docker socket; the student ran the smoke script from Terminal.
+- Student-provided terminal output on commit 9445751 shows all app images built in approximately 91 seconds, PostgreSQL/API/web healthy, the migration service exited, head h0028_ticket_archive confirmed, fictional fixtures inserted, health and readiness JSON returned, and the final smoke-check success message. The script checked restricted RLS and fail-closed API/web routes.
+- Local packaging acceptance passed; still confirm the sixth GitHub Actions job before closing Phase 7.3. The smoke stack is separate from the host demo/Entra environment and is not a production release.
+
+### Phase 7.3 | Hosted acceptance (December 25, 2026)
+
+- Student confirmed all six GitHub Actions jobs passed on commit 9445751, including the container packaging smoke test. Local Apple silicon rehearsal also passed with terminal evidence. The hosted logs were not independently inspected. Phase 7.3 is complete for the intended fail-closed packaging scope; live sign-in and cloud deployment remain separate.
+
+## Phase 7.4 | Azurite private storage development (December 25, 2026)
+
+- Created a separate Compose project with Microsoft Azurite 3.37.0, an internal-only network, named volume and a non-root Python SDK probe. The official emulator image manifest supports amd64 and arm64. No Azure account, live credentials, real evidence, database changes or existing file-storage replacement. Production quarantine, malware scanning, access and completion remain future work.
+- Blob storage separates object bytes from relational ticket metadata. The probe creates a unique private container, writes synthetic bytes under UUID names, checks byte count and SHA-256, denies overwrite and anonymous reads, tests a ten-minute single-object create-only SAS including read, overwrite, cross-object and expired-token denial, then deletes its own container. A SAS is a scoped credential, not malware scanning.
+- Pinned SDK 12.30.3 to the emulator-supported 2026-06-06 API; 12.31.1 generates newer 2026-10-06 signatures. No bypass of version validation. The isolated SDK dependency lock passed pip-audit with no known vulnerabilities; this does not cover the OS or emulator's internal dependencies.
+- Actual native Azurite 3.37.0 integration probe passed all checks, including HTTP 403 denials. The temporary native emulator was stopped. Ruff, Compose CLI validation, YAML and Bash checks passed. The added seventh GitHub Actions job and actual Docker Desktop rehearsal remain pending; the agent cannot access the Docker socket. See docs/azurite.md.

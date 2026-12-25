@@ -87,11 +87,16 @@ data. The hosted CI job deletes its own disposable volume after every run.
 ## Acceptance
 
 The sixth Quality checks job, Container packaging smoke test, validates and
-executes the same script in GitHub Actions. This is the first actual container
-execution because Docker was not installed on the development Mac when this
-slice was prepared. Local static YAML/shell checks are not a substitute for
-building and starting the actual images. Verify the hosted result and then
-rehearse on the Mac after Docker Desktop is installed.
+executes the same script in GitHub Actions. Student confirmed all six jobs
+passed on commit `9445751` (December 25, 2026); hosted logs were not
+independently inspected.
+
+Local Mac rehearsal passed on December 25, 2026 (student-provided terminal log,
+commit `9445751`). Docker Desktop 4.103.0, Engine 29.10.2 and Compose v5.8.1
+ran on Apple silicon. Builds completed, PostgreSQL/API/web became healthy,
+migration completed at `h0028_ticket_archive`, fictional fixtures were seeded,
+and the script reported migration, RLS, readiness and fail-closed web success.
+Phase 7.3 is accepted for the packaging smoke-test scope.
 
 The Dockerfiles use official base image tags and locked app dependencies.
 Base OS/image vulnerability scanning, immutable image digests, production

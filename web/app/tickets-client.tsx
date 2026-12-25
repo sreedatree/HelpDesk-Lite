@@ -9,6 +9,8 @@ import { createEntraClient, loginEntra, renewEntra, type EntraSession } from "./
 import AdminAccounts from "./admin-accounts";
 import AdminTeams from "./admin-teams";
 import AdminCategories from "./admin-categories";
+import TicketArchive from "./ticket-archive";
+import OperationalCounts from "./operational-counts";
 import DeadlineEscalations from "./deadline-escalations";
 import DeadlineReminders from "./deadline-reminders";
 import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
@@ -16,8 +18,8 @@ import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
 import TicketDetails from "./ticket-details";
 import { priorityLabels as priorities, statusLabels as labels } from "./ticket-labels";
 
-import { defaultSort, sortLabels, ticketFilters, readTicketQuery, queuePath, lastTicketPage,
-  type Status, type PriorityFilter, type TicketSort, type TicketQuery } from "./ticket-query";
+import { defaultSort, sortLabels, ticketFilters, readTicketQuery, queuePath, lastTicketPage, operationalCountQuery,
+  type Status, type PriorityFilter, type TicketSort, type TicketQuery, type CountFilter } from "./ticket-query";
 
 type Role = "requester" | "agent" | "admin";
 type Ticket = {
@@ -40,6 +42,16 @@ function TicketStatus({ status, is_overdue }: Pick<Ticket, "status" | "is_overdu
     <span className="status" data-status={status}>{labels[status]}</span>
     {is_overdue && <span className="status overdue">Overdue</span>}
   </span>;
+}
+
+function SkipToMain() {
+  return <a className="skip-link" href="#main-content" onClick={event => {
+    const main = document.getElementById("main-content");
+    if (main) {
+      event.preventDefault();
+      main.focus();
+    }
+  }}>Skip to main content</a>;
 }
 
 function StatusCell({ dataItem, tdProps }: GridCustomCellProps) {
@@ -73,6 +85,16 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
   const [showAccounts, setShowAccounts] = useState(false);
   const [showTeams, setShowTeams] = useState(false);
   const [showCategories, setShowCategories] = useState(false);
+  const [showArchive, setShowArchive] = useState(false);
+  const activeView = role === "admin"
+    ? showArchive ? "archive" : showCategories ? "categories" : showTeams ? "teams" : showAccounts ? "accounts" : "queue"
+    : "queue";
+  const previousView = useRef(activeView);
+  useEffect(() => {
+    if (previousView.current === activeView) return;
+    previousView.current = activeView;
+    document.getElementById("main-content")?.focus();
+  }, [activeView]);
   const [searchDraft, setSearchDraft] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<Status | "">("");
@@ -158,14 +180,14 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
         ]);
         if (abort.signal.aborted) return;
         if (!response.ok) {
-          if (response.status === 401 || response.status === 403) { setViewer(null); setResult(null); setSelectedTicket(null); setShowAccounts(false); setShowTeams(false); setShowCategories(false); }
+          if (response.status === 401 || response.status === 403) { setViewer(null); setResult(null); setSelectedTicket(null); setShowAccounts(false); setShowTeams(false); setShowCategories(false); setShowArchive(false); }
           setError(response.status === 401 ? (entraConfig ? "Microsoft access was denied or expired. Sign out and sign in again." : "This token is invalid or expired. Try a fresh token from the API terminal.") :
             response.status === 403 ? "This account is unavailable." :
               "Couldn’t load tickets. Check that the local API and PostgreSQL are running.");
           return;
         }
         if (!profileResponse.ok) {
-          setViewer(null); setResult(null); setSelectedTicket(null); setShowAccounts(false); setShowTeams(false); setShowCategories(false);
+          setViewer(null); setResult(null); setSelectedTicket(null); setShowAccounts(false); setShowTeams(false); setShowCategories(false); setShowArchive(false);
           setError("Couldn’t load your account. Make sure the local API has been restarted.");
           return;
         }
@@ -173,7 +195,7 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
         const profile: { id: string; role: Role } = await profileResponse.json();
         if (!abort.signal.aborted) {
           setViewer(profile);
-          if (profile.role !== "admin") { setShowAccounts(false); setShowTeams(false); setShowCategories(false); }
+          if (profile.role !== "admin") { setShowAccounts(false); setShowTeams(false); setShowCategories(false); setShowArchive(false); }
           const lastPage = lastTicketPage(data.total, pageSize);
           if (page > lastPage) {
             setResult(null);
@@ -418,6 +440,15 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
     setRefresh(value => value + 1);
   }
 
+  function selectOperationalCount(filter: CountFilter) {
+    restoreQueueState(operationalCountQuery(filter, sort));
+    setSelectedTicket(null);
+    setSaved(null);
+    clearResults();
+    setRefresh(n => n + 1);
+    requestAnimationFrame(() => document.getElementById("ticket-search")?.focus());
+  }
+
   function changePage(next: number) {
     clearResults();
     setPage(next);
@@ -447,7 +478,7 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
     setSelectedTicket(null);
     detailTrigger.current = null;
     clearResults();
-    setShowAccounts(false); setShowTeams(false); setShowCategories(false);
+    setShowAccounts(false); setShowTeams(false); setShowCategories(false); setShowArchive(false);
   }
 
 
@@ -493,29 +524,40 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
     return () => { cancelled = true; window.clearTimeout(timeout); window.clearTimeout(expiry); };
   }, [entraClient, entraConfig, entraSession]);
 
-  if (token && role === "admin" && showCategories && viewer) return <>
+  if (token && role === "admin" && showArchive && viewer) return <>
+    <SkipToMain />
     <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite
       {entraConfig && <button type="button" onClick={switchAccount}>Sign out of HelpDesk</button>}</header>
-    <main><AdminCategories token={token} onExit={() => { setShowCategories(false); clearResults(); setRefresh(n => n + 1); }} /></main>
+    <main id="main-content" tabIndex={-1}><TicketArchive token={token} onExit={() => { setShowArchive(false); clearResults(); setRefresh(n => n + 1); }} /></main>
+  </>;
+
+  if (token && role === "admin" && showCategories && viewer) return <>
+    <SkipToMain />
+    <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite
+      {entraConfig && <button type="button" onClick={switchAccount}>Sign out of HelpDesk</button>}</header>
+    <main id="main-content" tabIndex={-1}><AdminCategories token={token} onExit={() => { setShowCategories(false); setShowArchive(false); clearResults(); setRefresh(n => n + 1); }} /></main>
   </>;
 
   if (token && role === "admin" && showTeams && viewer) return <>
+    <SkipToMain />
     <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite
       {entraConfig && <button type="button" onClick={switchAccount}>Sign out of HelpDesk</button>}</header>
-    <main><AdminTeams token={token} onExit={() => { setShowTeams(false); setShowCategories(false); clearResults(); setRefresh(n => n + 1); }} /></main>
+    <main id="main-content" tabIndex={-1}><AdminTeams token={token} onExit={() => { setShowTeams(false); setShowCategories(false); setShowArchive(false); clearResults(); setRefresh(n => n + 1); }} /></main>
   </>;
 
   if (token && role === "admin" && showAccounts && viewer) return <>
+    <SkipToMain />
     <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite
       {entraConfig && <button type="button" onClick={switchAccount}>Sign out of HelpDesk</button>}</header>
-    <main><AdminAccounts token={token} viewerId={viewer.id} onExit={() => { setShowAccounts(false); setShowTeams(false); setShowCategories(false); clearResults(); setRefresh(n => n + 1); }}
+    <main id="main-content" tabIndex={-1}><AdminAccounts token={token} viewerId={viewer.id} onExit={() => { setShowAccounts(false); setShowTeams(false); setShowCategories(false); setShowArchive(false); clearResults(); setRefresh(n => n + 1); }}
       onSelfChanged={switchAccount} /></main>
   </>;
 
   return (
     <>
+      <SkipToMain />
       <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite</header>
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <div className="heading">
           <div>
             <h1>{role === "admin" ? "Admin Queue" : role === "agent" ? "Ticket Queue" : "My Tickets"}</h1>
@@ -529,15 +571,18 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
             {role === "admin" && <button type="button" onClick={() => { setSelectedTicket(null); setShowAccounts(true); }}>Manage accounts</button>}
             {role === "admin" && <button type="button" onClick={() => { setSelectedTicket(null); setShowTeams(true); }}>Manage teams</button>}
             {role === "admin" && <button type="button" onClick={() => { setSelectedTicket(null); setShowCategories(true); }}>Manage categories</button>}
+            {role === "admin" && <button type="button" onClick={() => { setSelectedTicket(null); setShowArchive(true); }}>Archived tickets</button>}
             <button type="button" onClick={switchAccount}>{entraConfig ? "Sign out of HelpDesk" : "Switch account"}</button>
           </div>}
         </div>
+        {token && role === "admin" && <OperationalCounts token={token} refresh={refresh}
+          onSelect={selectOperationalCount} onRefresh={() => { clearResults(); setRefresh(n => n + 1); }} />}
         {saved && <p className="ticket-success" role="status">
           Ticket submitted. {titleButton(saved)} · Open · {saved.id}
         </p>}
         {token && showForm && <NewTicketForm token={token} onCancel={closeForm} onSaved={showSavedTicket} />}
         {token && selectedTicket && <TicketDetails key={selectedTicket} id={selectedTicket}
-          token={token} viewer={viewer} onClose={closeDetails} onChanged={() => setRefresh(value => value + 1)}
+          token={token} viewer={viewer} onClose={closeDetails} onArchived={() => { setSelectedTicket(null); setSaved(null); setShowArchive(true); setRefresh(n => n + 1); }} onChanged={() => setRefresh(value => value + 1)}
           onOpenRelated={setSelectedTicket} onFollowupSaved={ticket => {
             showSavedTicket(ticket);
             setSelectedTicket(ticket.id);
@@ -620,7 +665,7 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
                   {assigneeOptions.map(person => <option key={person.id} value={person.id}>Assignee: {person.name}</option>)}
                 </select>
                 <button className="filter-chip" type="button" data-active={hasDateRange}
-                  aria-expanded={showDates} aria-controls="updated-date-range"
+                  aria-expanded={showDates} aria-controls={showDates ? "updated-date-range" : undefined}
                   onClick={() => {
                     setDateDraftFrom(updatedFrom);
                     setDateDraftTo(updatedTo);
@@ -679,7 +724,7 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
               <p className="notice" role="status">Loading tickets…</p> : result.items.length === 0 ?
                 <p className="notice" role="status">{search ? "No tickets match your search and filters." :
                   overdueOnly ? "No overdue tickets match this filter." : "No tickets match this filter."}</p> : (
-                  <div className="table-scroll">
+                  <div className="table-scroll" role="region" aria-label="Ticket results table" tabIndex={0}>
                     {useKendo ? <Grid data={result.items.map(ticket => ({
                       ...ticket,
                       priorityLabel: ticket.priority ? priorities[ticket.priority] : "Awaiting triage",

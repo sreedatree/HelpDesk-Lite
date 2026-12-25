@@ -39,7 +39,7 @@ export async function forwardLocalRequest(request: NextRequest, resource: "ticke
       if (value !== null) upstream.searchParams.set(key, value);
     }
   }
-  if (request.method === "GET" && (resource.endsWith("/members") || resource.endsWith("/audit") || resource.endsWith("/comments") || resource.endsWith("/internal-notes") || resource.endsWith("/attachments"))) {
+  if (request.method === "GET" && (resource === "tickets/archived" || resource.endsWith("/members") || resource.endsWith("/audit") || resource.endsWith("/comments") || resource.endsWith("/internal-notes") || resource.endsWith("/attachments"))) {
     const page = request.nextUrl.searchParams.get("page");
     if (page !== null) upstream.searchParams.set("page", page);
   }

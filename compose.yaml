@@ -1,0 +1,70 @@
+# Disposable local packaging rehearsal. Never attach deployment credentials or real data.
+name: helpdesk-lite-smoke
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: compose_postgres_only
+      POSTGRES_DB: helpdesk_lite
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./infrastructure/docker/init.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d helpdesk_lite"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # No published database port in this smoke environment.
+
+  migrate:
+    build:
+      context: ./api
+    environment:
+      MIGRATION_DATABASE_URL: postgresql+psycopg://helpdesk_owner:compose_owner_only@postgres:5432/helpdesk_lite
+    command: ["sh", "-ec", "python -m alembic upgrade head && python -m alembic current --check-heads"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ./api
+    environment:
+      DATABASE_URL: postgresql+psycopg://helpdesk_app:compose_runtime_only@postgres:5432/helpdesk_lite
+      HELPDESK_AUTH_MODE: disabled
+      DEV_AUTH: "0"
+      APP_ENV: container-smoke
+    ports:
+      - "127.0.0.1:18001:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; assert urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3).status == 200"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  web:
+    build:
+      context: ./web
+    environment:
+      NODE_ENV: production
+      HELPDESK_AUTH_MODE: disabled
+    ports:
+      - "127.0.0.1:13000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres-data:

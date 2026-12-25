@@ -132,7 +132,7 @@ export default function AdminTeams({ token, onExit }: { token: string; onExit: (
         <div className="form-row"><button type="button" disabled={locked} onClick={reload}>Refresh teams</button><button type="button" className="primary" disabled={locked} onClick={() => choose(null, true)}>New team</button></div>
       </form>
       {directory?.error ? <p role="alert">{directory.error}</p> : !directory?.data ? <p role="status">Loading teams…</p> : <>
-        <div className="table-scroll"><table className="ticket-table"><thead><tr><th scope="col">Team</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+        <div className="table-scroll" role="region" aria-label="Teams table" tabIndex={0}><table className="ticket-table"><thead><tr><th scope="col">Team</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
           <tbody>{directory.data.items.map(team => <tr key={team.id}><th scope="row">{team.name}</th><td>{status(team.is_active)}</td>
             <td><button className="ticket-link" type="button" disabled={locked} aria-expanded={selected?.id === team.id} onClick={() => choose(team)}>Manage <span className="sr-only">{team.name}</span></button></td></tr>)}</tbody></table></div>
         {!directory.data.items.length && <p>No matching teams.</p>}
@@ -153,7 +153,7 @@ export default function AdminTeams({ token, onExit }: { token: string; onExit: (
       {selected && <>
         <h3>Team members</h3><p>Removing a member ends access through this team, but does not remove their direct ticket assignments.</p>
         {roster?.error ? <p role="alert">{roster.error}</p> : !roster?.data ? <p role="status">Loading members…</p> : <>
-          <div className="table-scroll"><table className="ticket-table"><thead><tr><th scope="col">Name</th><th scope="col">Membership access</th><th scope="col">Actions</th></tr></thead><tbody>
+          <div className="table-scroll" role="region" aria-label="Team members table" tabIndex={0}><table className="ticket-table"><thead><tr><th scope="col">Name</th><th scope="col">Membership access</th><th scope="col">Actions</th></tr></thead><tbody>
             {roster.data.items.map(member => <tr key={member.id}><th scope="row">{member.name}</th><td>{member.role === "agent" && member.is_active ? "Active agent" : "Dormant"}</td>
               <td><button type="button" disabled={locked} onClick={() => membership(member, false)}>Remove <span className="sr-only">{member.name}</span></button></td></tr>)}
           </tbody></table></div>{!roster.data.items.length && <p>No members yet.</p>}

@@ -205,3 +205,21 @@ No new HTTP route: existing protected routes use `require_account()`. In Entra m
 ### First administrator setup (migration 0027; student-confirmed live acceptance)
 
 No bootstrap HTTP route exists. A local database-owner script checks an already provisioned Entra identity and calls the owner-only function after explicit confirmation. Ordinary account administration remains unchanged; account audit responses now allow a null actor_id for the one-time database operator event, with actor_name "Database owner bootstrap". All normal admin changes retain an application actor ID.
+
+### Ticket archive (Phase 6.6; migration 0028, student-accepted in demo)
+
+| Method | Endpoint | Function |
+|---|---|---|
+| GET | `/api/v1/tickets/archived?page=1` | Active admin only; returns up to 25 archived ticket summaries (ID, title, status, version, archived_at, archived_by) and has_next. |
+| POST | `/api/v1/tickets/{ticket_id}/archive` | Active admin only; body `{"version":1}`; archive a closed, visible ticket. Returns ID and archived=true. |
+| POST | `/api/v1/tickets/{ticket_id}/restore` | Active admin only; body with current version; restore an archived ticket. Returns ID and archived=false. |
+
+Unauthenticated callers receive 401; non-admins receive 403; missing tickets 404; stale versions, ineligible state or repeated changes 409; malformed input 422; unavailable migration/storage 503. List and actions are no-store. Ordinary ticket reads, exports and filters exclude archived records. Existing admin audit shows both events after restore; the archive list shows the most recent archive actor and time.
+
+### Admin operational counts (Phase 6.7; student-accepted in demo)
+
+| Method | Endpoint | Function |
+|---|---|---|
+| GET | `/api/v1/tickets/operational-counts` | Active admin only. Returns as_of, total, open, in_progress, closed, overdue, low, normal, high and awaiting_triage as one current, non-archived queue snapshot. |
+
+The entire queue is counted, not only the current page or filters. Overdue uses the same working-ticket deadline rule as the normal list. Awaiting triage means null priority; each priority and status partition reconciles independently. No request filters, PII or ticket details returned. No-store; unauthenticated callers receive 401, non-admins 403, unavailable database 503. No additional database migration required.

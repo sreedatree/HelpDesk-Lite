@@ -34,7 +34,7 @@ A dash means denied. Asterisks mark proposals below. Apply ticket visibility fir
 | Close with public resolution | - | Directly assigned In progress ticket | Any In progress ticket |
 | Reopen before 168 hours | Own Closed | - | - |
 | Create linked follow-up at or after 168 hours | Own Closed | - | - |
-| Archive or restore | - | - | Archive non-archived, restore archived |
+| Archive or restore | - | - | Archive Closed, restore archived |
 | View audit history and overdue escalation queue | - | - | Yes |
 | Manage users, roles, teams and categories | - | - | Yes, preserve last active admin |
 | View active categories for ticket forms | Yes | Yes | Yes |
@@ -60,7 +60,7 @@ A dash means denied. Asterisks mark proposals below. Apply ticket visibility fir
 1. Seed T1–T3. Assert the exact ID sets above using both SQL and HTTP. Repeat through one pooled connection after commit and rollback. Missing database identity must expose zero protected rows.
 2. Ask Maya to fetch T2 by ID, its attachment and a linked follow-up. All return 404. Attempt to post a private note to T1 and expect 403. Confirm no new row.
 3. Assign T3 to Kim. Jo now sees only T1, including in exports. A stale T3 link no longer works for Jo.
-4. With a fresh fixture, archive T1. Maya and Jo lose access. Ari can restore it. Confirm restoration preserves history.
+4. With a fresh Closed fixture, archive T1. Maya and Jo lose access. Ari can restore it. Confirm restoration preserves history.
 5. Verify that Ari cannot read Maya’s personal notifications or edit her preferences. Deactivate Maya and retry her existing session.
 6. At 167 hours and 59 minutes allow Maya to reopen her Closed T1. In a separate test at exactly 168 hours reject reopening and allow a linked follow-up.
 

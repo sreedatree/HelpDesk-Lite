@@ -573,3 +573,143 @@ The student confirmed migration 0025, the rollback-only category SQL lab and cat
 - New dedicated test members encountered Microsoft MFA-registration requirements. The student chose not to enroll those accounts at this time; no tenant-wide security policy was disabled. The eligible existing account successfully signed in and was explicitly selected for the HelpDesk-only first administrator role.
 - Student confirmed migration 0027 and the bootstrap rollback lab passed, followed by the real owner-authorized promotion and successful administrator sign-in. The Manage accounts page displayed the requester-to-admin role change attributed to Database owner bootstrap. The bootstrap audit evidence is preserved. No personal identity identifiers or credentials are committed.
 - Live acceptance is student-reported. Maintain the first-admin guard and use normal application role management for subsequent promotions. Pending: demo migration regression and 0026 rollback-only lab, live unassigned-member denial, independent role coverage with assigned MFA-enrolled accounts, session renewal/expiry. Continue archive/restore and operational counts using the separate demo environment.
+
+## Phase 6.6 | Ticket archiving and restoration (December 24, 2026)
+
+- Started a feature/admin-ticket-archive branch from the identity feature to preserve the unmerged Entra work. Demo acceptance does not imply live identity acceptance.
+- Soft deletion uses the existing nullable deleted_at timestamp rather than SQL DELETE. Chose Closed-only archiving to keep active requests in support queues. Restoration changes visibility, not workflow status or resolution cycle.
+- Migration 0028 adds a partial archive index, owner-only RLS policies and two tightly scoped functions. Transaction-local identity, row locks and optimistic version checks guard against unauthorized and stale operations. Archive/restore audit events record the actor and timestamp atomically; no new application tables or columns.
+- Added three endpoints, developer proxy routes, an admin archive view with pagination and confirmation, and a Closed-ticket archive action. The existing audit history shows both events after restoration.
+- Automated API tests: 339 passed; TypeScript passed; offline migration SQL generated. Live migration, database rollback lab and student browser acceptance are pending. No merge or live Entra database migration performed.
+
+### Phase 6.6 | Demo acceptance and checkpoint (December 24, 2026)
+
+- The student confirmed the supplied migration, rollback SQL lab and browser acceptance checklist worked. Preserve the distinction between student-reported demo acceptance and independently executed automated tests (339 API, nine frontend, TypeScript and offline migration SQL passed).
+- Update the main README roadmap, requirements, API reference and database reference to reflect the accepted demo feature. The archive implementation is a stacked branch from feature/entra-identity; do not merge into develop/main until the outstanding live identity acceptance checks pass. No real Entra database migration or archive acceptance is claimed.
+- Next: Phase 6.7 reconciled admin operational counts. Establish the metric definitions and a single read-only, role-checked aggregate query before adding charts; distinguish ticket intake from closed resolution cycles and keep full customizable layouts, analytics exports and historical performance in the expanded analytics milestone.
+
+## Phase 6.7 | Reconciled admin operational counts (December 24, 2026)
+
+- Phase 6.6 accepted archive checkpoint committed locally as be37b27 and pushed to the stacked remote feature/admin-ticket-archive branch. It is not merged while identity acceptance is outstanding. Started feature/admin-operational-counts from that checkpoint.
+- SQL conditional aggregation uses `COUNT(*) FILTER (WHERE condition)` to calculate nine metrics together rather than counting a page in JavaScript or persisting redundant totals. The snapshot time is explicit. The status and priority groups each sum to the total; overdue overlaps Open and In progress and is not a fourth status.
+- Added admin-only GET /api/v1/tickets/operational-counts with read-only transaction, authenticated RLS context and existing overdue expression. No new table, migration, privilege grant or personal information. Cards map back to the existing query helper, replacing stale filters and resetting page one while keeping the sort.
+- Automated verification: 346 API tests, ten frontend tests and TypeScript passed. Student demo browser acceptance and Swagger reconciliation remain pending. Current state counts are distinct from historical cycle-based SLA and resolution analytics; date range, team/category charts, performance reports and saved layouts are not part of this first slice.
+
+### Phase 6.7 | Demo acceptance and checkpoint (December 24, 2026)
+
+- Initial browser message was "Could not load ticket counts." The running FastAPI process returned OpenAPI successfully but its schema did not include the new endpoint. The Next.js frontend had updated independently. The student restarted the backend with the demo launcher and confirmed testing was complete; no migration or dependency installation was needed.
+- Recorded student-reported demo acceptance of the operational dashboard. Automated API (346), frontend (10) and TypeScript results were independently verified during implementation, distinct from student browser acceptance.
+- Preserve the stacked identity/archive/operational-counts branches and do not merge into develop/main while remaining live Entra acceptance is open. Phase 7 quality and delivery automation is the next planned roadmap milestone; extended historical resolution analytics, interactive charts, reporting and saved layouts belong to the expanded analytics milestone.
+
+## Phase 7.1 | Continuous integration foundation (December 25, 2026)
+
+- Created the first GitHub Actions quality workflow with independent API, web and PostgreSQL jobs. CI runs automatically on changes so regressions can be caught before a merge; CD would automate delivery, which is intentionally not enabled yet.
+- Python installs the pinned development lock; frontend installs the declared pnpm version and frozen lockfile, runs the Node tests and TypeScript, then compiles Next.js. No Kendo or Microsoft credentials are required.
+- PostgreSQL 18 starts in a disposable service container. Migrations run as the schema owner, then restricted application-role labs verify real RLS and function privileges using fictional fixtures. A second empty schema tests owner-only Entra bootstrap with a synthetic tenant, not the live tenant.
+- Local verification: 346 API tests, 10 frontend tests, TypeScript, offline migration SQL generation, workflow YAML parsing and whitespace validation passed. Node emitted existing module-type warnings; they did not fail tests. Hosted runner dependency installation, frontend build, online migrations and SQL labs remain pending until the first GitHub Actions run.
+- No changes to application features, database schema, live Entra configuration or local data. See docs/ci.md for first-run acceptance. Keep the identity-related feature branches stacked until outstanding live acceptance is resolved.
+
+### Phase 7.1 | First GitHub Actions run and workflow validation
+
+- The first hosted workflow run (commit 396264b) reported failure. The screenshot did not include runner logs or the exact annotation.
+- Found and corrected a workflow-context error: GitHub's `job.services` context is available in step-level environment definitions, not job-level `env`. The database job now discovers its disposable service ID and mapped port in its first step and writes them to `GITHUB_ENV` for later steps.
+- YAML parsing, Bash syntax and the environment-file export with dummy inputs passed locally. The corrected hosted run still needs to be pushed and checked; this is not evidence that the API, frontend or SQL labs have passed on GitHub.
+
+### Phase 7.1 | Hosted CI acceptance (December 25, 2026)
+
+- Student confirmed all three jobs passed on the corrected workflow run #2 (commit 88d629d): API tests, frontend checks, and fresh PostgreSQL migrations and RLS. This is student-reported hosted acceptance; the hosted logs were not independently inspected.
+- Phase 7.1 is complete for the planned CI foundation. No deployment, live Entra acceptance, or production release is implied. Keep the feature branch stacked while the outstanding live identity acceptance remains open.
+- Next: Phase 7.2 linting and dependency security scanning. Establish repeatable checks and review a baseline before enforcing gates or upgrading dependencies.
+
+## Phase 7.2 | Linting and dependency security (December 25, 2026)
+
+- Added Ruff 0.17.8 with an explicit Python correctness-focused rule set, ESLint 10.17.0 with the matching Next.js 16.4.5 core-web-vitals and TypeScript configuration, and separate Python quality-tool lock with pip-audit 2.10.1. The frontend pnpm lock includes the new development tools; existing direct application package versions remain unchanged.
+- Lint checks differ from tests: they statically detect likely coding problems without exercising the server or database. Ruff passed. ESLint initially found five existing effect-state errors and two missing hook dependency warnings. Tracked the five errors with file-and-rule-count suppressions instead of changing working UI behavior in an infrastructure change. Lint now passes with those two warnings; remove the baseline after targeted React refactoring and regression testing. ESLint 10 peer-range warnings from three Next config plugins are documented in docs/quality-security.md.
+- Pip-audit checked both Python locks, and pnpm audit checked the frontend lock including development packages. All three reported no known vulnerabilities at scan time. Scanners detect published advisories, not all security defects; Python requirements are pinned but lack hashes. No automatic upgrades or ignored advisories.
+- CI now has five independent jobs: API tests, frontend checks (including ESLint), Python lint/dependency audit, frontend dependency audit, and fresh migrations/RLS. Local API tests (346), isolated frontend tests (10), TypeScript, production compilation, pnpm frozen-lockfile verification, YAML parsing and whitespace validation passed. Hosted validation is still pending. No application source, local database, proxy or Entra changes.
+
+### Phase 7.2 | Hosted acceptance (December 25, 2026)
+
+- Student confirmed all five jobs passed on commit ed15728, including both dependency audit jobs, frontend lint/test/build, API tests and fresh migration/RLS checks. Hosted logs were not independently inspected. Phase 7.2 is accepted for the implemented foundation, with the React lint baseline, peer compatibility and future security hardening still tracked.
+- Keep the CI work on the stacked feature/ci-quality branch until outstanding live Entra acceptance is complete.
+
+## Phase 7.3 | Docker packaging and Compose foundation (December 25, 2026)
+
+- An image packages the runtime and application; a container runs that image. Compose coordinates services, networks, startup order and a persistent named volume. Added separate API and web Dockerfiles, restrictive build contexts, and a four-service Compose project for a fictional PostgreSQL 18 volume, owner migration, restricted runtime API and production-mode web.
+- This is a deliberately fail-closed smoke stack. Ports 18001 and 13000 are loopback-only; PostgreSQL is not published. The API starts without demo/Entra auth and rejects protected calls; the frontend displays the production sign-in placeholder and denies the dev proxy. No existing authentication safeguards or host databases were modified. The database roles use disposable, Compose-only credentials; no real data or secrets.
+- Added sixth GitHub Actions job for build/start, migration head, seed and unscoped RLS denial, health/readiness, unsigned API denial, web placeholder and proxy denial. CI cleans up its disposable volume even on failure. Local Docker Desktop was not present, so hosted image builds and runtime smoke acceptance are pending, followed by local Mac rehearsal. See docs/containers.md.
+
+### Phase 7.3 | Local Docker acceptance (December 25, 2026)
+
+- Student installed Docker Desktop 4.103.0 on the Apple silicon Mac (Engine 29.10.2, Compose v5.8.1). The Compose configuration passed CLI validation. The sandbox could not access the Docker socket; the student ran the smoke script from Terminal.
+- Student-provided terminal output on commit 9445751 shows all app images built in approximately 91 seconds, PostgreSQL/API/web healthy, the migration service exited, head h0028_ticket_archive confirmed, fictional fixtures inserted, health and readiness JSON returned, and the final smoke-check success message. The script checked restricted RLS and fail-closed API/web routes.
+- Local packaging acceptance passed; still confirm the sixth GitHub Actions job before closing Phase 7.3. The smoke stack is separate from the host demo/Entra environment and is not a production release.
+
+### Phase 7.3 | Hosted acceptance (December 25, 2026)
+
+- Student confirmed all six GitHub Actions jobs passed on commit 9445751, including the container packaging smoke test. Local Apple silicon rehearsal also passed with terminal evidence. The hosted logs were not independently inspected. Phase 7.3 is complete for the intended fail-closed packaging scope; live sign-in and cloud deployment remain separate.
+
+## Phase 7.4 | Azurite private storage development (December 25, 2026)
+
+- Created a separate Compose project with Microsoft Azurite 3.37.0, an internal-only network, named volume and a non-root Python SDK probe. The official emulator image manifest supports amd64 and arm64. No Azure account, live credentials, real evidence, database changes or existing file-storage replacement. Production quarantine, malware scanning, access and completion remain future work.
+- Blob storage separates object bytes from relational ticket metadata. The probe creates a unique private container, writes synthetic bytes under UUID names, checks byte count and SHA-256, denies overwrite and anonymous reads, tests a ten-minute single-object create-only SAS including read, overwrite, cross-object and expired-token denial, then deletes its own container. A SAS is a scoped credential, not malware scanning.
+- Pinned SDK 12.30.3 to the emulator-supported 2026-06-06 API; 12.31.1 generates newer 2026-10-06 signatures. No bypass of version validation. The isolated SDK dependency lock passed pip-audit with no known vulnerabilities; this does not cover the OS or emulator's internal dependencies.
+- Actual native Azurite 3.37.0 integration probe passed all checks, including HTTP 403 denials. The temporary native emulator was stopped. Ruff, Compose CLI validation, YAML and Bash checks passed. The added seventh GitHub Actions job and actual Docker Desktop rehearsal remain pending; the agent cannot access the Docker socket. See docs/azurite.md.
+
+### Phase 7.4 | Docker and hosted acceptance (December 25, 2026)
+
+- Student confirmed the isolated Docker storage rehearsal and all seven GitHub Actions jobs passed on commit 5a7316c. Hosted logs were not independently inspected. Phase 7.4 is complete for the emulator probe, not production storage integration or scanning.
+
+## Phase 7.5 | Browser regression foundation (December 25, 2026)
+
+- Playwright automates actual browser interactions and assertions. Unit tests check isolated functions; end-to-end tests connect the real UI, local API proxy, FastAPI endpoints and PostgreSQL RLS. The first four Chromium scenarios cover requester isolation and keyboard search/filter reset, unauthorized route denial, agent team/cross-team assignments and internal-note visibility, and administrator count-to-filter navigation and account directory.
+- Added pinned Playwright 1.66.1, an isolated PostgreSQL 18 Compose project with ephemeral data, and an eighth CI job. Migrate as the owner, use the restricted runtime role, seed fictional fixtures, launch demo-only API with generated temporary tokens and run a separate Next.js dev server. No screenshots/traces/video, real credentials or existing database changes. Stop existing API and frontend before a local run; cleanup is scoped to the disposable project.
+- Test discovery found four scenarios; TypeScript, production compilation, ESLint (two existing warnings), ten frontend unit tests, pnpm audit (no known vulnerabilities), Compose configuration and YAML/Bash checks passed. Chromium downloaded successfully. Docker socket access and native PostgreSQL shared memory are blocked in the agent sandbox, so full end-to-end execution is pending on the student's Mac or CI. See docs/browser-testing.md.
+- No schema or application feature changes. The broader live Entra role, denial and session tests remain outstanding; preserve the stacked branch. Next after browser acceptance: responsive/accessibility review and further security hardening.
+
+### Phase 7.5 | Local browser acceptance (December 25, 2026)
+
+- Resolved the recurring pnpm PATH and permissions issue on the student's Mac by configuring npm's global prefix in the user-owned ~/.npm-global directory and adding its bin directory to ~/.zshrc, without sudo. Installed pinned pnpm 11.5.2, the frozen frontend dependencies and Playwright Chromium; Docker Desktop had to be started before the test run.
+- Student-provided terminal output confirms a fresh PostgreSQL 18 container became healthy, migration head 0028_ticket_archive was reached, fictional fixtures were seeded, and all four Chromium scenarios passed in 14.4 seconds with one worker. Requester privacy, search and filter reset, account switching, staff-note authorization, agent access and admin count navigation passed. Cleanup removed the dedicated container, volume and network.
+- Local end-to-end acceptance is complete. The eighth GitHub Actions job still needs hosted confirmation. No live Entra credentials, production data or existing development database were used in this test.
+
+### Phase 7.5 | Hosted acceptance (December 25, 2026)
+
+- Student confirmed all eight GitHub Actions jobs passed on commit aacdaa7, including Chromium browser regressions. Hosted logs were not independently inspected. Phase 7.5 is accepted for the first four fictional-account browser scenarios. Pause here before Phase 7.6 responsive design and accessibility; no implementation changes for that phase were made. The stacked branch remains unmerged while live Entra acceptance is outstanding.
+
+## Phase 7.6 | Responsive layout and accessibility baseline
+
+- Responsive design adapts layouts to small screens and zoom; accessibility also considers keyboard navigation, contrast, labels and assistive technology. Retained the existing appearance and native data-table semantics. Improved form/control sizing at narrow widths, wrap behavior and input borders; tables now scroll locally inside named focusable regions instead of forcing page-wide overflow.
+- Added a visible-on-focus skip link and focus management on admin view transitions. Preserved ticket detail/new form focus restoration, made the conditional date control reference valid, and labeled the operational status group.
+- Added pinned axe-core Playwright integration (4.14.1), plus four new test scenarios covering 320/390/768 CSS-pixel layouts, keyboard and focus, and WCAG A/AA scans for the native requester, agent and admin UI. The eighth existing CI job runs all eight scenarios without additional workflow jobs. No database, API, auth or real data changes.
+- Test discovery listed eight scenarios. Next.js production compilation, TypeScript, ESLint (two existing hook warnings), ten frontend unit tests and pnpm audit (no known vulnerabilities) passed. A separate temporary mock-UI rehearsal was attempted, but the sandbox blocked Turbopack file watching and Chromium Mach-port access; Docker socket access remains unavailable. Full browser execution, manual accessibility review and hosted acceptance are pending. See docs/accessibility.md.
+
+### Phase 7.6 | First local test run and corrections
+
+- Student-provided Playwright output confirmed the real Chromium suite executed on the Mac against fresh PostgreSQL migration head 0028_ticket_archive. Five of eight scenarios passed; all four earlier functional regressions and the new 320px keyboard/table-scroll test passed. Three new checks failed. The isolated database/container/network were removed successfully.
+- The requester new-ticket form already exposed a combobox named Category in the accessibility tree; the exact label-text selector could not match the nested select. Scope the test to the named form and use the accessible combobox role/name instead.
+- The agent detail panel exceeded its available width at 320px. Removed intrinsic minimum-width pressure from reply/evidence grid tracks and native file inputs; make the priority label/control wrap on mobile. Improve failure diagnostics to report panel classes and element dimensions, without weakening the reflow assertion. A rerun is needed to confirm the precise overflow has been resolved.
+- Axe reported label-content-name-mismatch on all nine operational count buttons. Use the native button name composed from the visible label and formatted count, with explicit separating whitespace. Update regression locators to match the accessible visible wording. No axe rules were disabled.
+- Playwright outputs failure contexts under git-ignored web/test-results; test sources are under web/e2e. Chromium binaries are cached under the user's Library/Caches/ms-playwright on macOS. A rerun of all eight scenarios is needed before accepting Phase 7.6.
+
+### Phase 7.6 | Second local test run and admin table containment
+
+- Student output confirms seven of eight tests passed in 13.7 seconds. The requester form/axe scans, agent detail/axe scan, original four regressions and 320px keyboard test passed. The admin dashboard scan also passed before the admin account directory failed the 320px document reflow assertion (250px overflow). The database, volume and network were cleaned up.
+- The directory places visually hidden account names in row-action buttons near the far-right column. Absolutely positioned labels without a positioned ancestor can extend page-level scroll bounds even though the table is locally scrollable. Establish positioning contexts on the table scroller and ticket-link buttons without hiding document overflow or removing accessible labels. Confirm on rerun.
+- Added document-level overflow diagnostics (element tag, class, right edge and offset-parent class) and an assertion that the directory table remains horizontally scrollable and focusing the Manage Maya button does not cause document overflow. The layout limit and axe checks remain unchanged.
+
+
+### Phase 7.6 | Expanded browser suite and test corrections
+
+- All eight original Chromium functional/reflow/accessibility scenarios passed on the student’s Mac, including the corrected admin directory table containment. The expanded disposable suite now discovers 38 scenarios (24 additional workflow and six queue scenarios); the latest completed run reported five failures. Full acceptance is pending.
+- Exact label selectors for nested selects were replaced by accessible combobox role/name selectors. Invalid demo sign-in now checks for denial of protected data and actions and API 401 responses instead of requiring the empty queue shell to disappear.
+- Latest failures concerned one-shot simulated outages (effects may issue more than one request), alerts shared with the Next.js announcer, and Excel inline-string encoding. Keep simulated outage responses active until the corresponding error is observed; scope alerts to their named UI regions; parse both shared and inline string cells. Independently verified the XLSX parser against the real workbook writer with 28 ordered fictional rows plus the header. Keep privacy and count assertions in place.
+- No production data or identity settings changed. Rerun the full suite; broader manual accessibility and hosted acceptance remain pending.
+
+
+### Phase 7.6 | Local Chromium acceptance (December 25, 2026)
+
+- Student terminal output confirms all 38 Playwright Chromium scenarios passed in 1.1 minutes. Independently inspected the saved JSON report: 38 expected, zero unexpected, zero skipped, zero flaky, duration 65.1 seconds. Migration 0028_ticket_archive, fictional fixtures and disposable Docker cleanup succeeded.
+- The expanded suite verifies ticket submission/retry/idempotency, lifecycle and follow-ups, private/public conversations, attachments, optimistic concurrency, admin account/team/category controls, assignment/archive/audit, operational counts, reminders/escalations, search/filter/date/sort/URL state, pagination, XLSX contents and direct authorization denials. The five automated accessibility/reflow scenarios passed without disabling axe rules.
+- Improved the port guard to use SO_REUSEADDR and a listening probe: a live listener is still rejected, while a recently closed address can be reused. Independently verified both cases. Do not run multiple disposable browser stacks concurrently.
+- Native demo Chromium automated acceptance is complete. The earlier Firefox attempt recorded a browser-launch error, not completed cross-browser UI acceptance; WebKit, manual VoiceOver/zoom, Kendo, live Entra acceptance and the expanded hosted CI run remain outstanding. No production release or merge into main is implied.

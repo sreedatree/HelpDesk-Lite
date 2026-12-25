@@ -1,0 +1,73 @@
+# Application test report — December 25, 2026
+
+## Environment and scope
+
+Tests run against the native HTML development application: Next.js on loopback
+port 13001, the real FastAPI service on 8001 and PostgreSQL 18 in the disposable
+`helpdesk-lite-e2e` Docker project. All 28 migrations apply to an empty database.
+The API uses the restricted `helpdesk_app` role with row-level security. Maya,
+Leo, Jo, Kim and Ari are fictional test accounts. Test credentials, the database
+and temporary uploaded files are removed after each run. Existing development
+databases and files are not used.
+
+The suite was expanded from eight scenarios to 38. There are no automatic
+retries, so failures are investigated rather than hidden by retrying a scenario.
+
+## Results
+
+| Check | Result |
+| --- | --- |
+| Playwright Chromium | 38/38 passed in 1.1 minutes (65.1 seconds); zero failures, skips or flaky tests |
+| Playwright Firefox | Blocked before UI execution: browser cannot open its temporary profile directory |
+| Playwright WebKit | Pending |
+| API pytest | 346/346 passed |
+| Frontend unit tests | 10/10 passed |
+| TypeScript | Passed |
+| ESLint | Passed; two existing React hook dependency warnings |
+| Production build | Pending |
+
+## Feature coverage
+
+| Area | Verified behaviors |
+| --- | --- |
+| Authentication and roles | Invalid token denial and recovery; account switching; requester isolation; agent team/direct-assignment access; direct unsigned and non-admin endpoint denials |
+| Ticket submission | Required and whitespace validation; creation and details; category-loading failure and retry; retained draft; lost-response retry creates only one ticket |
+| Ticket lifecycle | Set priority and resolution target; claim; start work; public resolution; closed read-only views; requester reopening and resolution history; expired-window linked follow-up and original navigation |
+| Conversations | Public replies across roles; private staff notes excluded from requester views and search; lost-response reply retry; 25-item reply pagination and refresh |
+| Attachments | Actual upload and download; byte-for-byte file verification; inaccessible to another requester; closed-ticket download; empty, oversized, disallowed and disguised file rejection |
+| Concurrent editing | Two browser sessions; stale write rejected; latest details reloaded; resolution draft retained and subsequent save succeeds |
+| Assignment and audit | Admin assignment/reassignment; cross-team access granted and revoked; resolution target/status preserved; audit actor and action shown |
+| Archive | Cancel confirmation; archive closed ticket; requester cannot access archived ticket; restore and retain closed status and resolution history |
+| Accounts | Search; review/cancel/confirm; deactivate/reactivate; immediate API access changes; change/revert roles; audit; last-active-admin protection |
+| Teams | Create, rename, deactivate; search; add/remove agent; audit; block deactivation while active categories route there |
+| Categories | Create, rename, reroute, deactivate/reactivate; audit; inactive categories excluded from submissions; future tickets use new routing while existing routing remains |
+| Operations | All nine count cards reconcile with resulting filtered queue; due-soon reminders do not duplicate; reminder links; scheduled overdue escalations and overdue filter |
+| Queue | Live and UUID search; all status, priority, team, category, requester, assignee, unassigned and date filters; invalid date range; clearing; all eight sorts checked against API ordering |
+| Navigation and recovery | Saved filters/sort restored after refresh and independent sign-in; invalid URL values ignored; stale page corrected; API outage and missing-ticket recovery |
+| Excel | Real XLSX download across 28 matching tickets from page two; every title and global order verified; private notes excluded |
+| Accessibility and layout | Automated axe WCAG A/AA checks; 320px/390px mobile and 768px tablet layouts; skip link and keyboard focus; contained table scrolling; requester, agent and admin views |
+
+## Test infrastructure changes
+
+- Added `workflows.spec.ts`, `zz-queue.spec.ts` and reusable fixture helpers.
+- Extended the isolated runner to accept Playwright arguments and use temporary
+  attachment storage through `serve_api.py`, keeping synthetic uploads out of
+  `api/uploads`.
+- Added an optional `E2E_BROWSER` selector and persistent per-engine JSON reports.
+- Excluded Playwright output directories from ESLint to avoid generated-file
+  scanning and races while the test runner cleans its output directory.
+- Stabilized fault injection under React development-mode effect replays;
+  failure responses remain active until the explicit user retry action.
+
+## Limits
+
+Passing these scenarios establishes the observed local behavior, not exhaustive
+correctness or production readiness. Live Microsoft Entra sign-in, MFA, session
+renewal and full live role acceptance require authorized interactive test
+accounts. The licensed Kendo grid, production Azure storage/scanning, deployment,
+load testing, screen-reader/manual accessibility checks and physical mobile
+devices are outside this run. Planned features such as notification preferences
+and historical analytics are not implemented and cannot be accepted by this
+suite. WebKit coverage concerns the engine, not the installed Safari app.
+
+Reproduction and isolation details: [browser testing guide](browser-testing.md).

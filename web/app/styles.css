@@ -40,7 +40,7 @@ button, input, select {
   padding: 8px 12px;
   background: white;
   color: inherit;
-  border: 1px solid #aabac3;
+  border: 1px solid #748893;
   border-radius: 7px;
 }
 button { cursor: pointer; font-weight: 600; }
@@ -50,7 +50,9 @@ button.primary { background: #136557; border-color: #136557; color: white; }
 .toolbar, .paging, .notice, .ticket-search { padding: 16px 20px; }
 .ticket-search { border-bottom: 1px solid #e2e8ec; }
 .toolbar select, .paging button + button { margin-left: 8px; }
-.table-scroll { overflow-x: auto; }
+/* Anchor visually hidden row-action labels inside the scroll container.
+   Without a positioned ancestor their static position can extend the page. */
+.table-scroll { position: relative; overflow-x: auto; }
 .table-scroll .k-grid { min-width: 600px; border-inline: 0; }
 .status { border-radius: 20px; background: #edf1f4; padding: 4px 9px; white-space: nowrap; }
 .status[data-status="open"] { background: #e1f5ee; color: #125e50; }
@@ -68,13 +70,13 @@ button.primary { background: #136557; border-color: #136557; color: white; }
   font: inherit;
   color: inherit;
   padding: 8px 12px;
-  border: 1px solid #aabac3;
+  border: 1px solid #748893;
   border-radius: 7px;
   resize: vertical;
 }
 .ticket-success { padding: 14px 18px; border: 1px solid #a6e0d3; border-radius: 10px; background: #e1f5ee; color: #125e50; overflow-wrap: anywhere; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.ticket-link { padding: 0; border: 0; background: transparent; color: #136557; text-decoration: underline; text-underline-offset: .18em; text-align: left; }
+.ticket-link { position: relative; padding: 0; border: 0; background: transparent; color: #136557; text-decoration: underline; text-underline-offset: .18em; text-align: left; }
 .ticket-details { padding: 24px; margin-bottom: 24px; }
 .ticket-details .heading { margin-bottom: 12px; }
 .ticket-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 14px; }
@@ -87,7 +89,7 @@ button.primary { background: #136557; border-color: #136557; color: white; }
 .resolve-form p { margin: 4px 0 10px; }
 .resolve-form textarea {
   display: block; width: 100%; margin-bottom: 10px; padding: 8px 12px;
-  font: inherit; color: inherit; border: 1px solid #aabac3; border-radius: 7px; resize: vertical;
+  font: inherit; color: inherit; border: 1px solid #748893; border-radius: 7px; resize: vertical;
 }
 
 .resolution-history { list-style: none; padding: 0; }
@@ -106,7 +108,7 @@ button.primary { background: #136557; border-color: #136557; color: white; }
 .search-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .search-toolbar select { margin-left: 0; }
 .filter-chip { border-radius: 999px; font-size: .9rem; font-weight: 600; max-width: 100%; }
-.filter-chip[data-active="true"] { background: #e1f5ee; border-color: #479788; color: #125e50; }
+.filter-chip[data-active="true"] { background: #e1f5ee; border-color: #136557; color: #125e50; }
 .clear-filters { background: transparent; border-color: transparent; color: #136557; font-size: .9rem; }
 .search-progress { margin: 0; font-size: .9rem; }
 
@@ -131,10 +133,11 @@ button.primary { background: #136557; border-color: #136557; color: white; }
 .reply-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .reply-heading time, .reply-count { color: #475b65; font-size: .85rem; }
 .public-reply-list p { margin: 8px 0 0; overflow-wrap: anywhere; }
-.reply-composer { margin-top: 16px; display: grid; gap: 8px; }
+.reply-composer { margin-top: 16px; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 8px; }
+.reply-composer > * { min-width: 0; max-width: 100%; }
 .reply-composer label { font-weight: 650; }
 .reply-composer p { margin: 0; font-size: .9rem; }
-.reply-composer textarea { font: inherit; color: inherit; border: 1px solid #aabac3; border-radius: 7px; width: 100%; padding: 8px 12px; resize: vertical; }
+.reply-composer textarea { font: inherit; color: inherit; border: 1px solid #748893; border-radius: 7px; width: 100%; padding: 8px 12px; resize: vertical; }
 .reply-composer .form-row { justify-content: space-between; }
 
 .internal-notes { border: 1px solid #e4c78d; border-radius: 12px; background: #fffaf0; padding: 16px; }
@@ -146,7 +149,7 @@ button.primary { background: #136557; border-color: #136557; color: white; }
 .attachment-item > div { min-width:0; }
 .attachment-name { overflow-wrap:anywhere; }
 .attachment-item p { margin:4px 0; }
-.reply-composer input[type="file"] { max-width:100%; }
+.reply-composer input[type="file"] { width: 100%; min-width: 0; max-width: 100%; }
 
 .account-details { margin-top: 24px; }
 .account-edit { padding: 0; margin: 0 0 24px; }
@@ -158,3 +161,87 @@ button.primary { background: #136557; border-color: #136557; color: white; }
 .account-history .paging { padding-inline: 0; }
 .account-history .resolution-history ul { padding-left: 20px; }
 .account-history .resolution-history ul li { border: 0; padding-top: 4px; }
+
+.operational-counts { padding: 24px; margin-bottom: 24px; }
+.operational-counts .heading { gap: 12px; margin-bottom: 16px; }
+.operational-counts .heading p { margin: 6px 0 0; }
+.operational-count-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 10px; }
+.operational-count-card { display: flex; flex-direction: column; text-align: left; gap: 6px; min-height: 86px; padding: 12px 14px; background: #f8fafb; border-color: #748893; }
+.operational-count-card span { font-size: .85rem; color: #475b65; }
+.operational-count-card strong { font-size: 1.65rem; font-variant-numeric: tabular-nums; color: #12303a; }
+.operational-count-card:not(:disabled):hover { border-color: #136557; background: #f0f7f5; }
+.operational-count-card[data-count="overdue"] strong { color: #a52c25; }
+.operational-counts h3 { margin: 18px 0 10px; font-size: 1rem; }
+.operational-count-note { font-size: .85rem; margin: 16px 0 0; }
+
+/* Responsive and keyboard-accessible native controls (Phase 7.6). */
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: 8px;
+  z-index: 10;
+  transform: translateY(calc(-100% - 12px));
+  background: #fff;
+  color: #12303a;
+  border: 2px solid #12303a;
+  border-radius: 7px;
+  padding: 10px 14px;
+  font-weight: 650;
+}
+.skip-link:focus { transform: none; }
+.shell > .brand-mark { flex: 0 0 32px; }
+.shell { flex-wrap: wrap; }
+.shell button { color: #172630; }
+.shell :focus-visible { outline-color: #a6e0d3; }
+
+.heading > *, .toolbar > *, .paging > *, .form-row > *,
+.date-range-controls > *, .sort-controls > *, .ticket-fields > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.heading, .panel, .ticket-facts, .account-history { overflow-wrap: anywhere; }
+button, input, select, textarea { max-width: 100%; min-height: 32px; }
+.ticket-link { min-height: 32px; min-width: 24px; }
+.ticket-form textarea, .resolve-form textarea, .reply-composer textarea, .ticket-facts > div { min-width: 0; }
+.ticket-form input, .ticket-form select { width: 100%; }
+.table-scroll { max-width: 100%; overscroll-behavior-x: contain; }
+.table-scroll:focus-visible { outline-offset: -3px; }
+.ticket-table th, .ticket-table td { overflow-wrap: anywhere; }
+.paging > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.paging button + button { margin-left: 0; }
+.date-range-controls input { min-width: 0; width: 100%; }
+.operational-count-card { min-height: 86px; }
+
+@media (max-width: 700px) {
+  main { width: calc(100% - 32px); margin-block: 24px; }
+  .shell { padding: 12px 16px; }
+  .heading { gap: 12px; margin-bottom: 16px; }
+  .heading > div { flex: 1 1 100%; }
+  .sign-in, .ticket-form, .ticket-details, .operational-counts { padding: 16px; }
+  .account-edit { padding: 0; }
+  .toolbar, .paging, .notice, .ticket-search { padding: 12px 16px; }
+  .ticket-count { padding-inline: 16px; }
+  .date-range { margin-inline: 16px; }
+  .toolbar select { margin-left: 0; }
+  .toolbar > .form-row, .search-toolbar .search-filters, .sort-controls {
+    width: 100%;
+  }
+  .search-toolbar .filter-chip { min-width: 0; }
+  .search-toolbar .search-filters > * { flex: 1 1 120px; }
+  .date-range-controls > label { flex: 1 1 128px; }
+  .ticket-details .form-row > label:has(> select) { display: grid; gap: 4px; flex: 1 1 180px; }
+  .sort-controls select { flex: 1 1 130px; min-width: 0; }
+  .ticket-table th, .ticket-table td { padding: 10px 14px; }
+  button, input, select { min-height: 44px; }
+  .ticket-link { padding: 4px 0; }
+  .operational-count-card { min-height: 86px; }
+  .paging > div { width: 100%; }
+  .paging button { flex: 1 1 auto; }
+}
+
+@media (max-width: 380px) {
+  main { width: calc(100% - 24px); }
+  .sign-in, .ticket-form, .ticket-details, .operational-counts, .internal-notes { padding: 12px; }
+  .account-edit { padding: 0; }
+  .toolbar, .paging, .notice, .ticket-search, .ticket-count { padding-inline: 12px; }
+}

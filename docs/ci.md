@@ -12,6 +12,7 @@ on temporary Ubuntu runners. New changes to the same ref cancel obsolete runs.
 | Python lint and dependency audit | Ruff checks application and test code; pip-audit checks the locked application and developer-tool dependencies. |
 | Frontend dependency audit | pnpm audits the locked frontend graph, including development dependencies. |
 | Fresh migrations and RLS | All Alembic revisions apply to two empty PostgreSQL 18 databases and the SQL permission/rollback labs pass with fictional data. |
+| Container packaging smoke test | Builds the API and web images, initializes PostgreSQL, migrates, verifies RLS and checks the fail-closed HTTP endpoints (Phase 7.3; hosted verification pending). |
 
 The database job starts a fresh PostgreSQL service container, creates a schema owner
 and a separate non-superuser runtime role, applies migrations as the owner, and
@@ -52,13 +53,13 @@ configuration was corrected. The hosted logs were not independently inspected.
    branch based on the accepted operational-counts checkpoint.
 2. Push the feature branch. On GitHub, open **Actions** and select **Quality checks**
    for that branch and commit.
-3. Confirm all jobs are green (three in Phase 7.1; five as of Phase 7.2). Open any failed job and review the failing
+3. Confirm all jobs are green (three in Phase 7.1; five in Phase 7.2; six in Phase 7.3). Open any failed job and review the failing
    step, then fix and push again. If the workflow cannot be pushed, verify the
    authenticated GitHub credential has permission to modify Actions workflows.
 4. Record the actual run result in the learning log. Keep the branch stacked;
    do not merge to main or develop while the outstanding live Entra role and
    session acceptance checks remain unresolved.
 
-Phase 7.2 adds linting and dependency auditing; see [quality and security](quality-security.md). Docker Compose for local development, Azurite,
+Phase 7.2 adds linting and dependency auditing; see [quality and security](quality-security.md). Phase 7.3 adds the isolated [Compose smoke stack](containers.md). Azurite,
 Chromium/Playwright regression, accessibility and release automation are later
 Phase 7 steps. A successful CI run is not a production release.

@@ -68,6 +68,10 @@ future hardening work.
 
 ## Hosted acceptance
 
+Accepted December 25, 2026: the student confirmed all five jobs passed on
+commit `ed15728`; the hosted logs were not independently inspected. The React
+lint baseline and warnings remain open follow-up work.
+
 Push the changes to the existing stacked CI feature branch. Verify all five
 Quality checks jobs succeed. If a scanner reports a vulnerability, review the
 advisory, dependency path, affected versions and exposure; update the relevant

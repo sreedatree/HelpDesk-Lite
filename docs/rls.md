@@ -49,6 +49,9 @@ usual rollback does not clear session-level PostgreSQL settings. Run the script
 only with a disposable local database using `DATABASE_URL` and
 `python -m scripts.check_pool_identity` from `api/`. No fixture writes occur.
 
+The check passed in [GitHub Actions run #15](https://github.com/sreedatree/HelpDesk-Lite/actions/runs/52195165744)
+on commit `bb67db6` alongside the seven other quality jobs.
+
 Other integration checks include deactivation, cross-team reassignment,
 exported results, file access and forbidden writes. The basic lab above does
 not test those.

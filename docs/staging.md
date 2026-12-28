@@ -42,6 +42,21 @@ private ingress where the web host can reach it, or a tightly scoped ingress
 policy. Keep database and Blob network access private. Configure the custom
 domain, TLS, budget alert and logs before inviting any testers.
 
+## Request diagnostics
+
+In staging the API generates a new `X-Request-ID` for each response and logs
+that ID, method, route template, status and elapsed milliseconds. It ignores
+client-supplied IDs and does not log the URL, query string, headers, request
+body, ticket ID or access token. Unmatched URLs are logged as `unmatched`. The
+web proxy forwards a valid API-generated ID to the browser on proxied responses,
+so a failed request can be matched with the API log. Proxy failures that never
+reach the API have no API request ID.
+The packaged API disables Uvicorn's default access log because it would include
+the raw URL and query string. If a different process launcher, ingress or log
+collector is used, configure its access logs to omit those fields as well.
+This is a local logging boundary, not an Azure Monitor deployment or a tested
+retention/alert policy.
+
 ## Verification before a live staging launch
 
 1. Review Azure subscription, region and expected cost before creating billed

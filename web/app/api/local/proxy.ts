@@ -93,17 +93,23 @@ export async function forwardLocalRequest(request: NextRequest, resource: "ticke
       redirect: "error",
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(isTicketExport || isAttachmentUpload || isAttachmentDownload ? 30_000 : 5_000)]),
     });
+    const upstreamRequestId = response.headers.get("X-Request-ID");
+    const requestId = upstreamRequestId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(upstreamRequestId)
+      ? upstreamRequestId : null;
     if ((isTicketExport || isAttachmentDownload) && response.ok) {
       const headers = new Headers({ "Cache-Control": "no-store" });
       for (const key of ["Content-Type", "Content-Disposition", "X-Content-Type-Options"]) {
         const value = response.headers.get(key);
         if (value) headers.set(key, value);
       }
+      if (requestId) headers.set("X-Request-ID", requestId);
       return new NextResponse(response.body, { status: response.status, headers });
     }
+    const headers = new Headers({ "Cache-Control": "no-store" });
+    if (requestId) headers.set("X-Request-ID", requestId);
     return NextResponse.json(await response.json(), {
       status: response.status,
-      headers: { "Cache-Control": "no-store" },
+      headers,
     });
   } catch {
     return NextResponse.json({ detail: "The API is unavailable." }, { status: 503 });

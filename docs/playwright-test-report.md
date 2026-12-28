@@ -95,4 +95,11 @@ JSON report records those launch failures as failed scenarios; they do not
 establish application behavior in Firefox. A successful Firefox run is still
 required for full three-engine acceptance.
 
+On December 27, the student confirmed a standalone Firefox launch using an
+isolated `CFFIXED_USER_HOME`. The probe printed `Firefox launched`; its immediate
+temporary-directory removal encountered `ENOTEMPTY` after the browser closed.
+The disposable end-to-end runner now sets the isolated app-data root on macOS
+for Firefox only and retries cleanup after services stop. This has not yet
+established a passing Firefox application suite.
+
 Reproduction and isolation details: [browser testing guide](browser-testing.md).

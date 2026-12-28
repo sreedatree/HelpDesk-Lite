@@ -729,3 +729,8 @@ The student confirmed migration 0025, the rollback-only category SQL lab and cat
 
 - The student reported the manual device-width, keyboard, zoom and VoiceOver checklist was all good. Record this as user-reported acceptance; no assistive-technology transcript or measured contrast audit was captured. The automated axe scans and Chromium/WebKit results are separate evidence.
 - A standalone Playwright Firefox launch attempted in the agent environment still exited before opening an application page (SIGABRT on this attempt). Docker Desktop was not running, so the isolated full suite was not started. Firefox remains unverified; investigate the browser runtime on the student's Mac before claiming three-engine acceptance.
+
+### Phase 7.6 | Firefox launch workaround (December 27, 2026)
+
+- The student ran a standalone probe from the web directory with `CFFIXED_USER_HOME` pointing at a new temporary directory. It printed `Firefox launched`, confirming the browser can start when its app-data root is isolated. The probe then reported `ENOTEMPTY` while immediately deleting that temporary directory, after the browser closed. No HelpDesk pages or tests ran in this probe.
+- Updated the disposable browser-test runner to provide the isolated app-data root only to Firefox on macOS, stop services before cleanup, retry removal, and report the precise directory if cleanup still fails. The 38-scenario Firefox run is pending; Chromium and WebKit results are unchanged. This follows the macOS 27 profile-access investigation in microsoft/playwright issue #42768 without changing system privacy permissions.

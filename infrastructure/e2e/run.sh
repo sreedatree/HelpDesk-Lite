@@ -31,14 +31,32 @@ if [[ -n "$existing_containers" || -n "$existing_volumes" ]]; then
 fi
 
 temp="$(mktemp -d)"
+firefox_home=""
 api_pid=""
+remove_temporary() {
+  local path="$1"
+  for attempt in 1 2 3 4 5; do
+    if rm -rf "$path" 2>/dev/null; then
+      return 0
+    fi
+    sleep 1
+  done
+  echo "Could not remove the disposable test directory $path. Inspect it after Firefox exits." >&2
+  return 1
+}
 cleanup() {
+  local result=$?
+  trap - EXIT
   if [[ -n "$api_pid" ]]; then
     kill "$api_pid" 2>/dev/null || true
     wait "$api_pid" 2>/dev/null || true
   fi
-  rm -rf "$temp"
-  "${compose[@]}" down --volumes --remove-orphans
+  "${compose[@]}" down --volumes --remove-orphans || result=1
+  remove_temporary "$temp" || result=1
+  if [[ -n "$firefox_home" ]]; then
+    remove_temporary "$firefox_home" || result=1
+  fi
+  exit "$result"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
@@ -75,4 +93,11 @@ if [[ "$ready" != 1 ]]; then
   exit 1
 fi
 # Generated tokens stay in a private temporary log and are never CI artifacts.
-E2E_TOKENS_FILE="$temp/api.log" pnpm --dir web test:e2e "$@"
+browser_env=()
+if [[ "${E2E_BROWSER:-chromium}" == "firefox" && "$(uname -s)" == "Darwin" ]]; then
+  # macOS 27 may deny bundled Firefox access to the normal Firefox app-data root.
+  # Keep Firefox's app data apart from the temporary log containing demo tokens.
+  firefox_home="$(mktemp -d)"
+  browser_env+=(CFFIXED_USER_HOME="$firefox_home")
+fi
+env "${browser_env[@]}" E2E_TOKENS_FILE="$temp/api.log" pnpm --dir web test:e2e "$@"

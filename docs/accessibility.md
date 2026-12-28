@@ -65,6 +65,12 @@ on December 27, 2026. All eight jobs passed, including the hosted Chromium
 browser regression job. That CI workflow does not run WebKit or Firefox. Its
 frontend job reported two existing React Hook dependency warnings.
 
+The student later ran the isolated Firefox suite with a separate macOS app-data
+root: all 38 scenarios passed, including accessibility and reflow checks. The
+saved JSON report confirmed zero failures, skips or flaky tests. A separate
+Firefox-only temporary-directory cleanup warning did not affect the assertions;
+see [the browser test report](playwright-test-report.md).
+
 ## Manual acceptance checklist
 
 Use fictional accounts and the native demo UI. Do not upload real evidence.

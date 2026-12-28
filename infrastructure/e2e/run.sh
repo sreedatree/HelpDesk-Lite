@@ -54,7 +54,10 @@ cleanup() {
   "${compose[@]}" down --volumes --remove-orphans || result=1
   remove_temporary "$temp" || result=1
   if [[ -n "$firefox_home" ]]; then
-    remove_temporary "$firefox_home" || result=1
+    # macOS may protect Firefox-created app-data folders after the process exits.
+    # This separate directory never holds the demo tokens or attachment files.
+    remove_temporary "$firefox_home" || \
+      echo "The Firefox-only app-data directory remains; browser test results are unaffected." >&2
   fi
   exit "$result"
 }

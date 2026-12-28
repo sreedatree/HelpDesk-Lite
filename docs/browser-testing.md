@@ -56,10 +56,11 @@ frontend development build directory. WebKit tests the engine, not the installed
 Safari application or a physical iOS device.
 On macOS 27, the runner gives bundled Playwright Firefox a fresh app-data root
 through `CFFIXED_USER_HOME` for that test process only. A standalone launch
-probe succeeded with this setting on the student's Mac; the complete Firefox
-suite still needs to run. The runner removes the isolated directory after the
-browser exits and reports its exact path if macOS prevents cleanup. This does
-not grant Full Disk Access or use the regular Firefox profile.
+probe and all 38 Firefox scenarios passed with this setting on the student's
+Mac. The runner retries removal after the browser exits and reports its exact
+path if macOS prevents cleanup. A leftover Firefox-only app-data directory does
+not change the test result; it contains no demo tokens or attachments. This
+does not grant Full Disk Access or use the regular Firefox profile.
 The script refuses occupied ports or existing test containers/volumes rather
 than adopting them. If a previous interrupted run leaves a test volume,
 inspect the named project before choosing to remove it. Never run a broad
@@ -154,3 +155,9 @@ flaky tests or automatic retries. The final production build passed. WebKit
 testing led to explicit table arrow-key scrolling and a hydration-ready token
 form; both fixes are included in these final runs. Firefox remained blocked by
 its temporary-profile launch error, reproduced independently of this app.
+
+December 27, 2026: the student ran the revised Firefox runner on the Mac. All
+38 scenarios passed in approximately 1.2 minutes; the saved JSON report shows
+38 expected and zero unexpected, skipped or flaky tests. PostgreSQL and Docker
+cleanup succeeded. macOS retained a separate Firefox-only app-data directory;
+the runner reports its path without treating that residue as a failed assertion.

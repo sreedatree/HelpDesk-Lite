@@ -1,4 +1,4 @@
-# Application test report — December 25, 2026
+# Application test report — December 27, 2026
 
 ## Environment and scope
 
@@ -18,7 +18,7 @@ retries, so failures are investigated rather than hidden by retrying a scenario.
 | Check | Result |
 | --- | --- |
 | Playwright Chromium | Final code: 38/38 passed in 63.5 seconds; zero failures, skips or flaky tests |
-| Playwright Firefox | 37 browser scenarios blocked at launch: browser cannot open its temporary profile directory; the API-only scenario passed |
+| Playwright Firefox | 38/38 passed in 74.1 seconds with isolated macOS app data; zero failures, skips or flaky tests. Post-run Firefox-only temporary-directory cleanup reported a warning |
 | Playwright WebKit | 38/38 passed in 86.0 seconds; zero failures, skips or flaky tests |
 | Hosted GitHub Actions | All eight jobs passed on commit `349f084`, including expanded Chromium browser regressions; WebKit and Firefox are not hosted jobs |
 | Manual accessibility | Student reported the device-width, keyboard, zoom and VoiceOver checklist was all good on December 27, 2026; no separate instrumented report |
@@ -89,17 +89,22 @@ audit. Planned features such as notification preferences
 and historical analytics are not implemented and cannot be accepted by this
 suite. WebKit coverage concerns the engine, not the installed Safari app.
 
-Firefox's launch failure was reproduced on a minimal static page, both with the
-default temporary directory and `/private/tmp`, before accessing this app. Its
-JSON report records those launch failures as failed scenarios; they do not
-establish application behavior in Firefox. A successful Firefox run is still
-required for full three-engine acceptance.
+An earlier Firefox launch failed before navigating to the app, including on a
+minimal static page. That earlier JSON report recorded infrastructure failures,
+not application behavior. The December 27 run supersedes it: the student's
+terminal output and saved JSON report confirm 38 expected, zero unexpected,
+zero skipped and zero flaky results in 74.1 seconds. PostgreSQL migration head
+0028 was reached, fictional data was seeded, and the Docker container, volume
+and network were removed.
 
 On December 27, the student confirmed a standalone Firefox launch using an
 isolated `CFFIXED_USER_HOME`. The probe printed `Firefox launched`; its immediate
 temporary-directory removal encountered `ENOTEMPTY` after the browser closed.
-The disposable end-to-end runner now sets the isolated app-data root on macOS
-for Firefox only and retries cleanup after services stop. This has not yet
-established a passing Firefox application suite.
+The disposable end-to-end runner sets the isolated app-data root on macOS for
+Firefox only. The passing full run reported that macOS would not remove the
+separate Firefox-only temporary directory after five cleanup attempts. The
+directory contained app-data folders, not demo tokens or attachments. The
+runner now preserves the test result while warning with the exact leftover path;
+the database, token log and attachment directory retain strict cleanup checks.
 
 Reproduction and isolation details: [browser testing guide](browser-testing.md).

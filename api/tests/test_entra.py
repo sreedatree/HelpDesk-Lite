@@ -225,5 +225,9 @@ def test_staging_requires_auth_and_accepts_restricted_tls_database(monkeypatch):
         monkeypatch.setenv(name, str(value))
     build = MagicMock()
     monkeypatch.setattr(main, "build_engine", build)
-    asyncio.run(_startup(main))
+    async def startup():
+        application = create_app()
+        async with main.lifespan(application):
+            assert application.state.deployment == "staging"
+    asyncio.run(startup())
     build.assert_called_once_with(database)

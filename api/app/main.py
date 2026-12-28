@@ -59,6 +59,7 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
               or not url.password or dict(url.query) != {"sslmode": "verify-full"}):
             raise RuntimeError("Staging requires a remote TLS-verified helpdesk_staging database and restricted helpdesk_app role")
     engine = build_engine(database_url) if database_url else None
+    application.state.deployment = deployment
     application.state.database = engine
     try:
         yield

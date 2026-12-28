@@ -21,7 +21,8 @@ The API accepts staging mode only with Entra authentication, a separate
 authentication is forbidden in staging. The current attachment endpoints stay
 unavailable because they require local-only storage. The UI explains that
 attachments are unavailable, and the web proxy rejects attachment requests
-before forwarding tokens; do not accept files.
+before forwarding tokens. The API also rejects all attachment routes in
+staging, even if local storage is accidentally configured; do not accept files.
 
 | Component | Runtime setting | Example shape |
 | --- | --- | --- |

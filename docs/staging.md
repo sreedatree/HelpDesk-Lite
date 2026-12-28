@@ -66,3 +66,5 @@ No Azure deployment or production release is claimed by this configuration
 slice. The Docker smoke stack is still a separate packaging rehearsal.
 The configuration slice passed all eight jobs in [GitHub Actions run #17](https://github.com/sreedatree/HelpDesk-Lite/actions/runs/52197019531)
 on commit `b28e8c9`, including the production build smoke test.
+The API attachment denial also passed all eight jobs in [run #21](https://github.com/sreedatree/HelpDesk-Lite/actions/runs/52201291675)
+on commit `aacf9f0`.

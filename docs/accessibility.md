@@ -52,7 +52,13 @@ pass, then the isolated project is removed.
 
 ## Local automated result
 
-December 25, 2026: all 38 Chromium scenarios passed in approximately 1.1 minutes, including all five scenarios covering accessibility/reflow. The saved JSON report confirms zero failures, skipped or flaky tests. No axe rules were disabled. Manual and cross-browser validation remain open.
+December 25, 2026: final code passed all 38 Chromium scenarios in 63.5 seconds
+and all 38 WebKit scenarios in 86.0 seconds, including all five scenarios
+covering accessibility/reflow. The saved JSON reports confirm zero failures,
+skipped or flaky tests. No axe rules were disabled. WebKit testing found and
+verified a fix for arrow-key scrolling; the local sign-in form also waits for
+hydration before accepting input. Firefox could not launch its temporary
+profile, so Firefox and manual acceptance remain open.
 
 ## Manual acceptance checklist
 
@@ -66,6 +72,9 @@ Use fictional accounts and the native demo UI. Do not upload real evidence.
    activate buttons with Enter/Space, and scroll a focused wide table with the
    arrow keys. Confirm focus is visible, and opening and closing ticket details
    and new ticket form restores focus.
+   On macOS WebKit, use Option-Tab to include links in traversal. Horizontal
+   table scrolling uses a shared ArrowLeft/ArrowRight handler when the container
+   itself is focused; controls inside retain their own keyboard behavior.
 3. As Ari, open Manage accounts, teams, categories and Archived tickets; return
    to the queue. Check the focus movement, narrow tables and all controls.
 4. Try Chrome zoom at 200% and 400% from a desktop-width window. Confirm text,

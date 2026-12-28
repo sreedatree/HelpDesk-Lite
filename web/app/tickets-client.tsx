@@ -1,7 +1,7 @@
 "use client";
 
 import { Grid, GridColumn, type GridCustomCellProps } from "@progress/kendo-react-grid";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import type { PublicClientApplication } from "@azure/msal-browser";
 import { entraSignInError, type EntraBrowserConfig } from "./entra-config";
 import { createEntraClient, loginEntra, renewEntra, type EntraSession } from "./entra-session";
@@ -16,6 +16,7 @@ import DeadlineReminders from "./deadline-reminders";
 import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
 
 import TicketDetails from "./ticket-details";
+import { scrollTableWithKeyboard } from "./table-keyboard";
 import { priorityLabels as priorities, statusLabels as labels } from "./ticket-labels";
 
 import { defaultSort, sortLabels, ticketFilters, readTicketQuery, queuePath, lastTicketPage, operationalCountQuery,
@@ -58,7 +59,11 @@ function StatusCell({ dataItem, tdProps }: GridCustomCellProps) {
   return <td {...tdProps}><TicketStatus {...dataItem as Ticket} /></td>;
 }
 
+const subscribeToHydration = () => () => {};
+
 export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boolean; entraConfig?: EntraBrowserConfig }) {
+  // Server HTML is visible before React can handle input or form submission.
+  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const [entraClient, setEntraClient] = useState<PublicClientApplication | null>(null);
   const [entraSession, setEntraSession] = useState<EntraSession | null>(null);
   const [signInPending, setSignInPending] = useState(false);
@@ -604,8 +609,8 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
             <p>Use a Maya, Leo, Jo, Kim, or Ari token printed in the FastAPI terminal. A saved search link will be restored after sign-in.</p>
             <label htmlFor="local-token">Local Swagger token</label>
             <div className="form-row">
-              <input id="local-token" type="password" autoComplete="off" value={draft} onChange={event => setDraft(event.target.value)} required />
-              <button className="primary" type="submit">View tickets</button>
+              <input id="local-token" type="password" autoComplete="off" value={draft} onChange={event => setDraft(event.target.value)} disabled={!hydrated} required />
+              <button className="primary" type="submit" disabled={!hydrated}>View tickets</button>
             </div>
           </form>
         )) : (
@@ -724,7 +729,7 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
               <p className="notice" role="status">Loading tickets…</p> : result.items.length === 0 ?
                 <p className="notice" role="status">{search ? "No tickets match your search and filters." :
                   overdueOnly ? "No overdue tickets match this filter." : "No tickets match this filter."}</p> : (
-                  <div className="table-scroll" role="region" aria-label="Ticket results table" tabIndex={0}>
+                  <div className="table-scroll" role="region" aria-label="Ticket results table" tabIndex={0} onKeyDown={scrollTableWithKeyboard}>
                     {useKendo ? <Grid data={result.items.map(ticket => ({
                       ...ticket,
                       priorityLabel: ticket.priority ? priorities[ticket.priority] : "Awaiting triage",

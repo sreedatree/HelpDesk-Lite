@@ -17,14 +17,14 @@ retries, so failures are investigated rather than hidden by retrying a scenario.
 
 | Check | Result |
 | --- | --- |
-| Playwright Chromium | 38/38 passed in 1.1 minutes (65.1 seconds); zero failures, skips or flaky tests |
-| Playwright Firefox | Blocked before UI execution: browser cannot open its temporary profile directory |
-| Playwright WebKit | Pending |
+| Playwright Chromium | Final code: 38/38 passed in 63.5 seconds; zero failures, skips or flaky tests |
+| Playwright Firefox | 37 browser scenarios blocked at launch: browser cannot open its temporary profile directory; the API-only scenario passed |
+| Playwright WebKit | 38/38 passed in 86.0 seconds; zero failures, skips or flaky tests |
 | API pytest | 346/346 passed |
 | Frontend unit tests | 10/10 passed |
 | TypeScript | Passed |
 | ESLint | Passed; two existing React hook dependency warnings |
-| Production build | Pending |
+| Production build | Final code passed; all 19 static pages generated and routes compiled |
 
 ## Feature coverage
 
@@ -58,6 +58,22 @@ retries, so failures are investigated rather than hidden by retrying a scenario.
   scanning and races while the test runner cleans its output directory.
 - Stabilized fault injection under React development-mode effect replays;
   failure responses remain active until the explicit user retry action.
+- The keyboard test waits for the sign-in screen and uses Option-Tab on macOS
+  WebKit to include links in traversal. A separate minimal page confirmed that
+  Tab skips the link while Option-Tab focuses it; all focus assertions remain.
+
+## Application issues found and fixed
+
+WebKit did not scroll a focused overflow table when ArrowRight was pressed.
+Added a shared keyboard handler to ticket results, account, team, membership,
+category and archive table containers. ArrowLeft/ArrowRight now scroll the
+focused container; keyboard events from controls inside it are left to those
+controls. The browser regression checks scrolling in both directions.
+
+A fast WebKit sign-in also left the page on the token form after submission.
+The token input and submit button now remain disabled during server rendering
+until React has hydrated the client. Browser input waits for that enabled state,
+preventing interaction before the form's handlers are attached.
 
 ## Limits
 
@@ -69,5 +85,11 @@ load testing, screen-reader/manual accessibility checks and physical mobile
 devices are outside this run. Planned features such as notification preferences
 and historical analytics are not implemented and cannot be accepted by this
 suite. WebKit coverage concerns the engine, not the installed Safari app.
+
+Firefox's launch failure was reproduced on a minimal static page, both with the
+default temporary directory and `/private/tmp`, before accessing this app. Its
+JSON report records those launch failures as failed scenarios; they do not
+establish application behavior in Firefox. A successful Firefox run is still
+required for full three-engine acceptance.
 
 Reproduction and isolation details: [browser testing guide](browser-testing.md).

@@ -141,3 +141,10 @@ the disposable container, network and volume were removed. The earlier
 Firefox attempt recorded a browser-launch failure; WebKit and manual
 accessibility verification remain separate from Chromium acceptance.
 See [the full test report](playwright-test-report.md).
+
+Final code verification on December 25, 2026: Chromium passed 38/38 in 63.5
+seconds and WebKit passed 38/38 in 86.0 seconds, both with zero failures, skips,
+flaky tests or automatic retries. The final production build passed. WebKit
+testing led to explicit table arrow-key scrolling and a hydration-ready token
+form; both fixes are included in these final runs. Firefox remained blocked by
+its temporary-profile launch error, reproduced independently of this app.

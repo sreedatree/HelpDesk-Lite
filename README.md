@@ -66,7 +66,7 @@ The phases are delivery milestones. The ordering follows implementation dependen
 | 5. Collaboration and evidence | Complete for local development | Public replies, staff-only notes and attachment upload/download verified, including role isolation, closed-ticket behavior and search/export exclusion. Production evidence storage and scanning remain required before release. |
 | 6. Production identity and administration | **In progress** | Entra ID, account mapping, admin CRUD, role changes, team assignment/reassignment, archive/restore, operational counts and audit. |
 | 7. Quality and delivery automation | In progress | 7.1–7.5 CI, lint/audit, container, Azurite and initial browser checks passed. 7.6 passed all 38 local scenarios in Chromium, WebKit and Firefox; the expanded hosted run passed all eight jobs on commit `349f084`. The student reported manual accessibility passed. Phase 7.7 pooled connection isolation and all eight hosted jobs passed on `bb67db6`. Optional Kendo rendering and other security hardening remain. |
-| 8. First web release | Planned | Staging, telemetry, secrets, backups, recovery/rollback, deployment documentation and full role-based demo. |
+| 8. First web release | In preparation | Explicit Azure staging configuration, runtime sign-in and fail-closed production proxy are implemented for fictional data. Azure resources, live verification, telemetry, secrets, backups, recovery/rollback and full role-based demo remain. See [staging preparation](docs/staging.md). |
 | 9. Expanded experience | Later milestone | Notification settings and email, performance analytics and exports, saved widget layouts, appearance preferences, wider navigation, mobile client reusing the API. |
 
 ### Next implementation sequence

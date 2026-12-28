@@ -40,13 +40,24 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     config = EntraConfig.from_environment()
     application.state.entra_auth = EntraVerifier(config) if config else None
     database_url = getenv("DATABASE_URL")
+    deployment = getenv("HELPDESK_DEPLOYMENT", "local")
+    if deployment not in ("local", "staging"):
+        raise RuntimeError("Unknown HELPDESK_DEPLOYMENT")
+    if deployment == "staging" and (config is None or getenv("DEV_AUTH") == "1"):
+        raise RuntimeError("Staging requires Microsoft authentication and forbids demo authentication")
     if config:
         if not database_url:
             raise RuntimeError("Entra authentication requires DATABASE_URL")
         url = make_url(database_url)
-        if (url.drivername != "postgresql+psycopg" or url.host not in ("127.0.0.1", "localhost")
-                or url.database != "helpdesk_entra_dev" or url.username != "helpdesk_app" or url.query):
-            raise RuntimeError("Entra development requires the isolated local helpdesk_entra_dev database and restricted helpdesk_app role")
+        if deployment == "local":
+            if (url.drivername != "postgresql+psycopg" or url.host not in ("127.0.0.1", "localhost")
+                    or url.database != "helpdesk_entra_dev" or url.username != "helpdesk_app" or url.query):
+                raise RuntimeError("Entra development requires the isolated local helpdesk_entra_dev database and restricted helpdesk_app role")
+        elif (url.drivername != "postgresql+psycopg" or not url.host
+              or url.host in ("127.0.0.1", "localhost", "api", "postgres")
+              or url.database != "helpdesk_staging" or url.username != "helpdesk_app"
+              or not url.password or dict(url.query) != {"sslmode": "verify-full"}):
+            raise RuntimeError("Staging requires a remote TLS-verified helpdesk_staging database and restricted helpdesk_app role")
     engine = build_engine(database_url) if database_url else None
     application.state.database = engine
     try:

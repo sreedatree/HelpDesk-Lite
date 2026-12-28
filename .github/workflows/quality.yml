@@ -58,8 +58,9 @@ jobs:
       - run: node --test tests/*.test.mjs
       - run: pnpm typecheck
       - run: pnpm lint
-      # Compilation only: the development-only auth/proxy remain disabled.
+      # Runtime staging settings are not baked into this build.
       - run: pnpm build
+      - run: node scripts/check-staging-build.mjs
 
   python-quality:
     name: Python lint and dependency audit

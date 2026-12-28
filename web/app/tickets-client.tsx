@@ -79,7 +79,7 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
         if (!cancelled) setEntraClient(client);
       }).catch(() => { if (!cancelled) setSignInError("Microsoft sign-in could not initialize. Reload and try again."); });
     } catch {
-      setSignInError("Open http://localhost:3000 to sign in with Microsoft.");
+      setSignInError(`Open ${entraConfig.origin ?? "http://localhost:3000"} to sign in with Microsoft.`);
     }
     return () => { cancelled = true; };
   }, [entraConfig]);
@@ -597,7 +597,7 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
         {!token ? (entraConfig ? (
           <section className="panel sign-in" aria-label="Microsoft sign-in">
             <h2>Sign in with Microsoft</h2>
-            <p>Use an assigned development account in our Microsoft Entra directory.</p>
+            <p>Use an assigned account in our Microsoft Entra directory.</p>
             {signInError && <p role="alert">{signInError}</p>}
             <button className="primary" type="button" disabled={!entraClient || signInPending} onClick={() => void signInMicrosoft()}>
               {signInPending ? "Signing in…" : "Sign in with Microsoft"}

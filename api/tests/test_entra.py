@@ -176,3 +176,54 @@ def test_entra_startup_allows_isolated_development_database(monkeypatch):
     asyncio.run(startup())
     build.assert_called_once_with(database)
     build.return_value.dispose.assert_called_once()
+
+
+@pytest.mark.parametrize("database_url", [
+    None,
+    "postgresql+psycopg://helpdesk_app:secret@db.example.org/helpdesk_staging",
+    "postgresql+psycopg://helpdesk_app:secret@db.example.org/helpdesk_staging?sslmode=require",
+    "postgresql+psycopg://helpdesk_app:secret@127.0.0.1/helpdesk_staging?sslmode=verify-full",
+    "postgresql+psycopg://helpdesk_owner:secret@db.example.org/helpdesk_staging?sslmode=verify-full",
+    "postgresql+psycopg://helpdesk_app:secret@db.example.org/helpdesk_lite?sslmode=verify-full",
+])
+def test_staging_rejects_unsafe_database(monkeypatch, database_url):
+    from app import main
+    monkeypatch.setenv("HELPDESK_DEPLOYMENT", "staging")
+    monkeypatch.setenv("HELPDESK_AUTH_MODE", "entra")
+    monkeypatch.delenv("DEV_AUTH", raising=False)
+    for name, value in zip(("ENTRA_TENANT_ID", "ENTRA_API_CLIENT_ID", "ENTRA_SPA_CLIENT_ID"),
+                           (CONFIG.tenant, CONFIG.api_client, CONFIG.spa_client)):
+        monkeypatch.setenv(name, str(value))
+    if database_url is None:
+        monkeypatch.delenv("DATABASE_URL", raising=False)
+    else:
+        monkeypatch.setenv("DATABASE_URL", database_url)
+    build = MagicMock()
+    monkeypatch.setattr(main, "build_engine", build)
+    with pytest.raises(RuntimeError):
+        asyncio.run(_startup(main))
+    build.assert_not_called()
+
+
+async def _startup(main):
+    async with main.lifespan(create_app()):
+        pass
+
+
+def test_staging_requires_auth_and_accepts_restricted_tls_database(monkeypatch):
+    from app import main
+    monkeypatch.setenv("HELPDESK_DEPLOYMENT", "staging")
+    monkeypatch.delenv("DEV_AUTH", raising=False)
+    monkeypatch.setenv("HELPDESK_AUTH_MODE", "disabled")
+    database = "postgresql+psycopg://helpdesk_app:secret@db.example.org/helpdesk_staging?sslmode=verify-full"
+    monkeypatch.setenv("DATABASE_URL", database)
+    with pytest.raises(RuntimeError, match="Staging requires Microsoft"):
+        asyncio.run(_startup(main))
+    monkeypatch.setenv("HELPDESK_AUTH_MODE", "entra")
+    for name, value in zip(("ENTRA_TENANT_ID", "ENTRA_API_CLIENT_ID", "ENTRA_SPA_CLIENT_ID"),
+                           (CONFIG.tenant, CONFIG.api_client, CONFIG.spa_client)):
+        monkeypatch.setenv(name, str(value))
+    build = MagicMock()
+    monkeypatch.setattr(main, "build_engine", build)
+    asyncio.run(_startup(main))
+    build.assert_called_once_with(database)

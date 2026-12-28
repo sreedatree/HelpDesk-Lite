@@ -21,6 +21,7 @@ retries, so failures are investigated rather than hidden by retrying a scenario.
 | Playwright Firefox | 37 browser scenarios blocked at launch: browser cannot open its temporary profile directory; the API-only scenario passed |
 | Playwright WebKit | 38/38 passed in 86.0 seconds; zero failures, skips or flaky tests |
 | Hosted GitHub Actions | All eight jobs passed on commit `349f084`, including expanded Chromium browser regressions; WebKit and Firefox are not hosted jobs |
+| Manual accessibility | Student reported the device-width, keyboard, zoom and VoiceOver checklist was all good on December 27, 2026; no separate instrumented report |
 | API pytest | 346/346 passed |
 | Frontend unit tests | 10/10 passed |
 | TypeScript | Passed |
@@ -82,8 +83,9 @@ Passing these scenarios establishes the observed local behavior, not exhaustive
 correctness or production readiness. Live Microsoft Entra sign-in, MFA, session
 renewal and full live role acceptance require authorized interactive test
 accounts. The licensed Kendo grid, production Azure storage/scanning, deployment,
-load testing, screen-reader/manual accessibility checks and physical mobile
-devices are outside this run. Planned features such as notification preferences
+load testing and physical mobile devices are outside this run. The separate
+manual accessibility checklist was reported passed, without a measured contrast
+audit. Planned features such as notification preferences
 and historical analytics are not implemented and cannot be accepted by this
 suite. WebKit coverage concerns the engine, not the installed Safari app.
 

@@ -724,3 +724,8 @@ The student confirmed migration 0025, the rollback-only category SQL lab and cat
 
 - Independently inspected GitHub Actions run #10 on commit `349f084`: all eight jobs succeeded, including the hosted Chromium browser regressions, API tests, frontend checks, Python/frontend dependency audits, fresh migrations and RLS, container smoke and Azurite private storage. The run completed in 2m 44s. The frontend job retained two React Hook dependency warnings in `web/app/tickets-client.tsx`.
 - This confirms the expanded hosted CI gate. Local WebKit 38/38 remains separate evidence; GitHub Actions currently runs Chromium only. Manual assistive-technology/zoom review, Firefox launch resolution, Kendo rendering, live Entra role/session checks and production hardening remain open.
+
+### Phase 7.6 | Manual accessibility checkpoint (December 27, 2026)
+
+- The student reported the manual device-width, keyboard, zoom and VoiceOver checklist was all good. Record this as user-reported acceptance; no assistive-technology transcript or measured contrast audit was captured. The automated axe scans and Chromium/WebKit results are separate evidence.
+- A standalone Playwright Firefox launch attempted in the agent environment still exited before opening an application page (SIGABRT on this attempt). Docker Desktop was not running, so the isolated full suite was not started. Firefox remains unverified; investigate the browser runtime on the student's Mac before claiming three-engine acceptance.

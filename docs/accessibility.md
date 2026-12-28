@@ -69,6 +69,11 @@ frontend job reported two existing React Hook dependency warnings.
 
 Use fictional accounts and the native demo UI. Do not upload real evidence.
 
+On December 27, 2026, the student reported that the manual checklist below was
+all good. This is a user-reported acceptance checkpoint, separate from the
+automated axe and browser results; no screen-reader transcript or contrast
+measurement was captured.
+
 1. In Chrome DevTools device toolbar, try 320, 390, 768 and 1280 CSS pixels.
    Search, open the dates, change filters, view a ticket and open the new-ticket
    form. Only the ticket table should need horizontal scrolling.

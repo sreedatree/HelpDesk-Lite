@@ -20,6 +20,7 @@ retries, so failures are investigated rather than hidden by retrying a scenario.
 | Playwright Chromium | Final code: 38/38 passed in 63.5 seconds; zero failures, skips or flaky tests |
 | Playwright Firefox | 37 browser scenarios blocked at launch: browser cannot open its temporary profile directory; the API-only scenario passed |
 | Playwright WebKit | 38/38 passed in 86.0 seconds; zero failures, skips or flaky tests |
+| Hosted GitHub Actions | All eight jobs passed on commit `349f084`, including expanded Chromium browser regressions; WebKit and Firefox are not hosted jobs |
 | API pytest | 346/346 passed |
 | Frontend unit tests | 10/10 passed |
 | TypeScript | Passed |

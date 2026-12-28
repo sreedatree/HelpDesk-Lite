@@ -60,6 +60,11 @@ verified a fix for arrow-key scrolling; the local sign-in form also waits for
 hydration before accepting input. Firefox could not launch its temporary
 profile, so Firefox and manual acceptance remain open.
 
+The expanded GitHub Actions run #10 for commit `349f084` completed successfully
+on December 27, 2026. All eight jobs passed, including the hosted Chromium
+browser regression job. That CI workflow does not run WebKit or Firefox. Its
+frontend job reported two existing React Hook dependency warnings.
+
 ## Manual acceptance checklist
 
 Use fictional accounts and the native demo UI. Do not upload real evidence.

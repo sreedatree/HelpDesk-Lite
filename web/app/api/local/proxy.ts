@@ -20,6 +20,9 @@ export async function forwardLocalRequest(request: NextRequest, resource: "ticke
       spaClient: process.env.ENTRA_SPA_CLIENT_ID ?? "" }))) {
     return NextResponse.json({ detail: "Staging configuration unavailable." }, { status: 503 });
   }
+  if (staging && resource.includes("/attachments")) {
+    return NextResponse.json({ detail: "File attachments are unavailable in staging." }, { status: 503 });
+  }
 
   const authorization = request.headers.get("authorization");
   if (!authorization?.startsWith("Bearer ")) {

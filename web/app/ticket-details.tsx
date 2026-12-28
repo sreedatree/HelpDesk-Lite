@@ -49,11 +49,12 @@ const actionMessages: Record<TicketAction, string> = {
 };
 
 export default function TicketDetails({
-  id, token, viewer, onClose, onChanged, onOpenRelated, onFollowupSaved, onArchived,
+  id, token, viewer, attachmentsEnabled, onClose, onChanged, onOpenRelated, onFollowupSaved, onArchived,
 }: {
   id: string;
   token: string;
   viewer: { id: string; role: string } | null;
+  attachmentsEnabled: boolean;
   onClose: () => void;
   onChanged: () => void;
   onArchived: () => void;
@@ -329,8 +330,9 @@ export default function TicketDetails({
         </div>}
         <h3>Description</h3>
         <p className="ticket-description">{ticket.description}</p>
-        <TicketAttachments key={`attachments-${ticket.id}-${viewer?.id}`} id={ticket.id} token={token}
+        {attachmentsEnabled ? <TicketAttachments key={`attachments-${ticket.id}-${viewer?.id}`} id={ticket.id} token={token}
           canUpload={Boolean(viewer && ticket.status !== "closed")} busy={action !== null} />
+          : <p>File attachments are unavailable in staging.</p>}
         <TicketComments key={ticket.id} id={ticket.id} token={token}
           canReply={Boolean(viewer && ticket.status !== "closed")} busy={action !== null} />
         {(viewer?.role === "agent" || viewer?.role === "admin") &&

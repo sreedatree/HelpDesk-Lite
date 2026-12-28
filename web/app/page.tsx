@@ -34,5 +34,6 @@ export default async function Page() {
   if ((mode !== "disabled" && mode !== "entra") || (config && !isEntraConfig(config))) {
     return <main><h1>HelpDesk Lite</h1><p>Identity configuration is incomplete. Check the development environment.</p></main>;
   }
-  return <TicketsPage useKendo={process.env.HELPDESK_KENDO === "1"} entraConfig={config} />;
+  return <TicketsPage useKendo={process.env.HELPDESK_KENDO === "1"} entraConfig={config}
+    attachmentsEnabled={!staging} />;
 }

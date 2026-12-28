@@ -61,7 +61,9 @@ function StatusCell({ dataItem, tdProps }: GridCustomCellProps) {
 
 const subscribeToHydration = () => () => {};
 
-export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boolean; entraConfig?: EntraBrowserConfig }) {
+export default function TicketsPage({ useKendo, entraConfig, attachmentsEnabled }: {
+  useKendo: boolean; entraConfig?: EntraBrowserConfig; attachmentsEnabled: boolean;
+}) {
   // Server HTML is visible before React can handle input or form submission.
   const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const [entraClient, setEntraClient] = useState<PublicClientApplication | null>(null);
@@ -587,6 +589,7 @@ export default function TicketsPage({ useKendo, entraConfig }: { useKendo: boole
         </p>}
         {token && showForm && <NewTicketForm token={token} onCancel={closeForm} onSaved={showSavedTicket} />}
         {token && selectedTicket && <TicketDetails key={selectedTicket} id={selectedTicket}
+          attachmentsEnabled={attachmentsEnabled}
           token={token} viewer={viewer} onClose={closeDetails} onArchived={() => { setSelectedTicket(null); setSaved(null); setShowArchive(true); setRefresh(n => n + 1); }} onChanged={() => setRefresh(value => value + 1)}
           onOpenRelated={setSelectedTicket} onFollowupSaved={ticket => {
             showSavedTicket(ticket);

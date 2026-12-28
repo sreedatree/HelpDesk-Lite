@@ -19,7 +19,9 @@ The API accepts staging mode only with Entra authentication, a separate
 `helpdesk_staging` database, the restricted `helpdesk_app` role, a password and
 `sslmode=verify-full`. Schema migrations use a different owner identity. Demo
 authentication is forbidden in staging. The current attachment endpoints stay
-unavailable there because they require local-only storage; do not accept files.
+unavailable because they require local-only storage. The UI explains that
+attachments are unavailable, and the web proxy rejects attachment requests
+before forwarding tokens; do not accept files.
 
 | Component | Runtime setting | Example shape |
 | --- | --- | --- |

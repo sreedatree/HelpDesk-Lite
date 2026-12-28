@@ -38,6 +38,12 @@ async function check(environment, expectedPage, expectedProxy) {
     assert.match(await response.text(), expectedPage);
     const proxy = await fetch(`${address}/api/local/me`);
     assert.equal(proxy.status, expectedProxy);
+    if (environment.HELPDESK_DEPLOYMENT === "staging" && expectedProxy === 401) {
+      const attachments = await fetch(`${address}/api/local/tickets/20000000-0000-4000-8000-000000000004/attachments`, {
+        headers: { authorization: "Bearer fictional-token" },
+      });
+      assert.equal(attachments.status, 503, "Staging must not forward attachment requests.");
+    }
     if (expectedProxy === 503) {
       const invalid = await fetch(`${address}/api/local/me`, { headers: { authorization: "Bearer fictional-token" } });
       assert.equal(invalid.status, 503, "A token must never be forwarded with incomplete staging configuration.");

@@ -484,3 +484,49 @@ test("admin teams, categories, details and archive pass mobile reflow and axe ch
     await page.getByRole("button", { name: screen === "Archived tickets" ? "Back to tickets" : "Back to ticket queue", exact: true }).click();
   }
 });
+
+test("ticket activity timeline summarizes changes, expands technical details, pages and stays admin-only", async ({ page, request }) => {
+  const created = await createTicket(request, unique("timeline"));
+  const auditPath = `/api/local/tickets/${created.id}/audit`;
+  await page.route(url => url.pathname === auditPath, route => route.fulfill({
+    status: 503, contentType: "application/json", body: JSON.stringify({ detail: "Audit storage is unavailable." }),
+  }), { times: 1 });
+  await openTicket(page, "Ari", created.title);
+  const audit = page.getByRole("region", { name: "Audit history", exact: true });
+  await expect(audit.getByRole("alert")).toHaveText("Audit storage is unavailable.");
+  await audit.getByRole("button", { name: "Retry audit history" }).click();
+  await expect(audit.getByText("No audit events on this page.")).toBeVisible();
+
+  await act(request, "Ari", created.id, "assign", { assignee_id: ids.Jo });
+  for (let index = 0; index < 25; index++) {
+    await act(request, "Ari", created.id, "priority", { priority: index % 2 === 0 ? "high" : "low" });
+  }
+  await openTicket(page, "Ari", created.title);
+  const events = audit.getByRole("listitem");
+  await expect(events).toHaveCount(25);
+  await expect(events.first()).toContainText("Changed priority by Ari");
+  await expect(events.first().getByText("Low", { exact: true })).toBeVisible();
+  await expect(events.first().getByText("High", { exact: true })).toBeVisible();
+  await expect(events.first().locator("time")).toHaveAttribute("datetime", /T/);
+  const technical = events.first().locator("details");
+  await expect(technical.locator("pre")).not.toBeVisible();
+  await technical.locator("summary").focus();
+  await technical.locator("summary").press("Enter");
+  await expect(technical.locator("pre")).toBeVisible();
+  await expect(technical.locator("pre")).toContainText('"priority"');
+  await audit.getByRole("button", { name: "Next" }).click();
+  await expect(events).toHaveCount(1);
+  await expect(events.first()).toContainText("Assigned by Ari");
+  await expect(events.first().getByText("Unassigned", { exact: true })).toBeVisible();
+  await expect(events.first().getByText("Jo", { exact: true })).toBeVisible();
+  await expect(events.first().locator("pre")).not.toBeVisible();
+  await audit.getByRole("button", { name: "Previous" }).click();
+  await expect(events).toHaveCount(25);
+
+  await openTicket(page, "Maya", created.title);
+  await expect(audit).toHaveCount(0);
+  expect((await request.get(auditPath, { headers: headers("Maya") })).status()).toBe(403);
+  await openTicket(page, "Jo", created.title);
+  await expect(audit).toHaveCount(0);
+  expect((await request.get(auditPath, { headers: headers("Jo") })).status()).toBe(403);
+});

@@ -36,6 +36,14 @@ async function check(environment, expectedPage, expectedProxy) {
     assert.ok(response, "The production server did not start.");
     assert.equal(response.status, 200);
     assert.match(await response.text(), expectedPage);
+    // All workspace routes share the same runtime identity boundary, including
+    // deep links that bypass the original root page.
+    for (const path of ["/tickets", "/tickets/20000000-0000-4000-8000-000000000004",
+      "/dashboard", "/admin/accounts", "/settings"]) {
+      const deepLink = await fetch(address + path);
+      assert.equal(deepLink.status, 200, path);
+      assert.match(await deepLink.text(), expectedPage, path);
+    }
     const proxy = await fetch(`${address}/api/local/me`);
     assert.equal(proxy.status, expectedProxy);
     if (environment.HELPDESK_DEPLOYMENT === "staging" && expectedProxy === 401) {

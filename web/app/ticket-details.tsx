@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import TicketAttachments from "./ticket-attachments";
 import TicketAudit from "./ticket-audit";
+import { TimelineEntry } from "./activity-timeline";
 import TicketComments from "./ticket-comments";
 import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
 import { impactLabels, priorityLabels, statusLabels } from "./ticket-labels";
@@ -233,8 +234,8 @@ export default function TicketDetails({
   return (
     <section className="panel ticket-details" aria-labelledby="ticket-details-heading">
       <div className="heading">
-        <h2 id="ticket-details-heading" ref={heading} tabIndex={-1}>{ticket?.title ?? "Ticket details"}</h2>
-        <button type="button" onClick={onClose}>Back to tickets</button>
+        <h1 id="ticket-details-heading" ref={heading} tabIndex={-1}>{ticket?.title ?? "Ticket details"}</h1>
+        <button type="button" onClick={onClose}><span aria-hidden="true">← </span>Back to tickets</button>
       </div>
       {actionMessage && <p role="status">{actionMessage}</p>}
       {error ? <div role="alert">
@@ -338,23 +339,22 @@ export default function TicketDetails({
         {(viewer?.role === "agent" || viewer?.role === "admin") &&
           <TicketComments key={`internal-${ticket.id}`} id={ticket.id} token={token} internal
             canReply={ticket.status !== "closed"} busy={action !== null} />}
-        {publicHistory.length > 0 ? <section aria-labelledby="resolution-history-heading">
+        {publicHistory.length > 0 ? <section className="ticket-activity" aria-labelledby="resolution-history-heading">
           <h3 id="resolution-history-heading">Resolution history</h3>
-          <ol className="resolution-history">
-            {publicHistory.map(entry => <li key={entry.id}>
-              <strong>{entry.kind === "resolved" ? "Resolved" : "Reopened"} by {entry.actor_name}</strong>{" · "}
-              <time dateTime={entry.occurred_at}>{new Date(entry.occurred_at).toLocaleString()}</time>
-              {entry.public_summary && <p className="ticket-description">{entry.public_summary}</p>}
-            </li>)}
+          <p className="timeline-caption">Public updates · Newest first</p>
+          <ol className="activity-timeline" role="list">
+            {publicHistory.map(entry => <TimelineEntry key={entry.id}
+              title={`${entry.kind === "resolved" ? "Resolved" : "Reopened"} by ${entry.actor_name}`} occurredAt={entry.occurred_at}>
+              {entry.public_summary && <p className="ticket-description timeline-summary">{entry.public_summary}</p>}
+            </TimelineEntry>)}
           </ol>
-        </section> : history.length > 0 ? <section aria-labelledby="resolution-history-heading">
+        </section> : history.length > 0 ? <section className="ticket-activity" aria-labelledby="resolution-history-heading">
           <h3 id="resolution-history-heading">Resolution history</h3>
-          <ol className="resolution-history">
-            {history.map(entry => <li key={entry.cycle_no}>
-              <strong>Cycle {entry.cycle_no}</strong>{" · "}
-              <time dateTime={entry.closed_at}>{new Date(entry.closed_at).toLocaleString()}</time>
-              <p className="ticket-description">{entry.public_summary}</p>
-            </li>)}
+          <p className="timeline-caption">Public updates · Newest first</p>
+          <ol className="activity-timeline" role="list">
+            {history.map(entry => <TimelineEntry key={entry.cycle_no} title={`Cycle ${entry.cycle_no}`} occurredAt={entry.closed_at}>
+              <p className="ticket-description timeline-summary">{entry.public_summary}</p>
+            </TimelineEntry>)}
           </ol>
         </section> : ticket.resolution && <section aria-label="Public resolution">
           <h3>Public resolution</h3>

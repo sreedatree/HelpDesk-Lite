@@ -3,7 +3,7 @@ import "server-only";
 import { NextRequest, NextResponse } from "next/server";
 import { isEntraConfig, isStagingOrigin } from "../../entra-config";
 
-export async function forwardLocalRequest(request: NextRequest, resource: "tickets" | "categories" | "me" | "deadline-reminders" | "deadline-reminders/check" | "deadline-escalations" | `tickets/${string}` | "admin/accounts" | `admin/accounts/${string}` | "admin/teams" | `admin/teams/${string}` | "admin/categories" | `admin/categories/${string}`) {
+export async function forwardLocalRequest(request: NextRequest, resource: "tickets" | "categories" | "me" | "me/preferences" | "deadline-reminders" | "deadline-reminders/check" | "deadline-escalations" | `tickets/${string}` | "admin/accounts" | `admin/accounts/${string}` | "admin/teams" | `admin/teams/${string}` | "admin/categories" | `admin/categories/${string}`) {
   const deployment = process.env.HELPDESK_DEPLOYMENT ?? "local";
   const staging = deployment === "staging" && process.env.NODE_ENV === "production";
   if (deployment !== "local" && !staging) return NextResponse.json({ detail: "Deployment configuration unavailable." }, { status: 503 });

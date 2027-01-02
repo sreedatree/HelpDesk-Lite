@@ -1,8 +1,10 @@
-import TicketsPage from "./tickets-client";
+import { SessionProvider } from "../workspace-session";
+import { WorkspacePreferencesProvider } from "../workspace-preferences";
+import WorkspaceShell from "../workspace-shell";
 import { connection } from "next/server";
-import { isEntraConfig, isStagingOrigin } from "./entra-config";
+import { isEntraConfig, isStagingOrigin } from "../entra-config";
 
-export default async function Page() {
+export default async function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   // Runtime configuration must be read after build when one image is promoted.
   await connection();
   const deployment = process.env.HELPDESK_DEPLOYMENT ?? "local";
@@ -34,6 +36,6 @@ export default async function Page() {
   if ((mode !== "disabled" && mode !== "entra") || (config && !isEntraConfig(config))) {
     return <main><h1>HelpDesk Lite</h1><p>Identity configuration is incomplete. Check the development environment.</p></main>;
   }
-  return <TicketsPage useKendo={process.env.HELPDESK_KENDO === "1"} entraConfig={config}
-    attachmentsEnabled={!staging} />;
+  return <SessionProvider useKendo={process.env.HELPDESK_KENDO === "1"} entraConfig={config}
+    attachmentsEnabled={!staging}><WorkspacePreferencesProvider><WorkspaceShell>{children}</WorkspaceShell></WorkspacePreferencesProvider></SessionProvider>;
 }

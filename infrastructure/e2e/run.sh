@@ -5,6 +5,14 @@ cd "$(dirname "$0")/../.."
 root="$(pwd)"
 python="$root/api/.venv/bin/python"
 compose=(docker compose -p helpdesk-lite-e2e -f compose.e2e.yaml)
+preview=0
+if [[ "${1:-}" == "--preview" ]]; then
+  if [[ "$#" != 1 ]]; then
+    echo "Use --preview by itself; Playwright arguments are for test runs only." >&2
+    exit 2
+  fi
+  preview=1
+fi
 
 command -v docker >/dev/null
 command -v pnpm >/dev/null
@@ -95,12 +103,23 @@ if [[ "$ready" != 1 ]]; then
   echo "The disposable API did not become ready. Check ports and dependencies." >&2
   exit 1
 fi
+# Interactive preview uses the same disposable database and cleanup as the tests.
+if [[ "$preview" == 1 ]]; then
+  printf '\nHelpDesk Lite preview: http://127.0.0.1:13001\n'
+  printf 'Copy one fictional account token below into the local sign-in form.\n'
+  grep -E '^(Maya|Leo|Jo|Kim|Ari) Swagger token: [A-Za-z0-9_-]+$' "$temp/api.log"
+  printf '\nKeep this Terminal open. Press Ctrl+C to stop and discard preview data.\n\n'
+  env HELPDESK_DEPLOYMENT=local HELPDESK_AUTH_MODE=disabled HELPDESK_KENDO=0 NEXT_TELEMETRY_DISABLED=1 \
+    pnpm --dir web exec next dev --hostname 127.0.0.1 --port 13001
+  exit 0
+fi
 # Generated tokens stay in a private temporary log and are never CI artifacts.
-browser_env=()
+# macOS Bash 3.2 treats an empty array expansion as unbound under set -u.
+browser_env=(E2E_TOKENS_FILE="$temp/api.log")
 if [[ "${E2E_BROWSER:-chromium}" == "firefox" && "$(uname -s)" == "Darwin" ]]; then
   # macOS 27 may deny bundled Firefox access to the normal Firefox app-data root.
   # Keep Firefox's app data apart from the temporary log containing demo tokens.
   firefox_home="$(mktemp -d)"
   browser_env+=(CFFIXED_USER_HOME="$firefox_home")
 fi
-env "${browser_env[@]}" E2E_TOKENS_FILE="$temp/api.log" pnpm --dir web test:e2e "$@"
+env "${browser_env[@]}" pnpm --dir web test:e2e "$@"

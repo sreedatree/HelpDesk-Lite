@@ -2,9 +2,9 @@
 
 **Current checkpoint: January 2, 2027** · [Repository](https://github.com/sreedatree/HelpDesk-Lite)
 
-**Git checkpoint:** Local branch `feature/ci-quality`. Redesign implementation commits: `6798996` (owner-scoped preferences API and migration), `47ddd89` (workspace navigation, timeline and appearance). The documentation checkpoint follows these commits; no merge, push or new hosted run is implied. Existing untracked Postman directories are intentionally excluded.
+**Git checkpoint:** [PR #27](https://github.com/sreedatree/HelpDesk-Lite/pull/27) merged into `develop` at `790b792`. Local `develop` is synchronized with `origin/develop`; the new `feature/analytics-reporting` branch starts from this verified baseline. `main` remains at `a30d472`. Existing untracked Postman directories remain excluded.
 
-**Database migration head:** `0029_workspace_preferences` in source; last verified live demo head `0028_ticket_archive`. Actual 0029 migration and role isolation checks remain pending. Live Entra acceptance remains separate.
+**Database migration head:** `0029_workspace_preferences` verified in disposable hosted CI with owner isolation checks. The persistent local demo was last verified at 0028; live Entra acceptance remains separate.
 
 ## Current stopping point
 
@@ -41,15 +41,21 @@
 - The audit reported six advisories (five moderate, one low) in `glob`, `minimatch`, and `@isaacs/nonrecursive-glob-match`. Scoped overrides resolve `glob` 14 to 15.0.14, `minimatch` 11 to 11.0.25 and the helper 1 to 1.1.11. No audit exclusions or severity downgrades. Regenerated the lockfile; local `pnpm audit` reports no known vulnerabilities and frozen lockfile-only install passed. Glob crosses a major version; optional licensed Kendo compatibility remains to be verified.
 - Rerun the full hosted checks after pushing the fixes; keep PR open until green. TypeScript, ESLint and Playwright discovery (45 cases) passed with the existing local installation. The patched lockfile is verified by the audit but the existing local node_modules still contains the older resolved packages; a clean CI installation and runtime check remain necessary. Docker socket access was denied to the agent. Full local Docker/browser rerun, live Entra and other browser checks remain pending.
 
-## Remaining next steps: workspace redesign
+### Hosted acceptance and merge (January 2, 2027)
+
+- Verified the [push quality run](https://github.com/sreedatree/HelpDesk-Lite/actions/runs/53341508894) and [pull-request quality run](https://github.com/sreedatree/HelpDesk-Lite/actions/runs/53341516839) on `d583f69`: all eight jobs succeeded in each workflow, including Chromium (expanded 45-scenario suite), clean dependency installation and audit, migration/RLS and container/storage smoke checks. Both jobs in the [publish workflow](https://github.com/sreedatree/HelpDesk-Lite/actions/runs/53341508905) also succeeded.
+- PR #27 is merged into development at `790b792`. This closes the redesign's hosted acceptance checkpoint, not its outstanding manual, optional Kendo, updated cross-browser or live Entra acceptance. No production deployment or promotion to main was performed.
+- Next feature branch: `feature/analytics-reporting`. Plan the role-scoped metrics, date ranges, permissions, UI and acceptance criteria before implementation.
+
+## Redesign checkpoint and remaining verification
 
 Design decisions: modern minimal, single violet brand accent, collapsible navigation, dedicated ticket pages in the same browser tab, readable timeline with expandable authorized details, and persisted user preferences.
 
 1. Completed: inspect `web/app/AGENTS.md`, existing session functions, page runtime guards, query persistence, ticket and admin components, styles and browser tests.
 2. Implemented, Chromium accepted (live Entra/staging smoke pending): move the session lifecycle into a shared layer that survives in-app navigation; preserve Microsoft token renewal/expiry, local test tokens, account switching and fail-closed runtime configuration. Do not put access tokens in URLs or preference storage.
 3. Implemented, Chromium accepted (manual and cross-browser review pending): introduce a shared shell and dedicated routes for Dashboard, Tickets, ticket details, admin management and Settings. Keep role-specific entry points and backend authorization; an inaccessible ticket must remain inaccessible by direct URL. Return to the previous filtered queue and restore sensible keyboard focus. Reuse existing details/actions and related-ticket/follow-up behavior.
-4. Implemented, browser acceptance pending: improve the activity timeline using existing authorized event sources. Keep raw audit admin-only and internal notes staff-only. Preserve chronological order, labels and timestamps; handle loading, empty states and pagination.
-5. Implemented, browser and database acceptance pending: appearance and workspace preferences (system/light/dark, density, sidebar collapse), current-user API, owner-only storage, responsive navigation and keyboard focus. Test cross-account isolation, refresh, sign-in, defaults and theme contrast.
+4. Implemented, hosted Chromium accepted: improve the activity timeline using existing authorized event sources. Keep raw audit admin-only and internal notes staff-only. Preserve chronological order, labels and timestamps; handle loading, empty states and pagination.
+5. Implemented, hosted Chromium and disposable database acceptance verified: appearance and workspace preferences (system/light/dark, density, sidebar collapse), current-user API, owner-only storage, responsive navigation and keyboard focus. Test cross-account isolation, refresh, sign-in, defaults and theme contrast.
 6. Run frontend type/lint/unit/build checks and browser regressions, plus API/database isolation checks for any new preference storage. Verify mobile reflow, contrast, reduced motion, direct links, browser Back, filter persistence and existing role workflows. Record actual results separately from planned tests.
 7. Update the primary README, this handover and the learning log at every substantive milestone. Update API/database references and related docs when their contracts change. Keep secrets, local Postman folders and unrelated changes out of commits.
 

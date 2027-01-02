@@ -28,6 +28,7 @@ from app.ticket_audit import router as audit_router
 from app.ticket_comments import router as comments_router
 from app.ticket_internal_notes import router as internal_notes_router
 from app.tickets import router as tickets_router
+from app.workspace_preferences import router as preferences_router
 
 request_logger = logging.getLogger("uvicorn.error")
 
@@ -132,6 +133,7 @@ def create_app() -> FastAPI:
     application.include_router(attachments_router)
     application.include_router(categories_router)
     application.include_router(identity_router)
+    application.include_router(preferences_router)
     application.include_router(accounts_router)
     application.include_router(teams_router)
     application.include_router(admin_categories_router)

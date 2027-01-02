@@ -1,2 +1,8 @@
 allowBuilds:
   '@progress/kendo-licensing': false
+# Security advisories in Kendo's transitive glob dependencies (January 2027).
+# Keep unrelated major versions, such as ESLint's minimatch 3, unchanged.
+overrides:
+  'glob@14': 15.0.14
+  'minimatch@11': 11.0.25
+  '@isaacs/nonrecursive-glob-match@1': 1.1.11

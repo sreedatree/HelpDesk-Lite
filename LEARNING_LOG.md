@@ -169,3 +169,9 @@ I opened the updated preview and reviewed the combined design. I am happy with h
 I organized the changes into separate commits for the preference database and API, the workspace redesign and tests, and the project documentation. I also kept a copy of my earlier technical learning log so that none of my original progress is lost. This helped me see why it is useful to separate changes by purpose instead of putting everything into one commit.
 
 The last confirmed full browser run passed 42 tests. The expanded suite now has 45 tests, but listing those tests is not the same as running them. I still need to run the whole suite with the new database update, check account isolation and test the other browsers and live Microsoft sign-in before treating this as fully verified. My visual approval is a checkpoint rather than a production release.
+
+## January 2, 2027 | Learning from my pull request checks
+
+I opened a pull request to bring my redesign into the development branch. I learned that GitHub automatically checks the changes before I merge them. Most checks passed, including the database setup, and 40 of the 45 browser tests passed. Four tests caught a mismatch between the words on the theme button and the name used by assistive technology. Another test had trouble simulating the audit history being unavailable. We made the button's name match its visible text and improved the way the test simulates an outage, without removing the checks.
+
+The security check also found six issues in libraries that are included indirectly by other libraries in my project. I learned that I need to watch those dependencies too, even when I haven't changed their code myself. We updated the affected versions in the lockfile rather than turning the security check off. The local audit now reports no known vulnerabilities. I still need to confirm the updated browser tests and all the hosted checks pass before merging.

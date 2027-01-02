@@ -62,7 +62,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
           })}
         </nav>
         <div className="workspace-account">
-          <button type="button" className="theme-toggle" aria-label="Toggle light or dark mode" title="Toggle light or dark mode" disabled={loading || saving} onClick={() => {
+          <button type="button" className="theme-toggle" aria-label="Toggle theme (light or dark mode)" title="Toggle theme (light or dark mode)" disabled={loading || saving} onClick={() => {
             const dark = preferences.theme === "dark" || (preferences.theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
             void save({ theme: dark ? "light" : "dark" });
           }}><span aria-hidden="true">◐</span> <span className="nav-label">Toggle theme</span></button>

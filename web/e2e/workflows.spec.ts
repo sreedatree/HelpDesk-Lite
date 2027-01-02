@@ -488,12 +488,15 @@ test("admin teams, categories, details and archive pass mobile reflow and axe ch
 test("ticket activity timeline summarizes changes, expands technical details, pages and stays admin-only", async ({ page, request }) => {
   const created = await createTicket(request, unique("timeline"));
   const auditPath = `/api/local/tickets/${created.id}/audit`;
-  await page.route(url => url.pathname === auditPath, route => route.fulfill({
+  // Keep the outage active until observed; React may abort and repeat an initial fetch.
+  let auditUnavailable = true;
+  await page.route(url => url.pathname === auditPath, route => auditUnavailable ? route.fulfill({
     status: 503, contentType: "application/json", body: JSON.stringify({ detail: "Audit storage is unavailable." }),
-  }), { times: 1 });
+  }) : route.continue());
   await openTicket(page, "Ari", created.title);
   const audit = page.getByRole("region", { name: "Audit history", exact: true });
   await expect(audit.getByRole("alert")).toHaveText("Audit storage is unavailable.");
+  auditUnavailable = false;
   await audit.getByRole("button", { name: "Retry audit history" }).click();
   await expect(audit.getByText("No audit events on this page.")).toBeVisible();
 

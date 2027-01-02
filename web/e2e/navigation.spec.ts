@@ -134,7 +134,7 @@ test("appearance preferences persist across navigation, refresh and independent 
     await expect(workspace).toHaveAttribute("data-collapsed", "false");
     await page.emulateMedia({ colorScheme: "dark" });
     await expect(workspace).toHaveCSS("color-scheme", "dark");
-    await page.getByRole("button", { name: "Toggle light or dark mode" }).click();
+    await page.getByRole("button", { name: "Toggle theme (light or dark mode)" }).click();
     await expect(workspace).toHaveAttribute("data-theme", "light");
     await expect(workspace).toHaveCSS("color-scheme", "light");
     await expect.poll(async () => (await api(request, "Leo", path)).theme).toBe("light");

@@ -11,10 +11,10 @@ on temporary Ubuntu runners. New changes to the same ref cancel obsolete runs.
 | Frontend checks | The frozen pnpm dependency graph installs, Node tests pass, TypeScript and ESLint checks pass, and Next.js compiles. |
 | Python lint and dependency audit | Ruff checks application and test code; pip-audit checks the locked application, developer-tool and local storage SDK dependencies. |
 | Frontend dependency audit | pnpm audits the locked frontend graph, including development dependencies. |
-| Fresh migrations and RLS | All Alembic revisions apply to two empty PostgreSQL 18 databases and the SQL permission/rollback labs pass with fictional data. |
+| Fresh migrations and RLS | All Alembic revisions apply to two empty PostgreSQL 18 databases; SQL permission/rollback labs and the real pooled-connection identity isolation check run with fictional data. |
 | Container packaging smoke test | Builds the API and web images, initializes PostgreSQL, migrates, verifies RLS and checks the fail-closed HTTP endpoints (Phase 7.3; hosted acceptance reported). |
 | Azurite private storage smoke test | Builds the isolated Azure SDK probe, verifies private object access, integrity, create-scoped SAS and cleanup (Phase 7.4; hosted acceptance reported). |
-| Chromium browser regressions | Starts a separate migrated and seeded PostgreSQL test database, real FastAPI demo server and Next.js development server; runs 38 Playwright scenarios with fictional accounts in the expanded suite (four Phase 7.5 scenarios accepted locally and on CI; all 38 scenarios passed locally in Chromium; expanded hosted acceptance pending). |
+| Chromium browser regressions | Starts a separate migrated and seeded PostgreSQL test database, real FastAPI demo server and Next.js development server; runs 38 Playwright scenarios with fictional accounts. The expanded hosted job succeeded in run #10 on commit `349f084`. |
 
 The database job starts a fresh PostgreSQL service container, creates a schema owner
 and a separate non-superuser runtime role, applies migrations as the owner, and

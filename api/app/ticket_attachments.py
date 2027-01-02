@@ -34,6 +34,8 @@ class AttachmentPage(BaseModel):
 
 
 def resources(request: Request):
+    if getattr(request.app.state, "deployment", "local") == "staging":
+        raise HTTPException(503, "Attachments are unavailable in staging.")
     engine = request.app.state.database
     storage = getattr(request.app.state, "attachment_storage", None)
     if engine is None or not isinstance(storage, LocalAttachmentStorage):

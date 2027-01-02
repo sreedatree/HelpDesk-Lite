@@ -3,10 +3,12 @@
 Playwright drives a real Chromium browser the same way a user interacts with the
 site. Unlike a unit test of a query helper, an end-to-end test checks the actual
 UI, Next.js proxy, FastAPI endpoints and PostgreSQL row-level security together.
-The suite contains 38 scenarios using fictional demo accounts only: four original
+The previously accepted suite contained 38 scenarios using fictional demo accounts only: four original
 role regressions, four baseline accessibility/reflow checks, 24 workflow checks
 and six queue/export/authorization checks. The baseline accessibility scenarios
 are described in [accessibility testing](accessibility.md).
+
+The workspace redesign adds four navigation scenarios (42 total): ticket route and queue-return/focus preservation, direct ticket links and account switching, sidebar/dashboard/settings/admin route authorization, and slow navigation while a search is pending. All 42 passed in Chromium on January 2, 2027; updated Firefox and WebKit runs are still pending. The subsequent ticket timeline increment adds one workflow scenario (43 total), covering empty/retry, friendly changes, keyboard disclosure, paging and direct role denials. Its full run is pending.
 
 | Scenario | Expected behavior |
 | --- | --- |
@@ -38,7 +40,7 @@ create it using your Python 3.14 interpreter and install the lock:
 `python3.14 -m venv api/.venv`, then
 `api/.venv/bin/python -m pip install -r api/requirements-dev.lock`.
 
-Expected result: 38 passing Chromium scenarios and removal of the disposable
+Expected result: 45 passing Chromium scenarios and removal of the disposable
 database, temporary credentials and temporary attachment files. The runner accepts
 Playwright arguments, for example `bash infrastructure/e2e/run.sh --grep 'attachment'`.
 
@@ -54,10 +56,21 @@ E2E_BROWSER=webkit bash infrastructure/e2e/run.sh
 Run these commands sequentially; each requires exclusive test ports and the
 frontend development build directory. WebKit tests the engine, not the installed
 Safari application or a physical iOS device.
+On macOS 27, the runner gives bundled Playwright Firefox a fresh app-data root
+through `CFFIXED_USER_HOME` for that test process only. A standalone launch
+probe and all 38 Firefox scenarios passed with this setting on the student's
+Mac. The runner retries removal after the browser exits and reports its exact
+path if macOS prevents cleanup. A leftover Firefox-only app-data directory does
+not change the test result; it contains no demo tokens or attachments. This
+does not grant Full Disk Access or use the regular Firefox profile.
 The script refuses occupied ports or existing test containers/volumes rather
 than adopting them. If a previous interrupted run leaves a test volume,
 inspect the named project before choosing to remove it. Never run a broad
 Docker volume prune for these tests.
+
+## Interactive preview
+
+Run `bash infrastructure/e2e/run.sh --preview` from the repository root with Docker Desktop running and the existing dependencies installed. It uses the same disposable database, fictional accounts and port safeguards, starts Next.js on `http://127.0.0.1:13001` instead of Playwright, and prints only the temporary fictional demo tokens in the local Terminal. Sign in with one token; switch accounts to review different roles. Keep the Terminal open and press Ctrl+C to stop and discard the preview data. Do not use real data or run the test suite concurrently. This option passed Bash syntax/argument checks; the student successfully opened the interactive preview and approved the combined visual design. Full automated and targeted manual acceptance remains separate.
 
 ## Where the files live
 
@@ -141,3 +154,30 @@ the disposable container, network and volume were removed. The earlier
 Firefox attempt recorded a browser-launch failure; WebKit and manual
 accessibility verification remain separate from Chromium acceptance.
 See [the full test report](playwright-test-report.md).
+
+Final code verification on December 25, 2026: Chromium passed 38/38 in 63.5
+seconds and WebKit passed 38/38 in 86.0 seconds, both with zero failures, skips,
+flaky tests or automatic retries. The final production build passed. WebKit
+testing led to explicit table arrow-key scrolling and a hydration-ready token
+form; both fixes are included in these final runs. Firefox remained blocked by
+its temporary-profile launch error, reproduced independently of this app.
+
+December 27, 2026: the student ran the revised Firefox runner on the Mac. All
+38 scenarios passed in approximately 1.2 minutes; the saved JSON report shows
+38 expected and zero unexpected, skipped or flaky tests. PostgreSQL and Docker
+cleanup succeeded. macOS retained a separate Firefox-only app-data directory;
+the runner reports its path without treating that residue as a failed assertion.
+
+January 2, 2027: the student’s first redesign run successfully started the disposable PostgreSQL project, applied migration head `0028_ticket_archive`, seeded fictional data and removed all three Compose resources. Before Playwright started, macOS Bash 3.2 rejected an empty `browser_env` array under `set -u`. The runner now initializes the array with the required token-file environment setting, preserving the optional Firefox environment setting. Bash syntax and both environment argument configurations were checked with Bash 3.2; full suite execution remains pending.
+
+January 2, 2027 (Chromium rerun): the saved JSON report independently confirms 39 expected, two unexpected, zero skipped and zero flaky results in 74.6 seconds. All 38 historical scenarios and the first new navigation scenario passed. Both remaining failures were strict locator ambiguity: the expected application denial alert was present alongside the Next.js route announcer. Both assertions now scope the alert to the main landmark, preserving the role checks and accessibility announcement. The student reported successful disposable Compose cleanup. A full rerun is required before claiming 41/41.
+
+January 2, 2027 (second Chromium rerun): the saved JSON confirms 40 expected, one unexpected, zero skipped/flaky in 86.3 seconds. All three navigation tests passed. The expired-follow-up workflow timed out opening its original ticket; the failure snapshot remained on the filtered queue. A likely race between delayed search and route navigation was addressed by suspending queue URL updates and debounced searches during ticket navigation. A fourth navigation regression simulates a slow route response while a search is pending. The expanded 42-case suite still needs to run.
+
+January 2, 2027 (final Chromium checkpoint): the saved JSON report independently confirms all 42 expected, zero unexpected, zero skipped and zero flaky in 63.8 seconds. The formerly failing expired-follow-up workflow and the slow-navigation regression passed. The student reported removal of the disposable container, volume and network. This accepts the local Chromium redesign regression scope, not updated Firefox/WebKit, manual visual review, optional Kendo or live Entra.
+
+After the successful 42-case checkpoint, the student approved the initial layout in the interactive preview. The next ticket activity increment adds one new workflow regression (43 total); TypeScript and ESLint passed, and Playwright discovery succeeded. Stop the preview before running the expanded suite. No updated browser pass is claimed yet.
+
+January 2 appearance increment: 45 scenarios are now discovered. The two new preference cases cover persistence across routes, refresh and account switching, system color and explicit theme toggling, mobile dark-mode settings and dark detail axe checks, and direct preference API and PostgreSQL owner isolation (including admin, unsigned, foreign insert/read/update). They reset fictional preferences in cleanup. The runner applies migration 0029 automatically. All 369 API tests and frontend type/lint/build passed, but the full disposable run has not yet been performed. Optional Kendo dark-mode rendering and updated Firefox/WebKit remain unverified.
+
+January 2 visual checkpoint: the student reported the combined redesigned preview looks good for now. The latest generated Chromium JSON is from test discovery (45 skipped, zero executed), not a regression run. The previous confirmed Chromium result is 42/42. Stop the preview before running the 45-case suite.

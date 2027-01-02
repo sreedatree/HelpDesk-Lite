@@ -53,7 +53,7 @@ test("320px requester queue supports keyboard navigation and contained table scr
   const tabKey = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/");
-  await expect(page.getByLabel("Local Swagger token")).toBeVisible();
+  await expect(page.getByLabel("Local Swagger token")).toBeEnabled();
   const skip = page.getByRole("link", { name: "Skip to main content" });
   await page.keyboard.press(tabKey);
   await expect(skip).toBeFocused();
@@ -74,6 +74,8 @@ test("320px requester queue supports keyboard navigation and contained table scr
   await expect(table).toHaveCSS("outline-style", "solid");
   await page.keyboard.press("ArrowRight");
   await expect.poll(() => table.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(() => table.evaluate(el => el.scrollLeft)).toBe(0);
   await page.keyboard.press(tabKey);
   await expect(ticket(page, "Lab network adapter")).toHaveCount(0);
   await expect(page.locator(".table-scroll button:focus")).toHaveCount(1);

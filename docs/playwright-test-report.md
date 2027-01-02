@@ -1,4 +1,4 @@
-# Application test report — December 25, 2026
+# Application test report — December 27, 2026
 
 ## Environment and scope
 
@@ -17,14 +17,16 @@ retries, so failures are investigated rather than hidden by retrying a scenario.
 
 | Check | Result |
 | --- | --- |
-| Playwright Chromium | 38/38 passed in 1.1 minutes (65.1 seconds); zero failures, skips or flaky tests |
-| Playwright Firefox | Blocked before UI execution: browser cannot open its temporary profile directory |
-| Playwright WebKit | Pending |
+| Playwright Chromium | Final code: 38/38 passed in 63.5 seconds; zero failures, skips or flaky tests |
+| Playwright Firefox | 38/38 passed in 74.1 seconds with isolated macOS app data; zero failures, skips or flaky tests. Post-run Firefox-only temporary-directory cleanup reported a warning |
+| Playwright WebKit | 38/38 passed in 86.0 seconds; zero failures, skips or flaky tests |
+| Hosted GitHub Actions | All eight jobs passed on commit `349f084`, including expanded Chromium browser regressions; WebKit and Firefox are not hosted jobs |
+| Manual accessibility | Student reported the device-width, keyboard, zoom and VoiceOver checklist was all good on December 27, 2026; no separate instrumented report |
 | API pytest | 346/346 passed |
 | Frontend unit tests | 10/10 passed |
 | TypeScript | Passed |
 | ESLint | Passed; two existing React hook dependency warnings |
-| Production build | Pending |
+| Production build | Final code passed; all 19 static pages generated and routes compiled |
 
 ## Feature coverage
 
@@ -58,6 +60,22 @@ retries, so failures are investigated rather than hidden by retrying a scenario.
   scanning and races while the test runner cleans its output directory.
 - Stabilized fault injection under React development-mode effect replays;
   failure responses remain active until the explicit user retry action.
+- The keyboard test waits for the sign-in screen and uses Option-Tab on macOS
+  WebKit to include links in traversal. A separate minimal page confirmed that
+  Tab skips the link while Option-Tab focuses it; all focus assertions remain.
+
+## Application issues found and fixed
+
+WebKit did not scroll a focused overflow table when ArrowRight was pressed.
+Added a shared keyboard handler to ticket results, account, team, membership,
+category and archive table containers. ArrowLeft/ArrowRight now scroll the
+focused container; keyboard events from controls inside it are left to those
+controls. The browser regression checks scrolling in both directions.
+
+A fast WebKit sign-in also left the page on the token form after submission.
+The token input and submit button now remain disabled during server rendering
+until React has hydrated the client. Browser input waits for that enabled state,
+preventing interaction before the form's handlers are attached.
 
 ## Limits
 
@@ -65,9 +83,28 @@ Passing these scenarios establishes the observed local behavior, not exhaustive
 correctness or production readiness. Live Microsoft Entra sign-in, MFA, session
 renewal and full live role acceptance require authorized interactive test
 accounts. The licensed Kendo grid, production Azure storage/scanning, deployment,
-load testing, screen-reader/manual accessibility checks and physical mobile
-devices are outside this run. Planned features such as notification preferences
+load testing and physical mobile devices are outside this run. The separate
+manual accessibility checklist was reported passed, without a measured contrast
+audit. Planned features such as notification preferences
 and historical analytics are not implemented and cannot be accepted by this
 suite. WebKit coverage concerns the engine, not the installed Safari app.
+
+An earlier Firefox launch failed before navigating to the app, including on a
+minimal static page. That earlier JSON report recorded infrastructure failures,
+not application behavior. The December 27 run supersedes it: the student's
+terminal output and saved JSON report confirm 38 expected, zero unexpected,
+zero skipped and zero flaky results in 74.1 seconds. PostgreSQL migration head
+0028 was reached, fictional data was seeded, and the Docker container, volume
+and network were removed.
+
+On December 27, the student confirmed a standalone Firefox launch using an
+isolated `CFFIXED_USER_HOME`. The probe printed `Firefox launched`; its immediate
+temporary-directory removal encountered `ENOTEMPTY` after the browser closed.
+The disposable end-to-end runner sets the isolated app-data root on macOS for
+Firefox only. The passing full run reported that macOS would not remove the
+separate Firefox-only temporary directory after five cleanup attempts. The
+directory contained app-data folders, not demo tokens or attachments. The
+runner now preserves the test result while warning with the exact leftover path;
+the database, token log and attachment directory retain strict cleanup checks.
 
 Reproduction and isolation details: [browser testing guide](browser-testing.md).

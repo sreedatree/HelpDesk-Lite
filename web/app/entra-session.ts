@@ -4,12 +4,13 @@ import { PublicClientApplication, type AuthenticationResult, type AccountInfo } 
 import { entraOrigin, entraRedirectPath, entraScope, type EntraBrowserConfig } from "./entra-config";
 
 export function createEntraClient(config: EntraBrowserConfig) {
-  if (window.location.origin !== entraOrigin) throw new Error("Use http://localhost:3000 for Microsoft sign-in.");
+  const origin = config.origin ?? entraOrigin;
+  if (window.location.origin !== origin) throw new Error("Open the configured HelpDesk address for Microsoft sign-in.");
   return new PublicClientApplication({
     auth: {
       clientId: config.spaClient,
       authority: `https://login.microsoftonline.com/${config.tenant}`,
-      redirectUri: entraOrigin + entraRedirectPath,
+      redirectUri: origin + entraRedirectPath,
     },
     cache: { cacheLocation: "memoryStorage" },
   });

@@ -58,8 +58,9 @@ jobs:
       - run: node --test tests/*.test.mjs
       - run: pnpm typecheck
       - run: pnpm lint
-      # Compilation only: the development-only auth/proxy remain disabled.
+      # Runtime staging settings are not baked into this build.
       - run: pnpm build
+      - run: node scripts/check-staging-build.mjs
 
   python-quality:
     name: Python lint and dependency audit
@@ -177,6 +178,11 @@ jobs:
               psql -X -h 127.0.0.1 -U helpdesk_app -d helpdesk_lite -v ON_ERROR_STOP=1 -f - < "tests/rls/${lab}.sql"
             echo "::endgroup::"
           done
+      - name: Verify pooled request identity isolation
+        working-directory: api
+        run: |
+          DATABASE_URL="postgresql+psycopg://helpdesk_app:ci_runtime@127.0.0.1:${PG_PORT}/helpdesk_lite" \
+            python -m scripts.check_pool_identity
       - name: Verify first-admin bootstrap with a fictional tenant
         run: |
           docker exec -i -e PGPASSWORD=ci_owner -e ENTRA_TENANT_ID=20000000-0000-4000-8000-000000000001 "$POSTGRES_CONTAINER" \

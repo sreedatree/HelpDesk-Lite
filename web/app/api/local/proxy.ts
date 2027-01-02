@@ -1,10 +1,27 @@
 import "server-only";
 
 import { NextRequest, NextResponse } from "next/server";
+import { isEntraConfig, isStagingOrigin } from "../../entra-config";
 
-export async function forwardLocalRequest(request: NextRequest, resource: "tickets" | "categories" | "me" | "deadline-reminders" | "deadline-reminders/check" | "deadline-escalations" | `tickets/${string}` | "admin/accounts" | `admin/accounts/${string}` | "admin/teams" | `admin/teams/${string}` | "admin/categories" | `admin/categories/${string}`) {
-  if (process.env.NODE_ENV !== "development") {
+export async function forwardLocalRequest(request: NextRequest, resource: "tickets" | "categories" | "me" | "me/preferences" | "deadline-reminders" | "deadline-reminders/check" | "deadline-escalations" | `tickets/${string}` | "admin/accounts" | `admin/accounts/${string}` | "admin/teams" | `admin/teams/${string}` | "admin/categories" | `admin/categories/${string}`) {
+  const deployment = process.env.HELPDESK_DEPLOYMENT ?? "local";
+  const staging = deployment === "staging" && process.env.NODE_ENV === "production";
+  if (deployment !== "local" && !staging) return NextResponse.json({ detail: "Deployment configuration unavailable." }, { status: 503 });
+  if (process.env.NODE_ENV !== "development" && !staging) {
     return NextResponse.json({ detail: "Not found." }, { status: 404 });
+  }
+
+  const mode = process.env.HELPDESK_AUTH_MODE ?? "disabled";
+  if (mode !== "disabled" && mode !== "entra" || staging && mode !== "entra") return NextResponse.json({ detail: "Authentication configuration unavailable." }, { status: 503 });
+  const port = mode === "entra" ? 8002 : 8001;
+  const base = staging ? process.env.HELPDESK_API_ORIGIN ?? "" : `http://127.0.0.1:${port}`;
+  if (staging && (!isStagingOrigin(base) || !isStagingOrigin(process.env.HELPDESK_PUBLIC_ORIGIN ?? "")
+    || !isEntraConfig({ tenant: process.env.ENTRA_TENANT_ID ?? "", apiClient: process.env.ENTRA_API_CLIENT_ID ?? "",
+      spaClient: process.env.ENTRA_SPA_CLIENT_ID ?? "" }))) {
+    return NextResponse.json({ detail: "Staging configuration unavailable." }, { status: 503 });
+  }
+  if (staging && resource.includes("/attachments")) {
+    return NextResponse.json({ detail: "File attachments are unavailable in staging." }, { status: 503 });
   }
 
   const authorization = request.headers.get("authorization");
@@ -12,11 +29,8 @@ export async function forwardLocalRequest(request: NextRequest, resource: "ticke
     return NextResponse.json({ detail: "Sign-in required." }, { status: 401 });
   }
 
-  const mode = process.env.HELPDESK_AUTH_MODE ?? "disabled";
-  if (mode !== "disabled" && mode !== "entra") return NextResponse.json({ detail: "Authentication configuration unavailable." }, { status: 503 });
   // Separate loopback listener prevents forwarding Entra tokens to the demo API.
-  const port = mode === "entra" ? 8002 : 8001;
-  const upstream = new URL(`http://127.0.0.1:${port}/api/v1/${resource}`);
+  const upstream = new URL(`${base}/api/v1/${resource}`);
   const isTicketExport = resource === "tickets/export.xlsx";
   const isAttachmentUpload = request.method === "POST" && resource.endsWith("/attachments");
   const isAttachmentDownload = resource.endsWith("/download") && resource.includes("/attachments/");
@@ -79,19 +93,25 @@ export async function forwardLocalRequest(request: NextRequest, resource: "ticke
       redirect: "error",
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(isTicketExport || isAttachmentUpload || isAttachmentDownload ? 30_000 : 5_000)]),
     });
+    const upstreamRequestId = response.headers.get("X-Request-ID");
+    const requestId = upstreamRequestId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(upstreamRequestId)
+      ? upstreamRequestId : null;
     if ((isTicketExport || isAttachmentDownload) && response.ok) {
       const headers = new Headers({ "Cache-Control": "no-store" });
       for (const key of ["Content-Type", "Content-Disposition", "X-Content-Type-Options"]) {
         const value = response.headers.get(key);
         if (value) headers.set(key, value);
       }
+      if (requestId) headers.set("X-Request-ID", requestId);
       return new NextResponse(response.body, { status: response.status, headers });
     }
+    const headers = new Headers({ "Cache-Control": "no-store" });
+    if (requestId) headers.set("X-Request-ID", requestId);
     return NextResponse.json(await response.json(), {
       status: response.status,
-      headers: { "Cache-Control": "no-store" },
+      headers,
     });
   } catch {
-    return NextResponse.json({ detail: "The local API is unavailable." }, { status: 503 });
+    return NextResponse.json({ detail: "The API is unavailable." }, { status: 503 });
   }
 }

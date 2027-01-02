@@ -11,6 +11,8 @@ Use a fresh local bearer token for all versioned routes. Tokens identify fiction
 | GET `/health` | [`health()`](api/app/main.py) | Process check, 200 with status ok; no authentication. |
 | GET `/ready` | [`readiness()`](api/app/main.py) | Database connectivity, 200 ready or 503 unavailable; no authentication. |
 | GET `/api/v1/me` | [`get_current_account()`](api/app/identity.py) | Returns authenticated account UUID and role. |
+| GET `/api/v1/me/preferences` | [`read_preferences()`](api/app/workspace_preferences.py) | Current authenticated user’s theme, density and sidebar state; defaults if no row. |
+| PATCH `/api/v1/me/preferences` | [`update_preferences()`](api/app/workspace_preferences.py) | Atomically updates one or more known fields for the current user only; returns all saved settings. |
 | GET `/api/v1/categories` | [`list_categories()`](api/app/categories.py) | Active categories with active routing teams, returning ID and name. |
 
 ## Public ticket replies (migration 0019; locally verified)
@@ -223,3 +225,7 @@ Unauthenticated callers receive 401; non-admins receive 403; missing tickets 404
 | GET | `/api/v1/tickets/operational-counts` | Active admin only. Returns as_of, total, open, in_progress, closed, overdue, low, normal, high and awaiting_triage as one current, non-archived queue snapshot. |
 
 The entire queue is counted, not only the current page or filters. Overdue uses the same working-ticket deadline rule as the normal list. Awaiting triage means null priority; each priority and status partition reconciles independently. No request filters, PII or ticket details returned. No-store; unauthenticated callers receive 401, non-admins 403, unavailable database 503. No additional database migration required.
+
+## Workspace appearance preferences (migration 0029)
+
+`GET /api/v1/me/preferences` returns `{"theme":"system","density":"comfortable","sidebar_collapsed":false}` by default. `PATCH` accepts any nonempty subset of these three fields: theme `system`, `light`, or `dark`; density `comfortable` or `compact`; sidebar_collapsed a JSON boolean. Nulls, unknown fields (including user_id), invalid choices and empty changes return 422. Unauthenticated requests return 401; inactive or denied accounts remain subject to normal authentication. Storage unavailable returns 503. Both successful responses are `Cache-Control: no-store`. The current account ID comes from authentication, not the request; admin cannot access other accounts’ preferences. PostgreSQL enforces the same owner restriction. The web proxy exposes `/api/local/me/preferences` in the same allowed environments as other authenticated routes. No tokens are stored with preferences.

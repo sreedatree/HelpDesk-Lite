@@ -38,7 +38,23 @@ The lab grants read access only. Port reviewed policies to Alembic migrations us
 
 Kim can see T3 but only Jo is assigned to it. A broad update rule based on visibility would let Kim close Jo’s ticket. For updates, check the existing row with USING and the proposed result with WITH CHECK. Restrict writable columns and route claims, assignment, closure, reopening and restoration through dedicated operations that check state, actor and version. Test them with the [negative cases](permissions.md) before enabling writes.
 
-Remaining integration checks include pooled connections after commit and rollback, deactivation, cross-team reassignment, exported results, file access and forbidden writes. The lab does not test these.
+The separate [pooled identity check](../api/scripts/check_pool_identity.py) runs
+against the migrated, seeded disposable `helpdesk_lite` database as the
+restricted `helpdesk_app` role in CI. It reuses a physical PostgreSQL backend
+across requesters, an agent and an admin; checks empty identity and denied
+ticket reads between transactions; exercises rollback and concurrent checkout;
+and simulates a mistaken session-level admin setting. The engine resets
+HelpDesk's identity and helper settings at pool checkout, since SQLAlchemy's
+usual rollback does not clear session-level PostgreSQL settings. Run the script
+only with a disposable local database using `DATABASE_URL` and
+`python -m scripts.check_pool_identity` from `api/`. No fixture writes occur.
+
+The check passed in [GitHub Actions run #15](https://github.com/sreedatree/HelpDesk-Lite/actions/runs/52195165744)
+on commit `bb67db6` alongside the seven other quality jobs.
+
+Other integration checks include deactivation, cross-team reassignment,
+exported results, file access and forbidden writes. The basic lab above does
+not test those.
 
 Reference: [PostgreSQL 18 row security policies](https://www.postgresql.org/docs/18/ddl-rowsecurity.html).
 

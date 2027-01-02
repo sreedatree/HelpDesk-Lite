@@ -144,6 +144,17 @@ def test_regular_app_has_no_local_storage(tmp_path):
     assert call(app).status_code == 503
 
 
+def test_staging_rejects_all_attachment_routes_even_if_local_storage_is_misconfigured(tmp_path):
+    app = mocked(tmp_path)
+    app.state.deployment = "staging"
+    assert call(app).status_code == 503
+    assert upload(app).status_code == 503
+    assert call(app, path=f"{PATH}/{OBJECT}/download").status_code == 503
+    app.state.database.begin.assert_not_called()
+    app.state.database.connect.assert_not_called()
+    assert not app.state.attachment_storage.root.exists()
+
+
 def test_supported_format_screening():
     assert validate_file("fixture.PNG", PNG) == "image/png"
     pdf = b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n"

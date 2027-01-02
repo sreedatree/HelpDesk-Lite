@@ -1,0 +1,32 @@
+# Local emulator only. No cloud credentials, no database, no published host ports.
+name: helpdesk-lite-blob
+services:
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.37.0
+    command: ["azurite-blob", "--blobHost", "0.0.0.0", "--location", "/data", "--disableProductStyleUrl", "--disableTelemetry", "--silent"]
+    environment:
+      # Public, synthetic emulator-only credential, not an Azure account key.
+      AZURITE_ACCOUNTS: "helpdesklab:aGVscGRlc2stbGl0ZS1sb2NhbC1lbXVsYXRvci1vbmx5LW5vdC1hLXJlYWwtYXp1cmUtc2VjcmV0"
+    volumes:
+      - blob-data:/data
+    networks:
+      - blob-lab
+    healthcheck:
+      test: ["CMD", "node", "-e", "const s=require('node:net').connect(10000,'127.0.0.1',()=>{s.end()});s.on('error',()=>process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  storage-check:
+    build:
+      context: ./infrastructure/azurite
+    profiles: ["checks"]
+    networks:
+      - blob-lab
+    depends_on:
+      azurite:
+        condition: service_healthy
+networks:
+  blob-lab:
+    internal: true
+volumes:
+  blob-data:

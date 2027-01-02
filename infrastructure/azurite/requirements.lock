@@ -1,0 +1,12 @@
+azure-core==1.41.0
+azure-storage-blob==12.30.3
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+cryptography==51.0.1
+idna==3.22
+isodate==0.7.2
+pycparser==3.12
+requests==2.34.2
+typing_extensions==4.16.0
+urllib3==2.8.1

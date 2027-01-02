@@ -47,6 +47,8 @@ def load_local_account(engine: Engine, account_id: UUID) -> Account:
 
 
 def create_local_app(tokens: dict[str, str]) -> FastAPI:
+    if getenv("HELPDESK_AUTH_MODE", "disabled") != "disabled" or getenv("APP_ENV", "local") != "local":
+        raise RuntimeError("Fictional accounts are local-only and cannot be used with Entra")
     application = create_app()
     application.state.attachment_storage = LocalAttachmentStorage(Path(__file__).resolve().parents[1] / "uploads")
     bearer = HTTPBearer(auto_error=False, description="Paste the generated local token for Maya, Leo, Jo, Kim, or Ari.")
@@ -83,7 +85,7 @@ def create_local_app(tokens: dict[str, str]) -> FastAPI:
             "description": "Use a token printed in the local launcher terminal.",
         }
         for path, methods in schema["paths"].items():
-            if path in {"/api/v1/tickets", "/api/v1/categories", "/api/v1/me"} or path.startswith(("/api/v1/tickets/", "/api/v1/deadline-reminders", "/api/v1/deadline-escalations", "/api/v1/admin/accounts", "/api/v1/admin/teams", "/api/v1/admin/categories")):
+            if path in {"/api/v1/tickets", "/api/v1/categories", "/api/v1/me", "/api/v1/me/preferences"} or path.startswith(("/api/v1/tickets/", "/api/v1/deadline-reminders", "/api/v1/deadline-escalations", "/api/v1/admin/accounts", "/api/v1/admin/teams", "/api/v1/admin/categories")):
                 for operation in methods.values():
                     operation["security"] = [{"LocalBearer": []}]
         return schema

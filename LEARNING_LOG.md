@@ -1,540 +1,177 @@
-# Learning log
+# My HelpDesk Lite learning log
 
-For each change record the date, what you asked for, what needed correction, and how you verified it.
+I'm building HelpDesk Lite to learn how a real full-stack application works, from creating a ticket to securing, testing and eventually deploying the project. This is my personal record of what I tried, what I struggled with and what I learned as a student. I keep the detailed code notes, exact test results and historical checkpoints in my [technical learning history](LEARNING_LOG_TECHNICAL_HISTORY.md). The [README](README.md) and [project handover](PROJECT_HANDOVER.md) explain the current project status.
 
-## December 17, 2026 | From submitting a ticket to starting work
+## December 17, 2026 | Understanding tickets and databases
 
-### Database and access
+I started by figuring out how a ticket moves through the app. I learned that a database is more than a place to save information. It also connects things together. Each ticket has its own ID, and other IDs connect it to the person who submitted it, the support team and the person assigned to it.
 
-I traced where the data lives in PostgreSQL and where the tables are defined in the Alembic migrations. A UUID is the type we use for IDs. A primary key makes sure each row has a unique ID, and a foreign key links rows across tables. For example, `tickets.requester_id` points to `users.id`. `NOT NULL` is the constraint that requires a value. In the Python migration, `nullable=False` is the argument that tells SQLAlchemy to generate that constraint.
+I used Swagger to test submitting a ticket and learned why repeating the same request shouldn't create a duplicate. I tried the app as different fictional users to make sure each person could only see what they were supposed to see. Switching from a requester to an agent helped me understand why claiming a ticket and actually starting work on it are different steps.
 
-I also learned why Jo needs a separate `team_members` table. One agent can belong to several teams, and the pair of team ID and user ID prevents duplicate memberships. The ticket indexes support different lookups depending on who is signed in. For example, the requester index helps find Maya’s tickets and order them by update time, with the ticket ID breaking ties. The partial indexes skip archived tickets.
+I also ran into database connection problems and found out that restarting an API can invalidate the old development tokens. When a port was already in use, I learned to check whether an older server was still running before trying to start another one.
 
-### From Swagger to the web app
+## December 18, 2026 | Resolving tickets and handling deadlines
 
-I used Swagger to try the API before testing the form. Submitting a new ticket returned `201`. Repeating the same request returned `200` because the API recognized the submission ID. In the web app, I submitted a ticket as Maya and switched to Leo to check that he couldn’t see it. FastAPI gets the requester from the signed-in account and PostgreSQL applies the row-level access rules.
+I worked on what happens after someone reports a problem. I learned why closing a ticket needs an explanation and why a requester might need to reopen it if their issue comes back. I also learned that a follow-up ticket can link back to the original without erasing what happened before.
 
-I learned that the local FastAPI launcher creates fresh tokens each time it starts. Pasting a token into the UI lets it send requests as that test account. Refreshing the ticket list reuses the current token, while restarting the API makes the old tokens invalid.
+I added priority levels and deadlines so that support agents can understand which issues need attention first. Reminders and escalations helped me see that software can do work in the background even when nobody has the app open.
 
-### Agent workflow
+One problem was that the app expected a database change that hadn't been applied yet. I learned that updating the code and updating the database are separate steps, and that an empty escalation queue doesn't always mean something is broken.
 
-Jo’s queue showed a Hardware ticket and a Network ticket assigned directly to her. **Lab network adapter** already had an assignee, so the **Claim ticket** button only appeared when I opened **Printer paper jam**, which was open and unassigned. Claiming and starting work are separate actions. I verified that **Start work** moved Jo’s assigned ticket from **Open** to **In progress**.
+## December 20, 2026 | Following a request through the application
 
-### What I learned from debugging
+I wanted to better understand where information goes when I submit a form. I followed a new ticket from the web page, through Next.js and FastAPI, and into PostgreSQL. Seeing the request in the browser and testing it in Postman helped me understand how the frontend and backend communicate.
 
-- When Swagger returned `503`, the API was answering but couldn’t connect to the database. Running `SELECT 1` as `helpdesk_app` helped check the database login separately.
-- When the restart reported that port 8001 was already in use, the old API was still listening. I learned to stop the old process, confirm the new server is running, and use the token from that successful run.
-- Swagger also helped check which version was running. If the new route was missing from the live docs, the button in the frontend couldn’t call it yet.
+I also learned that signing in doesn't mean a user can do everything. For example, I tested an admin-only route with two different accounts and got different responses. This helped me understand why access rules need to be enforced on the server and not just by hiding a button.
 
-### Next checkpoint
+I worked on public resolution history and administrator audit history. The difference is important: a requester needs to know how their issue was resolved, but they shouldn't automatically see private internal records.
 
-Add **Resolve and close** so Jo can leave a public resolution and the requester can read it on the closed ticket.
+## December 20-21, 2026 | Search, Excel and project documentation
 
-## Database reference | Tables built so far
+I added search so people wouldn't have to scroll through a long list of tickets. I tested using words and ticket IDs, including trying to find a ticket I wasn't allowed to see. I also learned that an Excel export needs to follow the same filters and access rules as the list on the screen.
 
-This covers the seven HelpDesk Lite tables defined through migration `0011_ticket_priority`. **PK** means primary key, **FK** means foreign key, and **nullable** means the value can be missing.
+I wanted the results to update while I typed instead of having to click Search every time. I learned why a short delay before searching helps avoid sending too many requests. I also tested combining status, priority and overdue filters and clearing them again.
 
-### `users`
+Around this point, I started documenting the database, API and project roadmap more carefully. Having a place to look up how everything fits together made it easier to return to the project after taking a break.
 
-Stores the accounts that request support, work tickets, or administer the app.
+## December 21-22, 2026 | Making the ticket list easier to use
 
-| Column | PostgreSQL type | What it does |
-|---|---|---|
-| `id` | UUID | PK. The app uses this ID to identify a user and link their tickets. |
-| `tenant_id` | UUID | Identifies the Microsoft Entra organization. |
-| `entra_oid` | UUID | Identifies the account within that organization. The pair `(tenant_id, entra_oid)` is unique. |
-| `display_name` | TEXT | Name shown in the app. |
-| `verified_email` | TEXT | Verified email, when available. Nullable. |
-| `role` | TEXT | `requester`, `agent`, or `admin`. Defaults to `requester`. |
-| `is_active` | BOOLEAN | Whether the account is active. Defaults to true. |
+I added team, category, requester and assignee filters. When team labels weren't appearing correctly, I had to revisit the changes to the database and restart the backend. It reminded me to check the data behind a screen instead of immediately assuming the frontend is broken.
 
-### `teams`
+I worked on filtering by the date a ticket was last updated and sorting results. I learned why sorting just the page I'm looking at is not enough. The whole matching list needs to be sorted before it is split into pages.
 
-Defines support queues such as Hardware and Network.
+I also learned how the URL can remember the current search, filters, sort and page. That means someone can refresh or return to a link without having to recreate their view. We verified these features in the local app and kept the detailed test records in the technical history.
 
-| Column | PostgreSQL type | What it does |
-|---|---|---|
-| `id` | UUID | PK for the team. |
-| `name` | TEXT | Unique team name. |
-| `is_active` | BOOLEAN | Whether the team is active and eligible for new routing. Defaults to true. |
+## December 22, 2026 | Comments, private notes and attachments
 
-### `team_members`
+I added ways for people to communicate about a ticket. Public replies are for conversations that the requester can see, while internal notes are for the support staff. I ran into problems with the internal note controls and tested the corrected workflow using different fictional staff accounts.
 
-Connects agents to teams. The two columns together form the PK, so the same agent–team pair can appear only once.
+I also worked on uploading evidence, such as a screenshot. That taught me that accepting files is a security responsibility. The app needs to check the file and the person's permissions, and a private file should not become available just because somebody knows its address.
 
-| Column | PostgreSQL type | What it does |
-|---|---|---|
-| `team_id` | UUID | FK to `teams.id`. |
-| `user_id` | UUID | FK to `users.id`. |
+Local attachment testing was completed, but I still need a safer cloud storage and scanning setup before accepting real files.
 
-### `categories`
+## December 22-23, 2026 | Building administrator tools
 
-Stores the issue types a requester can select and determines which team receives a new ticket.
+I expanded the app so administrators can assign tickets, manage user accounts, organize teams and change ticket categories. I learned that a category can determine where new tickets go without changing the history of existing ones.
 
-| Column | PostgreSQL type | What it does |
-|---|---|---|
-| `id` | UUID | PK for the category. |
-| `name` | TEXT | Unique label shown in the form, such as Networking. |
-| `team_id` | UUID | FK to `teams.id`. Supplies the default routing team for a new ticket. |
-| `is_active` | BOOLEAN | Whether requesters can still choose the category. Defaults to true. |
+I also learned why some admin actions need extra protections. For example, changing permissions should be recorded, inactive accounts should not automatically regain access and the last administrator should not accidentally remove their own access. These features were tested locally with fictional accounts.
 
-### `tickets`
+## December 23-24, 2026 | Learning Microsoft sign-in
 
-Stores the original request, its support queue, and the current state of the work.
+I moved beyond the local development sign-in and worked on Microsoft Entra authentication. I learned that proving who a person is and deciding what they are allowed to do are two separate responsibilities.
 
-| Column | PostgreSQL type | What it does |
-|---|---|---|
-| `id` | UUID | PK. PostgreSQL generates the ticket ID by default. |
-| `requester_id` | UUID | FK to `users.id`. Identifies who submitted the ticket. |
-| `assignee_id` | UUID | FK to `users.id`. Identifies the assigned agent. Nullable while unassigned. |
-| `category_id` | UUID | FK to `categories.id`. Records which category the requester selected. |
-| `team_id` | UUID | FK to `teams.id`. Records the ticket’s queue even if the category’s default changes later. |
-| `follow_up_of_id` | UUID | Optional FK to `tickets.id` for a new ticket linked to an earlier closed ticket. |
-| `request_id` | UUID | Submission ID from the form. Unique per requester, so a retry can find the original ticket. |
-| `title` | TEXT | Short description shown in the list. |
-| `description` | TEXT | Full report shown in ticket details. |
-| `impact` | TEXT | The requester’s report of how much the issue affects their work. |
-| `status` | TEXT | Current state. Defaults to `open`. The schema also allows `in_progress` and `closed`. |
-| `priority` | TEXT | Staff priority. Nullable while awaiting triage. |
-| `version` | INTEGER | Edit counter starting at 1. An update with an old version can be rejected. |
-| `cycle_no` | INTEGER | Resolution cycle number starting at 1. Increases when a ticket is reopened. |
-| `created_at` | TIMESTAMPTZ | When the ticket was created. |
-| `updated_at` | TIMESTAMPTZ | When the ticket was last updated. Used to order the queue. |
-| `cycle_started_at` | TIMESTAMPTZ | Start of the current resolution cycle. |
-| `closed_at` | TIMESTAMPTZ | When the ticket was closed. Nullable while open or in progress. |
-| `deleted_at` | TIMESTAMPTZ | Archive timestamp. Nullable for tickets in normal results. |
-| `sla_started_at` | TIMESTAMPTZ | When the service-level clock started for the current cycle. Nullable until triage. |
-| `due_at` | TIMESTAMPTZ | Resolution target calculated from the clock start and the current priority. Nullable until triage. |
-| `original_submission` | JSONB | Snapshot of title, description, category ID, and impact at creation. Used to compare a retry against the original request. |
+I configured a development setup with a separate database and successfully tested Microsoft sign-in, creating a ticket and signing out and back in. I ran into a generic sign-in error and learned the value of getting a useful error message without revealing credentials or personal information.
 
-### `audit_log`
+I also learned why the first administrator needs to be chosen deliberately instead of automatically giving the first person who signs in admin access. I tested that setup and saw the role change in the audit history. Some additional test accounts required MFA enrollment, which I deferred instead of weakening security. Full live role and session-renewal testing is still open.
 
-Records changes such as claiming a ticket and starting work. The API saves the audit entry in the same transaction as the ticket update.
+## December 24, 2026 | Archiving tickets and administrator counts
 
-| Column | PostgreSQL type | What it does |
-|---|---|---|
-| `id` | UUID | PK. Generated by PostgreSQL by default. |
-| `actor_id` | UUID | FK to `users.id`. Who made the change. |
-| `ticket_id` | UUID | FK to `tickets.id`. Which ticket changed. |
-| `action` | TEXT | Event name, such as `ticket_claimed` or `ticket_started`. |
-| `changed_fields` | JSONB | Structured before-and-after values. |
-| `occurred_at` | TIMESTAMPTZ | When the event was recorded. |
+I added archiving and restoration so closed tickets could be removed from the active queue without being permanently deleted. I learned that removing something from view is not the same as deleting its history.
 
-### `resolutions`
+I also worked on the administrator counts. I learned that a dashboard needs clear definitions: an overdue ticket is still open or in progress, so overdue is not a separate status. When the counts would not load, restarting the backend fixed the issue because the running server did not yet know about the new feature.
 
-Stores the public resolution and closure details for each completed ticket cycle. The pair `(ticket_id, cycle_no)` is unique, so reopening can start a new cycle while leaving the earlier resolution intact.
+I completed the demo checks for these features. A full historical analytics dashboard is something I want to build later.
 
-| Column | PostgreSQL type | What it does |
-|---|---|---|
-| `id` | UUID | PK for the resolution. Generated by PostgreSQL by default. |
-| `ticket_id` | UUID | FK to `tickets.id`. Which ticket was closed. |
-| `cycle_no` | INTEGER | Which resolution cycle ended. |
-| `closed_by` | UUID | FK to `users.id`. Who closed the ticket. |
-| `assignee_id` | UUID | Optional FK to `users.id`. The assigned agent at closure. |
-| `team_id` | UUID | FK to `teams.id`. The ticket's team at closure. |
-| `category_id` | UUID | FK to `categories.id`. The category at closure. |
-| `cycle_started_at` | TIMESTAMPTZ | When that cycle began. |
-| `due_at` | TIMESTAMPTZ | The resolution target at closure, if one was set. |
-| `closed_at` | TIMESTAMPTZ | When the ticket was closed for this cycle. |
-| `public_summary` | TEXT | The resolution note the requester can read. |
+## December 25, 2026 | Automating checks and learning Docker
 
-### Database functions and the migration tracker
+I started using GitHub Actions so that the project could run checks automatically instead of depending on me remembering to run every command. The first workflow failed because of how a setting was placed. Fixing it helped me understand that the instructions for a test environment matter just as much as the tests themselves.
 
-- `capture_ticket_submission()` runs before inserting a ticket and saves the original submission for retry checks.
-- `check_agent_ticket_transition()` checks staff updates before they save. It distinguishes claiming, starting work, closing, and priority changes and requires the version to increase by one.
-- `check_ticket_cycle_change()` checks reopening and protects the cycle fields from unrelated updates.
-- `check_ticket_followup()` checks that the original ticket belongs to the requester, is closed, and is past the reopening deadline.
-- `set_ticket_priority_deadline()` starts the clock on first triage and recalculates the target from that same start time if the priority changes.
-- Alembic maintains a separate `alembic_version` table. Its `version_num` column tracks the applied migration revision.
+I learned the difference between tests, linting and dependency security checks. Tests check whether behavior works, linting looks for potential coding problems and security scanners look for known problems in libraries. None of these alone proves that an application is completely secure.
 
-### Follow-up | Resolve and close verified
+I installed Docker Desktop and learned that an image packages an application, while a container is a running copy of that image. Docker Compose helped me start a separate database and application together without using my normal development data. The local smoke test and hosted checks passed for that setup.
 
-Jo closed **Lab network adapter** with a public resolution, and Leo opened the same ticket and read the note. The `tickets` row holds the current status, and the `resolutions` table stores the note and closure details for that cycle. The `audit_log` entry records the status change from `in_progress` to `closed`.
+I also experimented with Azurite, a local way to practice using Azure file storage. I learned how temporary permissions can limit access to a single file. The storage rehearsal passed, but it was not the same as deploying production storage or scanning real files.
 
-## December 18, 2026 | Reopening, follow-ups, and priority
+## December 25-27, 2026 | Browser testing and accessibility
 
-### What I verified
+I started using Playwright to test the app through a real browser. I learned that this is different from testing one function by itself because it checks how the actual pages, server and database work together.
 
-- I reopened a closed ticket as Leo in Swagger and in the web app. It went back to **Open**, and Jo's note was still in **Resolution history**. The original ticket ID stays the same on a reopen.
-- I tested the linked follow-up flow with an expired sample ticket. After the 168-hour window, the follow-up opens as a separate ticket. The original stays **Closed**, and **View original ticket** takes me back to its resolution.
-- I tested priority triage after fixing the database login. The requester reports impact first, and staff use that information to choose Low, Normal, or High. The priority change records the previous and new values in `audit_log.changed_fields` as JSONB. The resolution target is 72 hours for Low, 24 hours for Normal, and 4 hours for High.
+I worked on responsive layouts, keyboard navigation, visible focus and making tables easier to scroll. I tested the accessibility checklist and learned that a page should work for people who cannot or do not use a mouse.
 
-### What I learned from debugging
+Firefox caused an unexpected problem on my Mac because the browser could not launch its temporary profile. An isolated browser data folder allowed it to start, and the full suite eventually passed. The recorded results show 38 passing scenarios each in Chromium, WebKit and Firefox. A temporary-folder cleanup warning was recorded separately from the test results.
 
-The owner password error came from PostgreSQL before Alembic could run the migration. The migration uses `helpdesk_owner`, while FastAPI connects as `helpdesk_app`. It helps to check the failing login directly in `psql` before troubleshooting the web app.
+I also learned that a reused database connection must not accidentally remember the previous user's identity. The automated checks for that issue passed. This made me appreciate how security problems can exist behind the scenes even when the interface looks fine.
 
-### Code reading map
+## December 27, 2026 onward | Preparing for the first web release
 
-| What I want to understand | Where to look |
-|---|---|
-| Tables, keys, and indexes | [Initial schema migration](api/migrations/versions/0001_ticket_schema.py). Start with `upgrade()`. |
-| Why Maya and Leo see different rows | [Ticket read policies](api/migrations/versions/0002_ticket_read_rls.py). Find `ticket_read`. |
-| What the browser sends when I save a priority | [Ticket details](web/app/ticket-details.tsx). Find `updateTicket`, then follow [the Next.js proxy](web/app/api/local/proxy.ts). |
-| How the backend checks who can edit and prevents stale writes | [Ticket API](api/app/tickets.py). Find `update_ticket_priority`, `change_ticket_priority`, and `set_ticket_identity`. |
-| How PostgreSQL calculates the resolution target | [Priority migration](api/migrations/versions/0011_ticket_priority.py). Find `staff_set_priority` and `set_ticket_priority_deadline()`. |
+I started preparing the app to run outside my computer. I learned why a deployed application needs different safety settings from a local demo, especially for authentication, database access and file uploads.
 
-From the `api` directory, `.venv/bin/python -m alembic upgrade head --sql | less` prints the planned SQL without changing the database. In a live `psql` session, `\d+ public.tickets` shows the current table definition.
+The staging code was designed to reject unsafe or incomplete settings rather than silently accepting them. I learned about using request IDs to investigate errors without logging private information, and about packaging images for eventual deployment.
 
-### Overdue tickets | Live test verified
+The last recorded Phase 8 checks passed, including the API tests, frontend tests and hosted workflow. This means the staging code was tested locally and in CI, not that the app was actually running on Azure.
 
-I turned on **Overdue only** as Jo and saw **Projector won’t turn on** in the Hardware queue. The ticket showed both **Open** and **Overdue**. Open tells me where the ticket is in the workflow, and Overdue tells me it has reached its resolution deadline. I switched to Leo with the same filter and confirmed the projector ticket was absent because it belongs to Maya.
+## January 1, 2027 | What I learned from trying Azure
 
-The API calculates overdue status from the existing `due_at` column, so we did not need a migration. A ticket qualifies if it is Open or In progress, has a deadline at or before the database clock, and is still in the normal queue. [The ticket API](api/app/tickets.py) uses the same overdue condition for the badge, the filtered list, and its pagination count. PostgreSQL’s row-level security still limits which tickets each account can see.
+I spent time trying to deploy a PostgreSQL database through Azure for Students. I thought that once I had selected the right settings, the server would just be created. Instead, I ran into several errors that were beyond the application itself.
 
-When the page stopped working, both local servers had stopped. I learned to check the Next.js page on port 3000 and FastAPI’s `/ready` endpoint on port 8001 separately. After restarting FastAPI, I used the new Jo token from that run.
+I learned that cloud regions do not necessarily have the same resources available. West US 3 rejected the small database size I had chosen, West US 2 reported a subscription restriction and North Central US reported that it didn't have enough capacity. Even though a database size appeared in a list of available options, that didn't mean Azure could actually provide it to me.
 
-### Deadline reminders and admin escalation
+I also learned how important it is to check the units and cost of a resource. At one point I had selected 32 TiB of storage instead of 32 GiB. The estimate jumped to thousands of dollars per month. I corrected it before deploying, and decided not to choose a much more expensive database size just to get around the availability problem.
 
-- I tested the manual reminder check as Jo. It looks at assigned Open or In progress tickets from the point when 75% of the resolution window has passed until just before the deadline. The ticket ID and cycle number form a composite key that prevents a second reminder for the same cycle.
-- The [deadline worker](api/app/reminder_worker.py) checks every 60 seconds while running. Jo’s reminder panel refreshes every 30 seconds. The worker and manual check share the same reminder table. An isolated PostgreSQL check created one reminder, skipped a closed sample, and created zero duplicates when run again.
-- At or after the deadline, the worker records an escalation for an overdue ticket, including unassigned tickets. I verified that **Projector escalation test** appeared in Ari’s **Overdue escalations** panel. The older projector ticket was already closed, so rerunning its original seed left it closed. A separate fixture gave me a new overdue ticket without editing the old one.
-- Closing a ticket removes it from the active escalation queue. PostgreSQL keeps the escalation record. A reopened ticket starts a new cycle, which can earn its own reminder and escalation.
+I used Azure Cloud Shell to inspect what was left after the failed attempts. I found three virtual networks, two private DNS zones and three links. I deleted the unused staging resource group and confirmed that it no longer existed. I kept the Microsoft Entra registrations for authentication. I still need to review the subscription's billing and any other resources before considering all cloud housekeeping complete.
 
-### New database tables
+After spending so much time troubleshooting, I decided to pause deployment rather than rush into another platform. I still want cloud experience and to get the app online eventually, but I want to improve the project itself first.
 
-| Table | Columns and purpose |
-|---|---|
-| [`deadline_reminders`](api/migrations/versions/0012_deadline_reminders.py) | `ticket_id` links to the ticket, `cycle_no` identifies its resolution cycle, `recipient_id` links to the assigned agent, `due_at` captures the deadline at delivery, and `created_at` records when the reminder was made. |
-| [`deadline_escalations`](api/migrations/versions/0014_deadline_escalations.py) | `ticket_id` and `cycle_no` identify the escalated cycle, `due_at` preserves the missed deadline, and `created_at` records when the worker escalated it. Admins can read the escalation queue. |
+## January 1, 2027 | Planning a more user-friendly HelpDesk Lite
 
-Both tables use `(ticket_id, cycle_no)` as the primary key. I can trace the scheduled work through `run_scheduled_deadline_reminders()` in [migration 0013](api/migrations/versions/0013_scheduled_reminders.py) and `run_scheduled_deadline_escalations()` in migration 0014.
+I realized that although the app has a lot of working features, I am not entirely happy with how it looks or feels. Having everything on the same page makes the interface crowded, and I want the project to be something I feel proud to showcase.
 
-### Debugging notes
+I chose a modern, minimal style with a collapsible sidebar and one main accent color. I want people to click a ticket and open a separate page, with a back button that brings them to their previous list. I want the activity history to explain what happened in a way that is easy to read instead of presenting raw information.
 
-The reminder endpoint could be deployed while its PostgreSQL table was still missing. The error improved once the app named the missing migration. Applying migration 0012 fixed the live manual check. An empty admin escalation queue can also be valid. The ticket must still be working, have reached its deadline, and have been picked up by the worker.
+I also want people to choose between light, dark and system appearance, adjust how compact the interface is and save their preferences. I reviewed the existing frontend and learned that it currently handles signing in, searching, opening tickets and administrator navigation together. Separating those responsibilities is the next step, and I need to make sure it doesn't break any existing permissions or actions.
 
-### Next checkpoint
+For now, these are design decisions rather than completed features. My next goal is to build the shared session and navigation layer, then the new ticket pages, timeline and customization. I want to test each piece as I go and document the results honestly. Later, I would like to add analytics, notifications and further improvements to the administrator experience.
 
-When I return, expand ticket history to show who resolved a ticket and who reopened it. Those actions already have an actor and timestamp in the audit log. The current public history shows the resolution note and closure time.
+This project has taught me that making software useful is not only about writing more code. It's also about making it secure, understandable and easy for people to use.
 
-## December 20, 2026 | Following API requests and building public ticket history
+## January 1, 2027 | Giving the app separate pages
 
-### JSON and request retries
+I started making the navigation less crowded by separating the sign-in logic from the ticket list. I learned that if each page manages its own sign-in, moving to another page can make the app forget who I am. The new shared layout keeps the current session in memory while moving around the app. Refreshing the whole browser still requires signing in again, which is intentional.
 
-- A canonical format gives equivalent data one agreed-upon representation. Regular JSON allows different key order and spacing. A canonical JSON format needs additional rules about how to write the data.
-- HelpDesk Lite compares the parsed submission fields against the original values stored in PostgreSQL's `JSONB`. Sending the same fields in a different order still counts as the same submission. Changing the title while reusing the same request ID causes a conflict.
-- JSON is the format we use for the API body. YAML, TOML, and INI are common choices for configuration, XML can represent nested data, and CSV is useful for flat exports. Our `alembic.ini` configures database migrations.
+The ticket list and individual tickets now have their own addresses, and I added a sidebar that can collapse. The administrator tools have their own pages, too. I kept the ticket actions and access rules that I already had instead of building them from scratch. I also started using violet as the main accent color.
 
-### Where the New Ticket request goes
+One thing I wanted to preserve was the ability to go back to the same search results after viewing a ticket. The new navigation remembers the applied filter, sort and page, and is designed to return keyboard focus to the selected ticket when possible.
 
-| Step | What happens | Where to look |
-|---|---|---|
-| Browser | The form sends `POST /api/local/tickets` with the submission JSON and local bearer token. | [New Ticket form](web/app/new-ticket-form.tsx) |
-| Next.js | The exported `POST` handler passes the request to the proxy. The proxy calls FastAPI at `http://127.0.0.1:8001/api/v1/tickets`. | [Route handler](web/app/api/local/tickets/route.ts) and [proxy](web/app/api/local/proxy.ts) |
-| FastAPI and PostgreSQL | The router prefix and `@router.post("")` make up the URL. `submit_ticket()` handles the request, and `create_ticket()` handles routing and saving or finding a retry. | [Ticket API](api/app/tickets.py) |
+The automated backend tests, frontend unit tests, code checks and production build all passed. I added three browser tests for the new routes, but the environment did not allow the local test server to start. That means I still need to check the new layout and navigation in a real browser before I can say this step is fully working.
 
-When a function has a generic name like `submit()`, I can follow the HTTP method and URL to find which API it calls. The browser's Network tab shows the call to Next.js. The FastAPI terminal shows the server-to-server call.
+My next step is to finish those checks, then make ticket activity history easier to read and add appearance settings that are saved separately for each account.
 
-### What I verified in Postman
+## January 2, 2027 | Getting the browser tests running again
 
-I tried the local API with Maya's and Ari's bearer tokens. On `GET /api/v1/deadline-escalations`, Ari received `200 OK` and Maya received `403 Forbidden`. That shows FastAPI enforces the admin rule when requests come directly from Postman, even without using the web app.
+I got Docker Desktop to open again and tried the browser test runner. The temporary database started, the database updates and sample data loaded, and cleanup worked. However, the script stopped before opening the browser because of a compatibility issue with the older version of Bash that comes with my Mac. I learned that a script can behave differently depending on the version of the tools it runs with. We corrected the way the script passes settings to the browser and checked both the regular and Firefox settings with my Mac’s Bash version. I still need to rerun the full browser tests before I can count them as passed.
 
-### Public resolution history
+After rerunning the script, 39 of the 41 browser tests passed, including all the tests I had before the redesign. The two remaining tests found the correct access-denied messages, but also found an invisible notification that helps announce page changes to screen readers. I learned that automated tests need to be specific about which part of the page they are checking. We narrowed the checks to the main content area instead of removing the accessibility feature. I still need to run all 41 tests again to confirm the fix.
 
-[Migration 0015](api/migrations/versions/0015_public_ticket_history.py) adds `ticket_history_events`. Each row has an event `id`, the `ticket_id`, a `kind` of `resolved` or `reopened`, the `actor_name`, the `occurred_at` timestamp, and a `resolution_id` for a resolution event. The public note still comes from `resolutions`.
+On the next run, the three new navigation tests passed, but one of the original follow-up tests timed out while opening a ticket. I learned that two things happening at almost the same time, updating search results and opening a ticket, can interfere with each other. The failure showed the ticket was still in the list instead of on its own page. We adjusted the queue so a delayed search cannot interrupt opening a ticket, and added a test that simulates a slow page load. I still need to run the expanded set of 42 tests to make sure this addresses the problem.
 
-The migration fills in earlier events using the account names available at migration time. For new events, `publish_ticket_history()` copies the display name when the resolution or reopening is recorded. Ticket row-level security controls who can see these entries. The raw audit log stays private.
+The next run finally passed all 42 browser tests in just over a minute. I was especially happy that the follow-up test and the new slow-navigation test both worked. The tests also confirmed that people could still only see the tickets and pages they were allowed to access, and that the old features still worked after moving everything to separate pages. I learned that fixing a bug is not the same as proving that it is fixed. Rerunning the full set of tests helped me catch another issue instead of assuming everything was fine. I still want to review the design myself, check the updated pages in other browsers and revisit the Microsoft sign-in checks. My next feature is the ticket activity timeline.
 
-The isolated PostgreSQL test verified the backfill, new events, and ticket access rules. The API tests and Next.js build passed. I completed the Postman check for public ticket history.
+Before working on the timeline, I wanted to actually see the new layout myself. We added a preview option to the existing browser test script so I can open the real application using temporary sample tickets without touching my normal database. This lets me try each role and decide what feels crowded or confusing before changing the design further. I still need to launch the preview and review the pages.
 
-## December 20, 2026 | Admin ticket audit history
+## January 2, 2027 | Making ticket history easier to read
 
-I added a per-ticket **Audit history** panel for Ari. The panel shows the person, time, and recorded field changes for actions such as claiming a ticket, starting work, resolving or reopening it, and changing priority. **Resolution history** still shows the public actions and notes to people who can read the ticket.
+I opened the preview and liked the layout so far. Next, I wanted the ticket history to be easier to understand at a glance. Instead of showing lots of technical fields right away, I made ticket updates look like a timeline with the action, person and time. For an assignment change, I can now see the agent names instead of relying on their long account IDs. Priority and status changes also use labels that make sense to a person reading them. Administrators can still expand the original technical details if they need to investigate something.
 
-| What I want to understand | Where to look |
-|---|---|
-| How PostgreSQL remembers who acted | [Migration 0016](api/migrations/versions/0016_admin_ticket_audit.py) adds `audit_log.actor_name`. Its trigger saves the display name during new inserts. Earlier entries are filled in with the names available during the migration. |
-| Where access is checked | [The audit endpoint](api/app/ticket_audit.py) checks the caller's role, and the migration's read policy checks the active admin account and ticket visibility before returning rows. |
-| How audit events reach the page | [The audit panel](web/app/ticket-audit.tsx) requests `GET /api/local/tickets/{id}/audit`. [The route handler](web/app/api/local/tickets/[id]/audit/route.ts) forwards it to FastAPI. |
+I learned that changing the way information looks does not mean changing who is allowed to see it. I kept the detailed audit history available only to administrators and used a similar timeline layout for public resolution updates without exposing private notes or audit details. I also added a way to retry if the history cannot load, and kept the ability to go to older pages. The code checks passed, and I added a browser test for the timeline. I still need to run the expanded browser tests and review the new timeline in the preview.
 
-I finished the local audit check after restarting FastAPI. The isolated PostgreSQL check also verified actor-name capture, the backfill for older entries, and admin-only access.
+## January 2, 2027 | Personalizing the workspace
 
-### How to reproduce the audit check
+I wanted HelpDesk Lite to feel more like an app people would enjoy using every day, so I added light mode, dark mode, and a system option that follows the computer's settings. I also added comfortable and compact spacing, a remembered sidebar setting, and a button to return to the defaults. I chose violet as the main color but kept familiar colors for warnings and ticket statuses so they still have meaning.
 
-Apply migration 0016 and restart FastAPI. Open **Lab network adapter** as Ari and check **Audit history**. In Postman, confirm Ari receives 200 from `GET /api/v1/tickets/{id}/audit` and Leo receives 403. Open the ticket normally as Leo to confirm his public **Resolution history** is still visible. The [API README](api/README.md#test-admin-ticket-audit-history) has the full request URL.
+I learned that saving a preference on a browser is different from saving it to an actual account. We added a small database table for these choices so someone can sign back in and see their settings again, even on another device. The app does not save sign-in tokens in that table, and an administrator cannot read someone else's appearance preferences through the app. If a save fails, the app explains that the change is only for the current session.
 
-## December 20, 2026 | Ticket search and Excel export
+The API tests increased from 357 to 369 and all passed. The frontend checks and production build passed too. We added two browser tests for appearance and account separation, bringing the expanded total to 45. The new database update and browser tests still need to run in the disposable environment; I want to review the whole redesign together before making final design changes.
 
-### Ticket search
+## January 2, 2027 | Reviewing and saving the redesigned workspace
 
-I tested search in the browser with Maya and Leo. Searching for `printer` as Maya found her printer ticket. Leo's adapter ticket ID returned zero tickets for Maya and found the adapter when I searched as Leo. Searching the entire queue still means searching the rows that my account is allowed to read.
+I opened the updated preview and reviewed the combined design. I am happy with how it looks for now, so I decided to save this version in Git instead of continuing to change the appearance. The redesigned ticket pages, sidebar, activity timeline and personalization settings give me a better starting point for future features.
 
-- React stores the text I'm typing in `searchDraft`. Submitting the search applies the term and returns the queue to page one. The applied term travels as `q` along with the status and overdue filters.
-- Next.js forwards `GET /api/local/tickets` to FastAPI's `GET /api/v1/tickets`. FastAPI validates the query parameters and sets the transaction's user ID and role from the authenticated account. The browser Network tab shows the Next.js request, and Swagger or Postman can call FastAPI directly.
-- PostgreSQL looks up a complete UUID by exact ID. For text, `strpos(lower(...), lower(:search_text))` finds literal, case-insensitive matches in the title or description. The search term is a bound SQL value. The count and page use the same filters and read-only, repeatable-read transaction, so the total reflects the same visible matches as the rows.
-- The current search uses ordinary substring matching. Exact ID lookups can use the existing primary-key index. Search required no schema migration.
+I organized the changes into separate commits for the preference database and API, the workspace redesign and tests, and the project documentation. I also kept a copy of my earlier technical learning log so that none of my original progress is lost. This helped me see why it is useful to separate changes by purpose instead of putting everything into one commit.
 
-### What each frontend tool does
+The last confirmed full browser run passed 42 tests. The expanded suite now has 45 tests, but listing those tests is not the same as running them. I still need to run the whole suite with the new database update, check account isolation and test the other browsers and live Microsoft sign-in before treating this as fully verified. My visual approval is a checkpoint rather than a production release.
 
-| Tool | What I used it for |
-|---|---|
-| React | Components and state for draft versus applied search, filters, pagination, loading, and errors. |
-| Next.js | File-based routes and the server-side proxy that sends the browser request to FastAPI. |
-| KendoReact | The optional grid that renders the ticket rows. The standard table view uses the same API results. |
+## January 2, 2027 | Learning from my pull request checks
 
-### Excel export
+I opened a pull request to bring my redesign into the development branch. I learned that GitHub automatically checks the changes before I merge them. Most checks passed, including the database setup, and 40 of the 45 browser tests passed. Four tests caught a mismatch between the words on the theme button and the name used by assistive technology. Another test had trouble simulating the audit history being unavailable. We made the button's name match its visible text and improved the way the test simulates an outage, without removing the checks.
 
-I verified the live **Export to Excel** download after restarting FastAPI. The browser calls `GET /api/local/tickets/export.xlsx`, and Next.js forwards the XLSX response from FastAPI. The export uses the same search, status, overdue filter, row-level security, and sort order as the queue. It includes matches across all pages. A search with zero matches produces a workbook with column headings. The limit is 50,000 rows, and the API asks me to narrow the filters if I go over it.
-
-XlsxWriter writes the ticket titles as text, so a title such as `=1+1` stays exactly that in Excel. Dates are written as Excel dates labeled UTC. The workbook includes the ticket ID, title, impact, status, priority, team ID, updated time, due time, and overdue flag.
-
-The isolated PostgreSQL check gave Maya and Leo separate exports and matched Ari's 32 export rows to both queue pages in the same order. Automated tests checked binary download headers, literal formula-like text, and the row limit. The full suite passed 52 API tests, and the Next.js build passed.
-
-### Code reading map
-
-| What I want to trace | Where to look |
-|---|---|
-| How the browser submits the search or starts a download | [Ticket queue](web/app/tickets-client.tsx). Find `ticketFilters()`, `changeSearch()`, and `exportTickets()`. |
-| How local requests reach FastAPI | [Next.js proxy](web/app/api/local/proxy.ts). Compare the ticket-list and workbook responses. |
-| Where search and export share their database filters | [Ticket API](api/app/tickets.py). Find `ticket_list_filters()`, `read_ticket_page()`, and `export_tickets()`. |
-| How rows become Excel cells | [Workbook writer](api/app/ticket_workbook.py). Find `write_ticket_workbook()`. |
-| How to repeat the live checks | [API test instructions](api/README.md#test-ticket-search). |
-
-### Next checkpoint
-
-Decide which additional queue filters to build next. Reuse each filter in the Excel endpoint and compare the workbook rows with the same filtered queue.
-
-## December 21, 2026 | Project documentation and live search (implementation checkpoint)
-
-- Replaced the outdated primary README with a progress summary, all 18 original user stories, their current acceptance status, and a phase-based roadmap through the first web release and later extensions.
-- Added [DATABASE_REFERENCE.md](DATABASE_REFERENCE.md) with the 10 implemented application tables, the Alembic tracker, every column and its PostgreSQL type, and database functions. Added [API_REFERENCE.md](API_REFERENCE.md) with the implemented endpoints, handlers, access, parameters, response shapes and useful helpers.
-- Search now applies automatically after a 250 ms typing pause (debouncing). Editing or deleting a character triggers the same process. Emptying the field applies an empty query immediately, retaining any selected filters. Clear filters removes the chips independently. Enter still applies the term immediately.
-- Status, Priority and Overdue appear as selectable search chips. Priority uses the existing column; Awaiting triage is `priority IS NULL`, whereas concrete priority values are bound parameters. All three chips combine with search and use the same query builder for the list and XLSX. Changing the search/filter returns to page one. The export and pagination controls are disabled while a new search term is pending.
-- No migration is necessary. The API test suite passed 59 tests (including new priority cases), TypeScript and the Next.js production build passed, and Alembic reports one head at 0016. The isolated PostgreSQL rerun was blocked by the environment's shared memory restriction; live browser/Excel acceptance has not been performed yet.
-
-### Manual acceptance checklist
-
-1. Restart the local API and web server. Use fresh tokens. As Maya, type `printer` slowly, backspace one letter at a time, then delete the last character. Confirm that the grid updates without a Search click and returns to the unsearched queue when empty.
-2. As Ari, choose Status: Open and Priority: Awaiting triage. Search for a known untriaged ticket. Confirm both selected chips are highlighted and the filtered count matches the rows. Clear the text (chips persist), then Clear filters to remove the chips. Toggle Overdue only.
-3. Export the filtered queue and compare IDs/order against every matching page. Switch to Maya and verify Leo's ticket ID returns zero rows and an empty workbook with headings.
-4. In Swagger, test GET /api/v1/tickets with priority=awaiting_triage and priority=high. An invalid priority such as urgent returns 422. No live test results should be recorded as passed until observed.
-
-### Next checkpoint
-
-After browser and Excel acceptance, add search chips for team, category, people and dates. Decide whether the date refers to creation or last update, then add stable allowlisted sorting and URL persistence.
-
-
-### Live acceptance confirmed
-
-I tested typing, backspacing, empty search, combining and clearing chips, exporting the filtered queue, role isolation and the new Swagger priority values. All manual checks worked. The previous checkpoint is accepted.
-
-## December 21, 2026 | Team filter
-
-Added a **Team** search chip that filters by the ticket's routing team, not by membership. The API returns team options derived from the entire caller-visible ticket queue, rather than from the current page or directory. It deliberately includes historical inactive teams if an authorized ticket still uses them. A directly assigned cross-team ticket can therefore contribute a team label to an agent's options.
-
-- [Migration 0017](api/migrations/versions/0017_team_filter_labels.py) grants SELECT on the existing `teams.name` column only. No new table or column.
-- `GET /api/v1/tickets/filter-options` in [tickets.py](api/app/tickets.py) applies transaction-local identity before selecting distinct team labels from RLS-visible tickets.
-- `team_id` is a UUID query parameter on both the ticket list and XLSX endpoint. `ticket_list_filters()` binds it alongside other filters; malformed IDs return 422 and inaccessible team IDs produce zero matching rows.
-- The web client loads scoped team choices on sign-in and Refresh, clears them when switching accounts, and uses the shared query builder for grid and Excel.
-
-### Manual acceptance (pending)
-
-Apply migration 0017 as the database owner, restart FastAPI, restart or refresh the web app, and sign in with a fresh Ari token. Choose Hardware and Network separately, combine with priority and search, compare workbook and grid IDs, then clear filters. As Leo, check that an inaccessible team or ticket never yields unauthorized results. If Jo has a Network ticket directly assigned to her, verify that Network is present even though her membership is Hardware. In Swagger, verify filter-options returns only teams represented by authorized tickets and an invalid team_id returns 422.
-
-### Automated verification
-
-66 API tests passed, including team option authentication, request-identity setup, empty options, bound count/page/export predicates and malformed UUID rejection. TypeScript and Next.js production build passed. Alembic reports a single head at 0017; offline upgrade SQL contains the intended column-only grant. The new live migration, browser and actual database RLS acceptance remain for the manual test. The API reference matches all 19 OpenAPI operations.
-
-### Team filter live acceptance confirmed
-
-The initial dropdown had no team choices. Swagger returned "Team labels are unavailable. Check migration 0017." The API's handling of PostgreSQL insufficient privilege exposed the missing permission. Alembic initially failed with "no password supplied"; I supplied the owner password privately using a temporary environment variable, applied migration 0017, verified the revision and cleared the password variable. I confirmed all team dropdown, combined filter, Excel and account-scope checks worked.
-
-### Search result display refinements
-
-- Renamed the empty Team selection to **All teams** so its reset behavior is clear: it removes the team condition, rather than adding a separate team. Used **All statuses** and **All priorities** for consistency.
-- Added the matching ticket count directly below the filter toolbar. The bottom count now shows the visible page range and total (for example, Showing 1–25 of 32 tickets). Both use the API total, not the number of tickets on the current page. While search results are updating, the top count is hidden and the bottom displays an updating message to avoid mislabeling stale counts.
-- No backend or schema changes were necessary for these refinements. TypeScript, Next.js production build and all 66 API tests passed. Manual acceptance of the revised labels and count display is still pending.
-
-Next feature: Category filtering.
-
-### Result count refinements accepted
-
-I confirmed the renamed reset options and ticket counts above and below the grid worked in the browser.
-
-## December 21, 2026 | Category filter
-
-- Added an **All categories** chip alongside Team. The existing filter-options response now includes a categories array sourced from the caller's full RLS-visible queue, including inactive historical categories if a visible ticket references one. Team and category choices remain independent of the applied search, filters and page.
-- Extended `ticket_list_filters()` with a bound `category_id` UUID. The list count, page rows and XLSX export share this predicate. A malformed category UUID returns 422; a category with no authorized matches returns an empty result. Team and category combine with AND.
-- The new filter state resets on account switch, successful new ticket and Clear filters. Search result counts and pagination reflect the filtered total.
-- No migration required; migration 0005 already grants the existing category label permission, alongside the earlier category ID grant. The migration head remains 0017.
-
-### Manual acceptance (pending)
-
-Restart FastAPI and sign in with a fresh Ari token. Choose Hardware and Networking categories separately, compare the grid and Excel IDs and count, combine Category and Team (a nonmatching combination should return zero), then clear Category and all filters. Switch to Maya or Leo and verify the options reflect only categories from their visible tickets. In Swagger, confirm GET /api/v1/tickets/filter-options returns both teams and categories and GET /api/v1/tickets accepts category_id. The next checkpoint is people filtering.
-
-### Automated verification
-
-69 API tests passed, including category UUID filtering, option scope query structure, count/page/export parity and malformed category UUID validation. TypeScript and the Next.js production build passed. Live PostgreSQL and browser acceptance have not yet been repeated for Category.
-
-
-### Category acceptance confirmed
-
-I tested category selection, combined filters, filtered counts, Excel export, resetting and account scope. All checks worked.
-
-## December 21, 2026 | People filtering
-
-- Added separate **All requesters** and **All assignees** chips. A requester is the original submitter of a ticket; an assignee is the support agent currently responsible for it. **Unassigned** matches SQL NULL rather than a user ID.
-- The shared filter-options endpoint now returns teams, categories, requesters and assignees, independent of the current search, filters or page. It contains display names only for users participating in visible tickets, without exposing email, tenant identity or a general user directory.
-- [Migration 0018](api/migrations/versions/0018_ticket_people_filters.py) adds a no-argument `list_ticket_people_options()` security-definer function. It checks the account's actual active role, uses owner-only function-scoped RLS policies and explicitly checks ticket ownership/team membership/direct assignment. Transaction-local scan flags are saved and restored on exit, and unrelated worker scan flags are disabled during lookup. The existing users lookup policy remains unchanged; there is no direct grant of display-name access.
-- The `requester_id` and `assignee_id` predicates use bound UUIDs and are shared by count, page and export. A malformed filter returns 422. The frontend resets both selections on Clear filters, new ticket or account switch and clears participant options when switching accounts.
-- Added a read-only PostgreSQL integration check at [tests/rls/people_filters.sql](tests/rls/people_filters.sql) comparing participant IDs with actual ticket RLS for all four fictional accounts, including missing and mismatched identity checks. It is intended for the local seeded database as helpdesk_app after migration.
-
-### Automated verification
-
-79 API tests passed, including bound people predicates, unassigned filtering, invalid UUID rejection and export parity. Alembic reports one head at 0018 and offline upgrade SQL generated successfully. Live PostgreSQL migration, integration check and browser acceptance remain pending.
-
-TypeScript validation and Next.js production build also passed.
-
-
-### Migration 0018 troubleshooting
-
-The initial live upgrade failed because PostgreSQL rejected CREATE FUNCTION SET on the custom app.people_filter_scan parameter. Migration 0018 now uses runtime set_config calls with saved/restored scan values, matching the existing scheduled workers. No elevated privileges or broader user access were granted. The failed transactional upgrade must be retried and the revised read-only RLS check must pass before recording live acceptance.
-
-
-### Dependency manifests
-
-Added `api/requirements.txt` with pinned runtime and migration dependencies, constrained by the existing development lock so packages stay aligned. The full development lock includes pytest and HTTPX. The frontend already has `web/package.json` and `web/pnpm-lock.yaml`, the JavaScript equivalents of a requirements file and dependency lock. Updated the setup documentation for both components; no dependency upgrades were made.
-
-
-### People filtering live acceptance confirmed
-
-After correcting migration 0018, I reapplied it using the database owner credentials and completed the migration verification, read-only people-filter RLS script, and API restart. I then confirmed that the Requester and Assignee chips, Unassigned, combined filters, ticket counts, Excel exports, Clear filters, and account-specific options worked in the browser. This is student-reported live acceptance; the automated test result and SQL migration generation are recorded separately.
-
-### Next checkpoint
-
-Implement date range filtering, decide which ticket date field(s) to expose and make date boundaries consistent for the queue and Excel. Then add sorting and URL persistence. Category and People filters and both dependency manifests are ready to commit.
-
-
-## December 22, 2026 | Updated-date range filtering
-
-- Added optional `updated_from` and `updated_to` ISO calendar-date parameters to the ticket list and XLSX export APIs. The range targets `tickets.updated_at`, not creation or due dates.
-- The shared filter builder binds timezone-aware UTC datetimes: start is inclusive (`>=` at midnight) and end is exclusive (`<` the next midnight). This includes the entire selected final day without rounding away fractional seconds. Either boundary can be omitted.
-- Invalid calendar dates, non-date timestamps, reversed ranges and an end date beyond the representable next midnight return HTTP 422. SQL compares the existing timestamp column directly; there is no schema change or migration, and RLS still controls which rows are visible.
-- Extended the local Next.js proxy allowlist and shared query builder. The Date range chip opens a keyboard-accessible native date form. Applying a range resets pagination; Clear dates removes only date bounds; Clear filters, account switches and new ticket submission reset them. The grid now labels and displays Updated in UTC to match the Excel workbook.
-- Automated verification: 98 backend tests passed, including date validation, open-ended ranges, same-day and leap-day boundaries, and count/list/export predicate parity with combined filters. TypeScript and the Next.js production build passed.
-- Live acceptance pending: restart FastAPI and Next.js, sign in as Ari, compare same-day and open-ended ranges with visible Updated (UTC) values, combine with status/team/people and search, verify Excel IDs and count, test reversed dates and reset, then switch to Maya or Leo to verify scope. No new migration required. Next after acceptance: sorting followed by URL persistence.
-
-### Date range live acceptance confirmed
-
-The student confirmed the browser testing checklist passed on December 22, 2026. Updated-date filtering is accepted, including combined filters, date validation, Excel parity and role scope. Next checkpoint: server-side sorting and then URL persistence.
-
-
-## December 22, 2026 | Server-side ticket sorting
-
-- Added the `sort` query parameter to the ticket list and XLSX export endpoints. Eight allowlisted choices cover both directions for updated time, title, priority and status. The default remains newest update first.
-- SQL uses server-owned ORDER BY expressions rather than interpolating arbitrary user input. Title order is case-insensitive. CASE expressions rank priority by low, normal, high and status by open, in progress, closed. Awaiting triage (NULL priority) always sorts last in either direction. A descending ticket ID breaks ties consistently for pagination.
-- Sorting runs in the database before LIMIT/OFFSET, so all matching authorized records are sorted, not just the visible page. The total count is unchanged and the Excel export uses the same ordering without pagination. Existing RLS policies and schema are unchanged.
-- Added a Sort by dropdown shared by the plain table and Kendo grid. Changing sort resets page one and retains the active search and filters; refreshing and paging retain the chosen sort. Clear filters does not reset sort. Switching accounts or reconnecting restores the default. The shared Next.js proxy and query builder include sort.
-- Automated verification: 115 backend tests passed, including all sort values, invalid input rejection, default order, count/list/export parity, and in-memory SQL fixture checks for rank, ties, null ordering and page boundaries. TypeScript passed. Live PostgreSQL/browser acceptance remains separate.
-- Manual acceptance: restart API, open the queue as Ari, exercise both directions for each field, check counts and filter combinations, compare sorted IDs across pages and Excel, verify default sort after switching accounts. Next checkpoint: URL-based search, filter and sort persistence (no credentials in URL).
-
-
-## December 22, 2026 | URL-based queue persistence
-
-- Added a shared `web/app/ticket-query.ts` parser and serializer for browser and API query parameters. Applied search text, all filter values, sort and page can be restored from a copied or refreshed link.
-- The browser uses `history.replaceState` to avoid adding history entries for every keystroke. Defaults are omitted. URL input is validated against status/priority/sort allowlists, UUID shapes, date ranges and pagination limits. Invalid values are ignored and stale page numbers are clamped from the authorized total count.
-- Login tokens remain in memory and are never serialized. Reloading or opening a copied link requires sign-in; RLS independently scopes the results and filter labels to the authenticated user. Search text and filter IDs themselves are visible in links, so confidential search text should not be shared. Account switching clears the queue URL and state.
-- Search, filter and sort changes reset page one; Clear search and Clear filters remove only their corresponding parameters. The list and Excel continue to use the same filter/sort serialization, except export does not receive a page.
-- Automated verification: six dependency-free Node tests for URL round trips, special characters, safe defaults, malformed values, date/UUID parsing and page handling; 115 backend tests and TypeScript passed. Live browser acceptance for sorting and URL persistence is still pending explicit confirmation.
-- Manual acceptance: use combined search and chip selections, copy the URL, refresh and sign in again, verify values/count/order and Excel, check pagination and clearing, test a copied link as a different account, and ensure no token ever appears in the address bar. After acceptance, move into collaboration and evidence (public replies, staff-only notes and attachments), tracking remaining search/navigation acceptance criteria separately.
-
-
-### Phase 4 acceptance and closeout (December 22, 2026)
-
-The student confirmed that the final browser test checklist passed, including the saved URL, restored search/filters/sort after sign-in, clear/reset, pagination and account switching. Automated sorting coverage is recorded above; this is student-reported live acceptance, not an automated end-to-end browser run. The 11 planned queue search capabilities are implemented and accepted for local development.
-
-Final regression check: 115 API tests passed, all six Node URL tests passed, TypeScript passed, and Alembic still has the single head `0018_ticket_people_filters`. Date filtering, sorting and URL persistence did not require any new database tables or migrations. The API and database references and primary README now reflect this checkpoint.
-
-Phase 5 will begin with public ticket comments/replies. Then implement staff-only notes with explicit authorization at both API and database boundaries, and attachments using private storage with file validation and authorized downloads. Private-note exclusion from search, Excel and notifications and cross-account isolation remain acceptance checks for the next phase. Wider application navigation, production sign-in, deployment, CI and remaining roadmap stories are still pending.
-
-
-## December 22, 2026 | Phase 5: public ticket replies
-
-- Added migration 0019 with the ticket_comments table, author snapshot, public body and retry key. RLS restricts reads to authenticated accounts with parent ticket access. The restricted app role has no direct mutation privileges; an owner-controlled function rechecks actual role and scope, locks the parent against concurrent state changes, rejects new replies on closed tickets and handles identical retries. Replies do not bump ticket version or change SLA/update time.
-- Added GET and POST comments routes, paginated newest-first public replies, server-generated identity and timestamps, and plain-text ticket-detail composer with retry protection. Staff-only notes and attachments remain separate work.
-- Updated the living requirements with accepted queue behavior and public-reply requirements; updated README, API and database references. Automated verification: 134 API tests, TypeScript and offline Alembic SQL generation passed. A disposable PostgreSQL cluster could not initialize because the sandbox denied shared memory; the existing local server requires owner/app credentials. Apply migration 0019 locally and run tests/rls/public_comments.sql (rollback-only fixtures) before recording live acceptance.
-
-
-### Public replies live acceptance confirmed (December 22, 2026)
-
-The student confirmed migration 0019 was applied, the rollback-only PostgreSQL security test completed with its success notice and ROLLBACK without errors, and all eight browser acceptance checks passed. This included authorized Maya/Jo/Ari replies, Leo's denied access, server-generated reply attribution, persistence after refresh, blank-input rejection and closed-ticket read-only behavior. The direct SQL lab verified reply retry semantics, role scope, forged/missing identity denial and restricted table privileges; fixtures were rolled back. This is student-reported live acceptance, separate from the automated API and TypeScript tests. Next: staff-only internal notes, with separate read/write authorization and explicit non-disclosure in requester outputs, search, Excel and notifications.
-
-
-## December 22, 2026 | Staff-only internal notes
-
-- Migration 0020 creates ticket_internal_notes as a separate append-only table. Keeping public replies and internal notes in separate tables reduces accidental cross-visibility. The read policy independently verifies active staff identity and parent scope; the writer rechecks both and reuses the transaction-local parent lock from migration 0019. No direct table mutation grants. Request keys, metadata and closed-ticket behavior match public replies.
-- Added separate GET/POST internal-notes endpoints; requester access fails with 403 before database access, scoped staff receive 404 for hidden parents. Successful responses use no-store. Shared composer has an unmistakably labeled amber staff-only panel, separate draft and endpoint. Requester views do not mount the internal component.
-- Internal note content is not copied into ticket details, public replies, queue search, XLSX, audit payloads or notifications. Existing lifecycle version/status/SLA remain unchanged.
-- Automated verification: 156 API tests passed, including requester denial, endpoint separation, pagination, retry/error behavior and query/schema non-disclosure checks; six frontend URL tests and TypeScript passed; offline Alembic generation succeeded. Live migration and rollback-only PostgreSQL security lab tests/rls/internal_notes.sql remain pending, followed by browser and Swagger acceptance. Updated requirements, README, database and API references.
-
-
-### Internal notes troubleshooting and live acceptance (December 22, 2026)
-
-Initially, Jo and Ari could see the internal notes panel but not the composer because the running FastAPI process had not loaded the new endpoints. After restarting, the composer appeared but Add internal note was disabled and the API reported that migration 0020 was required. Applying the migration and refreshing the notes resolved the problem. This demonstrates the distinction between frontend code, the running API version and the live database schema.
-
-The student subsequently confirmed the rollback-only SQL lab and eight browser/Swagger acceptance checks were successful. This included authorized staff note posting, requester non-disclosure, requester GET/POST denial, search and workbook exclusion, closed-ticket read-only behavior and persistence. These are student-reported live checks, separate from the automated tests. Next: ticket attachments, private Azure Blob storage, validation and access-controlled download.
-
-## December 22, 2026 | Ticket evidence implementation (pending live acceptance)
-
-- Created migration 0021: ticket_attachments metadata with uploader snapshot, original filename, MIME allowlist, BIGINT byte length, SHA-256, server timestamp and per-ticket/uploader retry key. RLS and a scoped owner-controlled function follow the established ticket parent pattern.
-- Added paged GET, bounded binary POST and authorized binary download endpoints, a private local-development object store and an Attachments section. Downloads recheck identity, parent scope and byte integrity. Existing ticket version/status, queue search and exports are unchanged.
-- Used API-mediated local storage instead of direct Azure upload for this learning slice. No actual user files yet; cloud storage, quarantine, malware scanning, quotas and orphan cleanup are pending. Documented the decision in ADR 0003.
-- Automated verification: 180 backend tests, six existing Node tests, TypeScript and offline migration SQL generation passed; the isolated live PostgreSQL lab could not initialize because sandbox shared memory is denied. Apply migration 0021 to the real local development database and run tests/rls/attachments.sql before browser testing.
-
-
-### Ticket evidence live acceptance and Phase 5 closeout (December 22, 2026)
-
-The student confirmed migration 0021 was applied and all eight final acceptance checks passed: PNG/JPEG/PDF uploads; persistence and download after refresh; invalid and oversized file rejection; authorized Jo/Ari access; Leo's denial including Swagger; closed-ticket download-only behavior; filename exclusion from queue search and Excel; and successful rollback-only PostgreSQL security test. These are student-reported live results, not independently rerun browser or database checks by the assistant.
-
-Phase 5 is complete for the local development scope. The evidence store remains a synthetic-data-only local implementation. Real-world release requires private Azure Blob storage, quarantine, malware scanning, rate/size quotas, privacy-safe logging and orphan cleanup. The next planned phase is production identity and administration, with admin assignment/reassignment proposed as the first local workflow before external identity configuration.
-
-## December 22, 2026 | Phase 6: admin ticket assignment (implementation; live acceptance pending)
-
-- Started `feature/admin-ticket-assignment` after the Phase 5 closeout. Added fictional Kim to the Network team to test cross-team access without altering existing ticket fixtures.
-- Migration 0022 adds two security-definer functions and owner-only parent/audit policies without changing the 13-table schema or expanding direct app-role user reads. The write locks the authorized working ticket, validates its version and active agent, updates the existing assignee/version/timestamp and records the old/new agent in the audit log atomically. No change to routing, status, priority, SLA or cycle.
-- Added admin-only GET assignment-agents and POST assign endpoints, local proxy routes, admin assignment column and ticket detail chooser, and readable assignment audit labels. Same-agent assignments at the current version are no-ops.
-- Automated verification: 202 backend tests, six frontend URL tests, TypeScript and offline migration SQL generation passed. Added rollback-only `tests/rls/admin_assignment.sql`; the local owner must apply 0022 and seed Kim, then run the lab with restricted app credentials and complete browser acceptance before marking the story complete. The isolated PostgreSQL cluster could not initialize in the sandbox (shared memory denied).
-- Learning point: assigning a ticket is distinct from moving the routed team or starting work. Direct assignment adds access without granting broad team membership. Existing reminders stay historical; assignment notifications and broader admin management are separate work.
-
-### Phase 6.1 closeout and pause (December 22, 2026)
-
-The student confirmed testing is done after the migration 0022, Kim seed, restricted-role rollback lab and browser acceptance instructions. This is student-reported local acceptance, not a fresh independent run of their live database or browser. The previous automated baseline was 202 API tests, six frontend URL tests, TypeScript and offline migration SQL generation. Story 15 is complete for local development. Admin assignment/reassignment is accepted; Phase 6 overall remains in progress.
-
-The project is taking a planned break here. On return, check Git status and migration head before making changes. Resume with admin account management, active/deactivated account rules, role changes and last-active-admin protection; then team memberships and category management, Entra sign-in, archive/restore and operational counts. Keep existing ticket scope, versioning and audit guarantees. Review the README roadmap and API/database references first. Do not use real campus accounts or evidence in the local sandbox.
-
-## Phase 6.2 | Admin account management (implementation and acceptance)
-
-- Started `feature/admin-account-management` from synchronized checkpoint `6b10d44`. Built the account directory for admins, literal name search/pagination, explicit review/confirmation of role and active-status changes, and per-account audit history.
-- Migration 0023 adds `users.account_version` and `account_audit_log` (14 application tables total), preserving identity data and all existing tickets/memberships. A database function serializes changes with a transaction advisory lock and locks active admins and the target account. It verifies the real active admin, checks target version, refuses removal of the last active admin, and appends only actual changes to audit in the same transaction. No unscoped application-role directory SELECT or UPDATE is granted.
-- Added GET `/api/v1/admin/accounts`, PATCH account, GET per-account audit, and local Next proxy routes. Local tokens now identify a fixed seeded account, not a fixed role; each request reloads the current role and active flag. Production Entra provisioning remains planned.
-- Existing assignments and memberships are deliberately retained, so admins must reassign unfinished tickets when an agent loses access. No automatic reassignment or account deletion.
-- Verification: 231 backend tests, six frontend URL tests, TypeScript, and offline migration SQL generation passed. Local migration and rollback-only account access lab (`tests/rls/admin_accounts.sql`) and browser acceptance remain pending. The sandbox denied PostgreSQL shared-memory allocation during isolated initdb, so live database validation must be performed on the actual local development database.
-
-### Phase 6.2 closeout (December 22, 2026)
-
-The student confirmed testing was done after the migration 0023, rollback-only SQL lab and browser checklist instructions. This is student-reported local acceptance, not an independently repeated live database or browser run. The implementation baseline is 231 API tests, six frontend URL tests, TypeScript and offline migration SQL generation. Account management is accepted for local development; story 11 and Phase 6 overall remain in progress.
-
-Next: Phase 6.3 admin team and membership management, with scoped authorization and audit, followed by category management. Keep account access versioning, last-admin protection and historical ticket assignments intact. Entra provisioning, production identity and the remaining roadmap are still planned.
-
-## Phase 6.3 | Admin team and membership management (implementation and acceptance)
-
-- Started `feature/admin-team-management` from synchronized checkpoint `d8e7040`. Ari now has a separate Manage teams directory with creation, rename, active/inactive status, roster and audited membership changes.
-- Migration 0024 adds `teams.team_version`, case-insensitive trimmed team name uniqueness, owner-only membership write policy and `team_audit_log` (15 application tables). Checked security-definer functions use the same authorization and advisory lock as account changes. Real metadata/roster edits advance one shared team version and append an audit atomically.
-- Team membership controls team-based ticket access. Removing membership does not remove direct assignments or rewrite ticket routing. Only active agents can be added to an active team; dormant memberships remain visible to admins for removal. Deactivation requires no active category routes and does not revoke existing ticket access.
-- Six admin team API operations plus local proxy routes. Reused the active assignment-agent directory rather than exposing all account identity fields. Added strict validation and confirmation for changes.
-- Verification: 261 API pytest tests, six frontend URL tests, TypeScript and offline migration SQL generation passed. Isolated PostgreSQL initdb could not allocate shared memory in the sandbox; migration 0024, rollback SQL lab and browser acceptance still need to be completed locally. Category administration is next after acceptance and Git closeout.
-
-### Phase 6.3 closeout (December 23, 2026)
-
-The student confirmed migration 0024, rollback-only SQL lab and Manage teams browser acceptance all passed. Final automated rerun: 261 API tests, six frontend URL tests, TypeScript and offline migration SQL generation passed. Live acceptance is student-reported. Next: versioned category administration and routing changes for future submissions, without rewriting existing ticket routing.
-
-## Phase 6.4 | Admin category management (implementation; acceptance pending)
-
-- Created `feature/admin-category-management` from synchronized checkpoint `412bd07` after student-confirmed Phase 6.3 acceptance and merges #20 and #21.
-- Migration 0025 adds `categories.category_version`, case-insensitive category-name uniqueness, and `category_audit_log` (16 application tables). Four checked security-definer functions provide the directory, active team options, atomic versioned updates and audit; all writes share the existing account/team advisory lock.
-- Added five admin API operations, local proxies and Manage categories screen. Create, rename, reroute, deactivate/reactivate, search and inspect audit. Historical routing on tickets stays intact; existing category labels reflect the current name. Active categories require active destination teams.
-- Verification: 290 API tests, six frontend URL tests, TypeScript and offline migration SQL generation. Isolated PostgreSQL initdb failed because the sandbox denied shared memory allocation; live migration, rollback lab and browser acceptance still pending.
-
-### Phase 6.4 closeout (December 23, 2026)
-
-The student confirmed migration 0025, the rollback-only category SQL lab and category browser tests all passed. Local acceptance is student-reported. The automated category checkpoint is 290 API tests, six frontend URL tests, TypeScript and offline migration SQL. Next: Entra token verification and account mapping in an isolated development tenant.
+The security check also found six issues in libraries that are included indirectly by other libraries in my project. I learned that I need to watch those dependencies too, even when I haven't changed their code myself. We updated the affected versions in the lockfile rather than turning the security check off. The local audit now reports no known vulnerabilities. I still need to confirm the updated browser tests and all the hosted checks pass before merging.

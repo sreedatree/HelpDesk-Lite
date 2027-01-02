@@ -2,7 +2,7 @@
 
 Implemented HelpDesk Lite FastAPI routes and their Python functions. The local base URL is `http://127.0.0.1:8001`; open [Swagger](http://127.0.0.1:8001/docs) for the running OpenAPI contract. [API setup and tests](api/README.md) has reproducible examples.
 
-Use a fresh local bearer token for all versioned routes. Tokens identify fictional users in development only. Production Entra ID is not implemented. The Next.js development proxy forwards `/api/local/...` to `/api/v1/...`; Swagger/Postman can call FastAPI directly.
+Use a fresh local bearer token for all versioned routes. Tokens identify fictional users in development only. Opt-in Entra API authentication and browser sign-in are implemented for development verification on separate port 8002; the first live requester sign-in, ticket creation and sign-out/sign-in passed student testing. Broader acceptance and production release are pending. The Next.js development proxy forwards `/api/local/...` to `/api/v1/...`; Swagger/Postman can call FastAPI directly.
 
 ## Service and account
 
@@ -11,6 +11,8 @@ Use a fresh local bearer token for all versioned routes. Tokens identify fiction
 | GET `/health` | [`health()`](api/app/main.py) | Process check, 200 with status ok; no authentication. |
 | GET `/ready` | [`readiness()`](api/app/main.py) | Database connectivity, 200 ready or 503 unavailable; no authentication. |
 | GET `/api/v1/me` | [`get_current_account()`](api/app/identity.py) | Returns authenticated account UUID and role. |
+| GET `/api/v1/me/preferences` | [`read_preferences()`](api/app/workspace_preferences.py) | Current authenticated user’s theme, density and sidebar state; defaults if no row. |
+| PATCH `/api/v1/me/preferences` | [`update_preferences()`](api/app/workspace_preferences.py) | Atomically updates one or more known fields for the current user only; returns all saved settings. |
 | GET `/api/v1/categories` | [`list_categories()`](api/app/categories.py) | Active categories with active routing teams, returning ID and name. |
 
 ## Public ticket replies (migration 0019; locally verified)
@@ -197,3 +199,33 @@ Handlers in [admin_categories.py](api/app/admin_categories.py). All require an a
 | GET `/api/v1/admin/categories/{category_id}/audit?page=1` | `list_audit()` | Paginated actor, action, before/after configuration and time. |
 
 Non-admins receive 403, missing category 404, duplicate names/stale versions 409, invalid input/routing team 422, missing migration 503. Current-version identical writes are no-ops. Public GET /api/v1/categories remains scoped to active categories on active teams. Existing ticket routes and direct assignments are not rewritten.
+
+## Entra identity (Phase 6.5; first live requester milestone accepted)
+
+No new HTTP route: existing protected routes use `require_account()`. In Entra mode, `EntraVerifier.verify()` validates the signed delegated API token, and `authenticate()` loads or provisions the account using migration 0026. GET /api/v1/me returns the current database account ID and role (no-store). Invalid token: 401; inactive account: 403; unavailable signing keys or account storage: 503. The demo mode remains separate on port 8001; Entra development serves port 8002. The API rejects Entra startup without the isolated loopback database and restricted app role. The development proxy forwards tokens only to the configured mode’s fixed port. See [Entra setup and acceptance](docs/entra-development.md) for remaining denial and renewal tests.
+
+### First administrator setup (migration 0027; student-confirmed live acceptance)
+
+No bootstrap HTTP route exists. A local database-owner script checks an already provisioned Entra identity and calls the owner-only function after explicit confirmation. Ordinary account administration remains unchanged; account audit responses now allow a null actor_id for the one-time database operator event, with actor_name "Database owner bootstrap". All normal admin changes retain an application actor ID.
+
+### Ticket archive (Phase 6.6; migration 0028, student-accepted in demo)
+
+| Method | Endpoint | Function |
+|---|---|---|
+| GET | `/api/v1/tickets/archived?page=1` | Active admin only; returns up to 25 archived ticket summaries (ID, title, status, version, archived_at, archived_by) and has_next. |
+| POST | `/api/v1/tickets/{ticket_id}/archive` | Active admin only; body `{"version":1}`; archive a closed, visible ticket. Returns ID and archived=true. |
+| POST | `/api/v1/tickets/{ticket_id}/restore` | Active admin only; body with current version; restore an archived ticket. Returns ID and archived=false. |
+
+Unauthenticated callers receive 401; non-admins receive 403; missing tickets 404; stale versions, ineligible state or repeated changes 409; malformed input 422; unavailable migration/storage 503. List and actions are no-store. Ordinary ticket reads, exports and filters exclude archived records. Existing admin audit shows both events after restore; the archive list shows the most recent archive actor and time.
+
+### Admin operational counts (Phase 6.7; student-accepted in demo)
+
+| Method | Endpoint | Function |
+|---|---|---|
+| GET | `/api/v1/tickets/operational-counts` | Active admin only. Returns as_of, total, open, in_progress, closed, overdue, low, normal, high and awaiting_triage as one current, non-archived queue snapshot. |
+
+The entire queue is counted, not only the current page or filters. Overdue uses the same working-ticket deadline rule as the normal list. Awaiting triage means null priority; each priority and status partition reconciles independently. No request filters, PII or ticket details returned. No-store; unauthenticated callers receive 401, non-admins 403, unavailable database 503. No additional database migration required.
+
+## Workspace appearance preferences (migration 0029)
+
+`GET /api/v1/me/preferences` returns `{"theme":"system","density":"comfortable","sidebar_collapsed":false}` by default. `PATCH` accepts any nonempty subset of these three fields: theme `system`, `light`, or `dark`; density `comfortable` or `compact`; sidebar_collapsed a JSON boolean. Nulls, unknown fields (including user_id), invalid choices and empty changes return 422. Unauthenticated requests return 401; inactive or denied accounts remain subject to normal authentication. Storage unavailable returns 503. Both successful responses are `Cache-Control: no-store`. The current account ID comes from authentication, not the request; admin cannot access other accounts’ preferences. PostgreSQL enforces the same owner restriction. The web proxy exposes `/api/local/me/preferences` in the same allowed environments as other authenticated routes. No tokens are stored with preferences.

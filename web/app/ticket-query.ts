@@ -2,6 +2,7 @@ import type { statusLabels, priorityLabels } from "./ticket-labels";
 
 export type Status = keyof typeof statusLabels;
 export type PriorityFilter = keyof typeof priorityLabels | "awaiting_triage";
+export type CountFilter = "total" | Status | "overdue" | PriorityFilter;
 
 export const sortLabels = {
   updated_desc: "Updated: newest first",
@@ -70,6 +71,18 @@ export function readTicketQuery(params: URLSearchParams): TicketQuery {
     overdueOnly: params.get("overdue_only") === "true",
     sort: sort && Object.hasOwn(sortLabels, sort) ? sort as TicketSort : defaultSort,
     page: Number.isInteger(page) && page >= 1 && page <= 2_147_483_647 ? page : 1,
+  };
+}
+
+// Overview counts describe the whole queue. Opening one deliberately replaces
+// all search/filter inputs and pagination while retaining the chosen sort.
+export function operationalCountQuery(filter: CountFilter, sort: TicketSort): TicketQuery {
+  const state = readTicketQuery(new URLSearchParams());
+  return {
+    ...state, sort,
+    status: filter === "open" || filter === "in_progress" || filter === "closed" ? filter : "",
+    priority: filter === "low" || filter === "normal" || filter === "high" || filter === "awaiting_triage" ? filter : "",
+    overdueOnly: filter === "overdue",
   };
 }
 

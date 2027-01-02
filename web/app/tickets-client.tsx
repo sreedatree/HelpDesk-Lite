@@ -1,22 +1,21 @@
 "use client";
 
 import { Grid, GridColumn, type GridCustomCellProps } from "@progress/kendo-react-grid";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useWorkspaceSession, type Viewer } from "./workspace-session";
 
-import AdminAccounts from "./admin-accounts";
-import AdminTeams from "./admin-teams";
-import AdminCategories from "./admin-categories";
+import OperationalCounts from "./operational-counts";
 import DeadlineEscalations from "./deadline-escalations";
 import DeadlineReminders from "./deadline-reminders";
 import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
 
-import TicketDetails from "./ticket-details";
+import { scrollTableWithKeyboard } from "./table-keyboard";
 import { priorityLabels as priorities, statusLabels as labels } from "./ticket-labels";
 
-import { defaultSort, sortLabels, ticketFilters, readTicketQuery, queuePath, lastTicketPage,
-  type Status, type PriorityFilter, type TicketSort, type TicketQuery } from "./ticket-query";
+import { sortLabels, ticketFilters, readTicketQuery, queuePath, lastTicketPage, operationalCountQuery,
+  type Status, type PriorityFilter, type TicketSort, type TicketQuery, type CountFilter } from "./ticket-query";
 
-type Role = "requester" | "agent" | "admin";
 type Ticket = {
   id: string;
   title: string;
@@ -43,37 +42,37 @@ function StatusCell({ dataItem, tdProps }: GridCustomCellProps) {
   return <td {...tdProps}><TicketStatus {...dataItem as Ticket} /></td>;
 }
 
-export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
-  const [draft, setDraft] = useState("");
-  const [token, setToken] = useState("");
-  const [viewer, setViewer] = useState<{ id: string; role: Role } | null>(null);
+export default function TicketsPage() {
+  const { token, viewer, useKendo, entraConfig, setViewer, deny, rememberQueue, takeQueueFocus } = useWorkspaceSession();
   const role = viewer?.role;
-  const [showAccounts, setShowAccounts] = useState(false);
-  const [showTeams, setShowTeams] = useState(false);
-  const [showCategories, setShowCategories] = useState(false);
-  const [searchDraft, setSearchDraft] = useState("");
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<Status | "">("");
-  const [priority, setPriority] = useState<PriorityFilter | "">("");
-  const [teamId, setTeamId] = useState("");
+  const router = useRouter();
+  const pathname = usePathname();
+  // This component mounts only after the shared session has verified an account.
+  const searchParams = useSearchParams();
+  const [initial] = useState(() => readTicketQuery(new URLSearchParams(searchParams.toString())));
+  const [searchDraft, setSearchDraft] = useState(initial.search);
+  const [search, setSearch] = useState(initial.search);
+  const [status, setStatus] = useState<Status | "">(initial.status);
+  const [priority, setPriority] = useState<PriorityFilter | "">(initial.priority);
+  const [teamId, setTeamId] = useState(initial.teamId);
   const [teamOptions, setTeamOptions] = useState<FilterOption[]>([]);
-  const [categoryId, setCategoryId] = useState("");
+  const [categoryId, setCategoryId] = useState(initial.categoryId);
   const [categoryOptions, setCategoryOptions] = useState<FilterOption[]>([]);
-  const [requesterId, setRequesterId] = useState("");
-  const [assigneeId, setAssigneeId] = useState("");
+  const [requesterId, setRequesterId] = useState(initial.requesterId);
+  const [assigneeId, setAssigneeId] = useState(initial.assigneeId);
   const [requesterOptions, setRequesterOptions] = useState<FilterOption[]>([]);
   const [assigneeOptions, setAssigneeOptions] = useState<FilterOption[]>([]);
   const [filterOptionsError, setFilterOptionsError] = useState("");
-  const [updatedFrom, setUpdatedFrom] = useState("");
-  const [updatedTo, setUpdatedTo] = useState("");
-  const [dateDraftFrom, setDateDraftFrom] = useState("");
-  const [dateDraftTo, setDateDraftTo] = useState("");
+  const [updatedFrom, setUpdatedFrom] = useState(initial.updatedFrom);
+  const [updatedTo, setUpdatedTo] = useState(initial.updatedTo);
+  const [dateDraftFrom, setDateDraftFrom] = useState(initial.updatedFrom);
+  const [dateDraftTo, setDateDraftTo] = useState(initial.updatedTo);
   const [showDates, setShowDates] = useState(false);
   const dateRangeInvalid = Boolean(dateDraftFrom && dateDraftTo && dateDraftFrom > dateDraftTo);
   const hasDateRange = Boolean(updatedFrom || updatedTo);
-  const [overdueOnly, setOverdueOnly] = useState(false);
-  const [sort, setSort] = useState<TicketSort>(defaultSort);
-  const [page, setPage] = useState(1);
+  const [overdueOnly, setOverdueOnly] = useState(initial.overdueOnly);
+  const [sort, setSort] = useState<TicketSort>(initial.sort);
+  const [page, setPage] = useState(initial.page);
   const searchPending = searchDraft.trim() !== search;
   const hasFilters = Boolean(search || status || priority || teamId || categoryId || requesterId || assigneeId || hasDateRange || overdueOnly);
   const [refresh, setRefresh] = useState(0);
@@ -85,25 +84,36 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   const [showForm, setShowForm] = useState(false);
   const [saved, setSaved] = useState<SavedTicket | null>(null);
   const newTicketButton = useRef<HTMLButtonElement>(null);
-  const detailTrigger = useRef<HTMLButtonElement>(null);
-  const [selectedTicket, setSelectedTicket] = useState<string | null>(null);
-
+  const leavingQueue = useRef(false);
+  const [navigationPending, startNavigation] = useTransition();
+  // If a navigation is superseded and the queue stays mounted, allow search again.
+  useEffect(() => {
+    if (!navigationPending) leavingQueue.current = false;
+  }, [navigationPending]);
   function openDetails(id: string, trigger: HTMLButtonElement) {
-    detailTrigger.current = trigger;
-    setSelectedTicket(id);
+    if (leavingQueue.current) return;
+    // A delayed search must not replace the history entry while Next is opening a ticket.
+    leavingQueue.current = true;
+    const state = { search, status, priority, teamId, categoryId, requesterId, assigneeId,
+      updatedFrom, updatedTo, overdueOnly, sort, page };
+    const path = queuePath(pathname, state);
+    // Store the actual applied queue, not a pending debounced input.
+    rememberQueue(path, trigger.dataset.returnFocus ?? id);
+    startNavigation(() => router.push(`/tickets/${encodeURIComponent(id)}`));
   }
 
-  function closeDetails() {
-    setSelectedTicket(null);
-    const trigger = detailTrigger.current;
-    if (trigger?.isConnected) trigger.focus();
-    else newTicketButton.current?.focus();
-    detailTrigger.current = null;
-  }
+  useEffect(() => {
+    if (!result) return;
+    const id = takeQueueFocus();
+    if (!id) return;
+    const trigger = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-return-focus]"))
+      .find(button => button.dataset.returnFocus === id);
+    (trigger ?? document.getElementById("main-content"))?.focus();
+  }, [result, takeQueueFocus]);
 
   function titleButton(ticket: Pick<Ticket, "id" | "title">) {
     return <button className="ticket-link" type="button"
-      aria-expanded={selectedTicket === ticket.id}
+      data-return-focus={ticket.id}
       onClick={event => openDetails(ticket.id, event.currentTarget)}>{ticket.title}</button>;
   }
 
@@ -115,7 +125,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
       <span>{name}</span>
       {ticket.status !== "closed" && <button type="button" className="ticket-link"
         aria-label={`${ticket.assignee_id ? "Reassign" : "Assign"} ${ticket.title}`}
-        aria-expanded={selectedTicket === ticket.id}
+        data-return-focus={`assign-${ticket.id}`}
         onClick={event => openDetails(ticket.id, event.currentTarget)}>{ticket.assignee_id ? "Reassign" : "Assign"}</button>}
     </div>;
   }
@@ -136,22 +146,24 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
         ]);
         if (abort.signal.aborted) return;
         if (!response.ok) {
-          if (response.status === 401 || response.status === 403) { setViewer(null); setResult(null); setSelectedTicket(null); setShowAccounts(false); setShowTeams(false); setShowCategories(false); }
-          setError(response.status === 401 ? "This token is invalid or expired. Try a fresh token from the API terminal." :
-            response.status === 403 ? "This local account is unavailable." :
+          if (response.status === 401 || response.status === 403) {
+            setResult(null);
+            deny(response.status === 401 ? (entraConfig ? "Microsoft access was denied or expired. Sign out and sign in again." : "This token is invalid or expired. Try a fresh token from the API terminal.") : "This account is unavailable.");
+          }
+          setError(response.status === 401 ? (entraConfig ? "Microsoft access was denied or expired. Sign out and sign in again." : "This token is invalid or expired. Try a fresh token from the API terminal.") :
+            response.status === 403 ? "This account is unavailable." :
               "Couldn’t load tickets. Check that the local API and PostgreSQL are running.");
           return;
         }
         if (!profileResponse.ok) {
-          setViewer(null); setResult(null); setSelectedTicket(null); setShowAccounts(false); setShowTeams(false); setShowCategories(false);
+          setResult(null); deny("Couldn’t load your account. Make sure the local API has been restarted.");
           setError("Couldn’t load your account. Make sure the local API has been restarted.");
           return;
         }
         const data: TicketPage = await response.json();
-        const profile: { id: string; role: Role } = await profileResponse.json();
+        const profile: Viewer = await profileResponse.json();
         if (!abort.signal.aborted) {
           setViewer(profile);
-          if (profile.role !== "admin") { setShowAccounts(false); setShowTeams(false); setShowCategories(false); }
           const lastPage = lastTicketPage(data.total, pageSize);
           if (page > lastPage) {
             setResult(null);
@@ -167,25 +179,27 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
 
     void load();
     return () => abort.abort();
-  }, [token, search, status, overdueOnly, priority, teamId, categoryId, requesterId, assigneeId, updatedFrom, updatedTo, sort, page, refresh]);
+  }, [token, search, status, overdueOnly, priority, teamId, categoryId, requesterId, assigneeId, updatedFrom, updatedTo, sort, page, refresh, deny, entraConfig, setViewer]);
 
   // Replace rather than push history entries so typing does not create a
   // browser Back entry for every keystroke. Only applied query state is saved.
   useEffect(() => {
-    if (!token) return;
-    const path = queuePath(window.location.pathname, {
+    if (!token || leavingQueue.current || (pathname !== "/" && pathname !== "/tickets") || window.location.pathname !== pathname) return;
+    const path = queuePath(pathname, {
       search, status, priority, teamId, categoryId, requesterId, assigneeId,
       updatedFrom, updatedTo, overdueOnly, sort, page,
     });
     if (path !== window.location.pathname + window.location.search) {
       window.history.replaceState(null, "", path);
     }
-  }, [token, search, status, priority, teamId, categoryId, requesterId, assigneeId,
+    rememberQueue(path);
+  }, [pathname, rememberQueue, token, navigationPending, search, status, priority, teamId, categoryId, requesterId, assigneeId,
     updatedFrom, updatedTo, overdueOnly, sort, page, refresh]);
 
   useEffect(() => {
     if (!token) return;
     function restoreNavigation() {
+      if (window.location.pathname !== pathname) return;
       restoreQueueState(readTicketQuery(new URLSearchParams(window.location.search)));
       setResult(null);
       setError("");
@@ -194,7 +208,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     }
     window.addEventListener("popstate", restoreNavigation);
     return () => window.removeEventListener("popstate", restoreNavigation);
-  }, [token]);
+  }, [token, pathname]);
 
   // Filter choices cover the whole authorized queue, independent of the
   // current search, filters or page. Reload on account/queue refresh only.
@@ -234,8 +248,9 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
   // Apply the last typed value after a short pause. Cleanup cancels obsolete
   // timers; the ticket request effect aborts obsolete network responses.
   useEffect(() => {
-    if (!token || !searchPending) return;
+    if (!token || !searchPending || navigationPending || leavingQueue.current) return;
     const timer = window.setTimeout(() => {
+      if (leavingQueue.current) return;
       setResult(null);
       setError("");
       setExportError("");
@@ -243,7 +258,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
       setPage(1);
     }, searchDelayMs);
     return () => window.clearTimeout(timer);
-  }, [token, searchDraft, searchPending]);
+  }, [token, searchDraft, searchPending, navigationPending]);
 
   useEffect(() => () => exportRequest.current?.abort(), []);
 
@@ -352,23 +367,6 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     setPage(state.page);
   }
 
-  function connect(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!draft.trim()) return;
-    clearResults();
-    // A refresh still requires sign-in. Restore the link only after the
-    // user supplies a token; FastAPI scopes every match to that account.
-    restoreQueueState(readTicketQuery(new URLSearchParams(window.location.search)));
-    setTeamOptions([]);
-    setCategoryOptions([]);
-    setRequesterOptions([]);
-    setAssigneeOptions([]);
-    setFilterOptionsError("");
-    setToken(draft.trim());
-    setDraft("");
-    setRefresh(refresh + 1);
-  }
-
   function closeForm() {
     setShowForm(false);
     newTicketButton.current?.focus();
@@ -392,54 +390,21 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
     setRefresh(value => value + 1);
   }
 
+  function selectOperationalCount(filter: CountFilter) {
+    restoreQueueState(operationalCountQuery(filter, sort));
+    setSaved(null);
+    clearResults();
+    setRefresh(n => n + 1);
+    requestAnimationFrame(() => document.getElementById("ticket-search")?.focus());
+  }
+
   function changePage(next: number) {
     clearResults();
     setPage(next);
   }
 
-  function switchAccount() {
-    exportRequest.current?.abort();
-    exportRequest.current = null;
-    setExporting(false);
-    setToken("");
-    // Switching identities deliberately discards the prior account's
-    // search and selected people/team IDs from both UI and URL.
-    restoreQueueState(readTicketQuery(new URLSearchParams()));
-    window.history.replaceState(null, "", window.location.pathname);
-    setTeamOptions([]);
-    setCategoryOptions([]);
-    setRequesterOptions([]);
-    setAssigneeOptions([]);
-    setFilterOptionsError("");
-    setViewer(null);
-    setShowForm(false);
-    setSaved(null);
-    setSelectedTicket(null);
-    detailTrigger.current = null;
-    clearResults();
-    setShowAccounts(false); setShowTeams(false); setShowCategories(false);
-  }
-
-  if (token && role === "admin" && showCategories && viewer) return <>
-    <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite</header>
-    <main><AdminCategories token={token} onExit={() => { setShowCategories(false); clearResults(); setRefresh(n => n + 1); }} /></main>
-  </>;
-
-  if (token && role === "admin" && showTeams && viewer) return <>
-    <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite</header>
-    <main><AdminTeams token={token} onExit={() => { setShowTeams(false); setShowCategories(false); clearResults(); setRefresh(n => n + 1); }} /></main>
-  </>;
-
-  if (token && role === "admin" && showAccounts && viewer) return <>
-    <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite</header>
-    <main><AdminAccounts token={token} viewerId={viewer.id} onExit={() => { setShowAccounts(false); setShowTeams(false); setShowCategories(false); clearResults(); setRefresh(n => n + 1); }}
-      onSelfChanged={switchAccount} /></main>
-  </>;
-
   return (
     <>
-      <header className="shell"><span className="brand-mark" aria-hidden="true">H</span> HelpDesk Lite</header>
-      <main>
         <div className="heading">
           <div>
             <h1>{role === "admin" ? "Admin Queue" : role === "agent" ? "Ticket Queue" : "My Tickets"}</h1>
@@ -450,35 +415,16 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
           {token && <div className="form-row">
             {role === "requester" && <button ref={newTicketButton} className="primary" type="button" aria-expanded={showForm}
               onClick={() => { setSaved(null); setShowForm(true); }}>New Ticket</button>}
-            {role === "admin" && <button type="button" onClick={() => { setSelectedTicket(null); setShowAccounts(true); }}>Manage accounts</button>}
-            {role === "admin" && <button type="button" onClick={() => { setSelectedTicket(null); setShowTeams(true); }}>Manage teams</button>}
-            {role === "admin" && <button type="button" onClick={() => { setSelectedTicket(null); setShowCategories(true); }}>Manage categories</button>}
-            <button type="button" onClick={switchAccount}>Switch account</button>
           </div>}
         </div>
+        {token && role === "admin" && <OperationalCounts token={token} refresh={refresh}
+          onSelect={selectOperationalCount} onRefresh={() => { clearResults(); setRefresh(n => n + 1); }} />}
         {saved && <p className="ticket-success" role="status">
           Ticket submitted. {titleButton(saved)} · Open · {saved.id}
         </p>}
         {token && showForm && <NewTicketForm token={token} onCancel={closeForm} onSaved={showSavedTicket} />}
-        {token && selectedTicket && <TicketDetails key={selectedTicket} id={selectedTicket}
-          token={token} viewer={viewer} onClose={closeDetails} onChanged={() => setRefresh(value => value + 1)}
-          onOpenRelated={setSelectedTicket} onFollowupSaved={ticket => {
-            showSavedTicket(ticket);
-            setSelectedTicket(ticket.id);
-          }} />}
         {token && role === "agent" && <DeadlineReminders token={token} onOpenTicket={openDetails} />}
         {token && role === "admin" && <DeadlineEscalations token={token} onOpenTicket={openDetails} refresh={refresh} />}
-        {!token ? (
-          <form className="panel sign-in" onSubmit={connect}>
-            <h2>Connect a local account</h2>
-            <p>Use a Maya, Leo, Jo, Kim, or Ari token printed in the FastAPI terminal. A saved search link will be restored after sign-in.</p>
-            <label htmlFor="local-token">Local Swagger token</label>
-            <div className="form-row">
-              <input id="local-token" type="password" autoComplete="off" value={draft} onChange={event => setDraft(event.target.value)} required />
-              <button className="primary" type="submit">View tickets</button>
-            </div>
-          </form>
-        ) : (
           <section className="panel" aria-label="Ticket list">
             <form className="ticket-search form-row" role="search" aria-label="Ticket search" onSubmit={event => {
               event.preventDefault();
@@ -535,7 +481,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
                   {assigneeOptions.map(person => <option key={person.id} value={person.id}>Assignee: {person.name}</option>)}
                 </select>
                 <button className="filter-chip" type="button" data-active={hasDateRange}
-                  aria-expanded={showDates} aria-controls="updated-date-range"
+                  aria-expanded={showDates} aria-controls={showDates ? "updated-date-range" : undefined}
                   onClick={() => {
                     setDateDraftFrom(updatedFrom);
                     setDateDraftTo(updatedTo);
@@ -594,7 +540,7 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
               <p className="notice" role="status">Loading tickets…</p> : result.items.length === 0 ?
                 <p className="notice" role="status">{search ? "No tickets match your search and filters." :
                   overdueOnly ? "No overdue tickets match this filter." : "No tickets match this filter."}</p> : (
-                  <div className="table-scroll">
+                  <div className="table-scroll" role="region" aria-label="Ticket results table" tabIndex={0} onKeyDown={scrollTableWithKeyboard}>
                     {useKendo ? <Grid data={result.items.map(ticket => ({
                       ...ticket,
                       priorityLabel: ticket.priority ? priorities[ticket.priority] : "Awaiting triage",
@@ -639,8 +585,6 @@ export default function TicketsPage({ useKendo }: { useKendo: boolean }) {
               </div>
             </div>}
           </section>
-        )}
-      </main>
     </>
   );
 }

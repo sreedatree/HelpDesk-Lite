@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import TicketAttachments from "./ticket-attachments";
 import TicketAudit from "./ticket-audit";
+import { TimelineEntry } from "./activity-timeline";
 import TicketComments from "./ticket-comments";
 import NewTicketForm, { type SavedTicket } from "./new-ticket-form";
 import { impactLabels, priorityLabels, statusLabels } from "./ticket-labels";
@@ -35,10 +36,11 @@ type Details = {
 };
 
 type AssignmentAgent = { id: string; name: string };
-type TicketAction = "assign" | "claim" | "start" | "resolve" | "reopen" | "priority";
+type TicketAction = "assign" | "claim" | "start" | "resolve" | "reopen" | "priority" | "archive";
 type Priority = keyof typeof priorityLabels;
 
 const actionMessages: Record<TicketAction, string> = {
+  archive: "Ticket archived.",
   assign: "Ticket assignment saved.",
   claim: "Ticket assigned to you.",
   start: "Ticket moved to In progress.",
@@ -48,13 +50,15 @@ const actionMessages: Record<TicketAction, string> = {
 };
 
 export default function TicketDetails({
-  id, token, viewer, onClose, onChanged, onOpenRelated, onFollowupSaved,
+  id, token, viewer, attachmentsEnabled, onClose, onChanged, onOpenRelated, onFollowupSaved, onArchived,
 }: {
   id: string;
   token: string;
   viewer: { id: string; role: string } | null;
+  attachmentsEnabled: boolean;
   onClose: () => void;
   onChanged: () => void;
+  onArchived: () => void;
   onOpenRelated: (id: string) => void;
   onFollowupSaved: (ticket: SavedTicket) => void;
 }) {
@@ -146,6 +150,8 @@ export default function TicketDetails({
   async function updateTicket(nextAction: TicketAction) {
     if (!ticket || pendingAction.current) return;
     if (nextAction === "assign" && (!selectedAssignee || selectedAssignee === ticket.assignee_id || viewer?.role !== "admin")) return;
+    if (nextAction === "archive" && (viewer?.role !== "admin" || ticket.status !== "closed" ||
+        !window.confirm("Archive this closed ticket? It will disappear from normal results until an admin restores it."))) return;
     const abort = new AbortController();
     pendingAction.current = abort;
     setAction(nextAction);
@@ -165,6 +171,7 @@ export default function TicketDetails({
       });
       if (abort.signal.aborted) return;
       if (response.ok) {
+        if (nextAction === "archive") { onArchived(); return; }
         const updated: Details = await response.json();
         if (abort.signal.aborted) return;
         setTicket(updated);
@@ -198,6 +205,10 @@ export default function TicketDetails({
           setTicket(null);
           setAttempt(value => value + 1);
         }
+        if (nextAction === "archive" && response.status === 503) {
+          const payload = await response.json().catch(() => null);
+          if (!abort.signal.aborted && typeof payload?.detail === "string") setActionMessage(payload.detail);
+        }
       }
     } catch {
       if (!abort.signal.aborted) {
@@ -223,8 +234,8 @@ export default function TicketDetails({
   return (
     <section className="panel ticket-details" aria-labelledby="ticket-details-heading">
       <div className="heading">
-        <h2 id="ticket-details-heading" ref={heading} tabIndex={-1}>{ticket?.title ?? "Ticket details"}</h2>
-        <button type="button" onClick={onClose}>Back to tickets</button>
+        <h1 id="ticket-details-heading" ref={heading} tabIndex={-1}>{ticket?.title ?? "Ticket details"}</h1>
+        <button type="button" onClick={onClose}><span aria-hidden="true">← </span>Back to tickets</button>
       </div>
       {actionMessage && <p role="status">{actionMessage}</p>}
       {error ? <div role="alert">
@@ -320,34 +331,41 @@ export default function TicketDetails({
         </div>}
         <h3>Description</h3>
         <p className="ticket-description">{ticket.description}</p>
-        <TicketAttachments key={`attachments-${ticket.id}-${viewer?.id}`} id={ticket.id} token={token}
+        {attachmentsEnabled ? <TicketAttachments key={`attachments-${ticket.id}-${viewer?.id}`} id={ticket.id} token={token}
           canUpload={Boolean(viewer && ticket.status !== "closed")} busy={action !== null} />
+          : <p>File attachments are unavailable in staging.</p>}
         <TicketComments key={ticket.id} id={ticket.id} token={token}
           canReply={Boolean(viewer && ticket.status !== "closed")} busy={action !== null} />
         {(viewer?.role === "agent" || viewer?.role === "admin") &&
           <TicketComments key={`internal-${ticket.id}`} id={ticket.id} token={token} internal
             canReply={ticket.status !== "closed"} busy={action !== null} />}
-        {publicHistory.length > 0 ? <section aria-labelledby="resolution-history-heading">
+        {publicHistory.length > 0 ? <section className="ticket-activity" aria-labelledby="resolution-history-heading">
           <h3 id="resolution-history-heading">Resolution history</h3>
-          <ol className="resolution-history">
-            {publicHistory.map(entry => <li key={entry.id}>
-              <strong>{entry.kind === "resolved" ? "Resolved" : "Reopened"} by {entry.actor_name}</strong>{" · "}
-              <time dateTime={entry.occurred_at}>{new Date(entry.occurred_at).toLocaleString()}</time>
-              {entry.public_summary && <p className="ticket-description">{entry.public_summary}</p>}
-            </li>)}
+          <p className="timeline-caption">Public updates · Newest first</p>
+          <ol className="activity-timeline" role="list">
+            {publicHistory.map(entry => <TimelineEntry key={entry.id}
+              title={`${entry.kind === "resolved" ? "Resolved" : "Reopened"} by ${entry.actor_name}`} occurredAt={entry.occurred_at}>
+              {entry.public_summary && <p className="ticket-description timeline-summary">{entry.public_summary}</p>}
+            </TimelineEntry>)}
           </ol>
-        </section> : history.length > 0 ? <section aria-labelledby="resolution-history-heading">
+        </section> : history.length > 0 ? <section className="ticket-activity" aria-labelledby="resolution-history-heading">
           <h3 id="resolution-history-heading">Resolution history</h3>
-          <ol className="resolution-history">
-            {history.map(entry => <li key={entry.cycle_no}>
-              <strong>Cycle {entry.cycle_no}</strong>{" · "}
-              <time dateTime={entry.closed_at}>{new Date(entry.closed_at).toLocaleString()}</time>
-              <p className="ticket-description">{entry.public_summary}</p>
-            </li>)}
+          <p className="timeline-caption">Public updates · Newest first</p>
+          <ol className="activity-timeline" role="list">
+            {history.map(entry => <TimelineEntry key={entry.cycle_no} title={`Cycle ${entry.cycle_no}`} occurredAt={entry.closed_at}>
+              <p className="ticket-description timeline-summary">{entry.public_summary}</p>
+            </TimelineEntry>)}
           </ol>
         </section> : ticket.resolution && <section aria-label="Public resolution">
           <h3>Public resolution</h3>
           <p className="ticket-description">{ticket.resolution}</p>
+        </section>}
+        {viewer?.role === "admin" && ticket.status === "closed" && <section className="ticket-comments">
+          <h3>Archive ticket</h3>
+          <p>Hide this closed ticket from normal results without deleting its records.</p>
+          <button type="button" disabled={action !== null} onClick={() => void updateTicket("archive")}>
+            {action === "archive" ? "Archiving…" : "Archive ticket"}
+          </button>
         </section>}
         {viewer?.role === "admin" && <TicketAudit key={`${ticket.id}-${ticket.version}`} id={ticket.id} token={token} />}
         {viewer?.role === "agent" && ticket.status === "in_progress" && ticket.assignee_id === viewer.id &&

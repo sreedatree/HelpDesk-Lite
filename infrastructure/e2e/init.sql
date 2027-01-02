@@ -1,0 +1,5 @@
+-- Disposable browser-test database only.
+\set ON_ERROR_STOP on
+CREATE ROLE helpdesk_owner LOGIN NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS PASSWORD 'e2e_owner_only';
+CREATE ROLE helpdesk_app LOGIN NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS PASSWORD 'e2e_runtime_only';
+ALTER DATABASE helpdesk_lite OWNER TO helpdesk_owner;

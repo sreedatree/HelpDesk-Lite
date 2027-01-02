@@ -37,7 +37,7 @@ class AccountPage(BaseModel):
 
 class AccountAudit(BaseModel):
     id: UUID
-    actor_id: UUID
+    actor_id: UUID | None
     actor_name: str
     target_id: UUID
     target_name: str

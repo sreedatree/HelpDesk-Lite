@@ -1,6 +1,6 @@
 # Database reference
 
-Current migration definitions through `0028_ticket_archive` (0028 demo migration and rollback lab passed according to student acceptance; no new application tables or columns). Prior `0027_first_admin_bootstrap` (0027 applied successfully in the isolated Entra development database, student-reported, with bootstrap rollback lab and live administrator audit confirmed; separate demo regression lab remains pending); migration 0019 previously verified. Migration 0017 grants restricted access to team names; migration 0018 adds a scoped function to read participant display names without granting direct user-name access. Migration 0018 adds no tables or columns. Subsequent updated-date filtering, sorting, and URL persistence use the existing schema and require no migrations. Migration 0019 adds public replies; migration 0020 adds isolated staff notes. This reference describes **16 application tables and the Alembic migration tracker**, not proposed future tables. PostgreSQL is the source of truth; the [migrations](api/migrations/versions/) define the schema and the [RLS lab](docs/rls.md) demonstrates access.
+Current migration definitions through `0029_workspace_preferences` (new table; live migration/RLS verification pending). Prior `0028_ticket_archive` demo migration and rollback lab passed according to student acceptance. Prior `0027_first_admin_bootstrap` (0027 applied successfully in the isolated Entra development database, student-reported, with bootstrap rollback lab and live administrator audit confirmed; separate demo regression lab remains pending); migration 0019 previously verified. Migration 0017 grants restricted access to team names; migration 0018 adds a scoped function to read participant display names without granting direct user-name access. Migration 0018 adds no tables or columns. Subsequent updated-date filtering, sorting, and URL persistence use the existing schema and require no migrations. Migration 0019 adds public replies; migration 0020 adds isolated staff notes. This reference describes **17 application tables and the Alembic migration tracker**, not proposed future tables. PostgreSQL is the source of truth; the [migrations](api/migrations/versions/) define the schema and the [RLS lab](docs/rls.md) demonstrates access.
 
 **PK** = primary key; **FK** = foreign key; **nullable** = SQL NULL is permitted. All columns are NOT NULL unless explicitly described as nullable or optional. UUID is a unique identifier type; TIMESTAMPTZ is PostgreSQL's timezone-aware timestamp; JSONB stores structured JSON in a queryable binary representation.
 
@@ -18,6 +18,19 @@ Stores the accounts that request support, work tickets, or administer the app.
 | `role` | TEXT | `requester`, `agent`, or `admin`. Defaults to `requester`. |
 | `is_active` | BOOLEAN | Whether the account is active. Defaults to true. |
 | `account_version` | INTEGER | Migration 0023. Positive version starting at 1; real access changes advance it to prevent stale writes. |
+
+### `workspace_preferences`
+
+Added by migration 0029. One optional row per verified user. No access tokens or other credentials are stored here.
+
+| Column | PostgreSQL type | What it does |
+|---|---|---|
+| `user_id` | UUID | PK and FK to `users.id`, cascading delete. |
+| `theme` | TEXT | `system`, `light`, or `dark`; defaults to `system`. |
+| `density` | TEXT | `comfortable` or `compact`; defaults to `comfortable`. |
+| `sidebar_collapsed` | BOOLEAN | Defaults to false; remembered sidebar state. |
+
+Forced row-level security allows `helpdesk_app` only its current `app.user_id` row, with no admin bypass. SELECT and INSERT plus UPDATE of only the three preference columns are granted; no DELETE grant. Checks constrain theme/density; absent row returns API defaults without inserting. API writes set identity transaction-locally and atomically upsert only supplied settings. Downgrade drops this new table and its preferences, not tickets or accounts. Offline migration SQL was checked; real database acceptance is pending.
 
 ### `teams`
 

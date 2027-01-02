@@ -1,5 +1,7 @@
 # Azure staging preparation
 
+**Status (January 1, 2027): paused.** The attempted Azure PostgreSQL deployments failed due to SKU/region capacity restrictions. The student removed the staging resource group and confirmed it no longer exists. Preserve Entra registrations and the local staging configuration. The instructions below are historical preparation, not an active provisioning task. Review provider, budget, remaining subscription charges and networking before resuming.
+
 This is the first configuration slice for an Azure staging environment. It does
 not provision Azure resources or authorize real school accounts, real tickets or
 file uploads. The current local demo remains separate. Staging should use only

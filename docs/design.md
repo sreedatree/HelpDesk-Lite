@@ -1,5 +1,7 @@
 # Web design for review
-Proposed defaults below are adjustable before implementation.
+**January 1, 2027 redesign decisions (approved, first implementation underway).** Use an original modern minimal visual style with a single violet accent. Introduce a shared collapsible sidebar, separate Dashboard, Tickets, admin management and Settings pages, and a ticket details route with back navigation in the same tab. Preserve filters, results paging, session continuity and role permissions. The activity timeline should use plain-language descriptions and expandable authorized audit details. Offer light/dark/system appearance, comfortable/compact density and sidebar preferences, persisted per user. Test responsive reflow, keyboard focus, reduced motion, contrast and preference isolation. Notifications and expanded analytics remain later milestones; do not display nonfunctional controls.
+
+The first implementation adds shared session/layout, a collapsible sidebar, dedicated workspace routes and a preliminary violet accent. All 42 local Chromium scenarios passed on January 2, 2027. Manual review, updated Firefox/WebKit testing and live identity verification are still pending. The student approved the initial layout. A subsequent ticket activity increment adds newest-first cards for public resolution history and a separate administrator-only audit timeline, with readable before/after summaries, technical detail disclosures and retry/pagination. Its browser acceptance is pending. A following increment implements appearance persistence using current-account GET/PATCH `/me/preferences` and migration 0029 with owner-only RLS. Theme, density and navigation state are independent of authentication; the system theme follows the OS, explicit choices override it. Save failures are shown, and choices can be reset. The shared palette uses violet plus semantic success/warning/error colors. Browser and live database verification remain pending. The sections below retain the original design sketches and proposed API contracts; they are not claims of implemented features.
 
 ## Shared layout
 
@@ -122,3 +124,5 @@ See the [PostgreSQL schema and relationship diagrams](database.md) for tables, k
 See the [ticket API contract](ticket-api.md) for request examples, error handling and checks for the first implementation.
 
 See the [page wireframes](wireframes.md) for responsive layouts, actions and recovery states.
+
+**January 2 visual checkpoint:** the student reviewed the combined interactive preview and approved the look for now. This does not establish the expanded browser suite, full per-role accessibility, cross-browser, or live Entra acceptance.

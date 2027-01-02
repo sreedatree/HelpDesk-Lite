@@ -175,3 +175,12 @@ The last confirmed full browser run passed 42 tests. The expanded suite now has 
 I opened a pull request to bring my redesign into the development branch. I learned that GitHub automatically checks the changes before I merge them. Most checks passed, including the database setup, and 40 of the 45 browser tests passed. Four tests caught a mismatch between the words on the theme button and the name used by assistive technology. Another test had trouble simulating the audit history being unavailable. We made the button's name match its visible text and improved the way the test simulates an outage, without removing the checks.
 
 The security check also found six issues in libraries that are included indirectly by other libraries in my project. I learned that I need to watch those dependencies too, even when I haven't changed their code myself. We updated the affected versions in the lockfile rather than turning the security check off. The local audit now reports no known vulnerabilities. I still need to confirm the updated browser tests and all the hosted checks pass before merging.
+
+
+## January 2, 2027 | Closing out the redesign on GitHub
+
+After making the corrections, I checked the pull request again. All 18 GitHub checks passed, including the updated browser tests and the security audit. This made me feel more confident that the app still worked after the redesign, and that the problems GitHub caught had been addressed.
+
+I merged my changes into the development branch through pull request #27. I learned that this does not automatically mean the main branch has changed or that the app is live. I now have a tested starting point for the next feature, and I can start a new branch without mixing my analytics work with the redesign. I still need to check the updated app in other browsers and finish the live sign-in and manual accessibility checks before calling it a production release.
+
+Next, I want to plan analytics and reporting so I can learn how to turn the ticket data into useful information for requesters, agents and administrators.
